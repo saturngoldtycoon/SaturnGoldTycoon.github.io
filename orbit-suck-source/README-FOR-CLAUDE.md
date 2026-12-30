@@ -32,14 +32,31 @@ are the current fix list:
    browser the hero area renders pure black — no ring video, and the
    ORBIT SUCK heading is not visible. On iPhone Safari the ring plays but
    lags/stutters.
-2. **Gameplay board's middle rows are invisible.** The board spans the full
-   width and its cells are ~55 px, but only the top and bottom rows render;
-   the middle five rows show as pure black with no cell outlines, which
-   makes the game unplayable. A planet placed in a column appeared in the
-   top row instead of stacking from the bottom.
+2. **Gameplay board renders wrong on phone screens.** Measured facts: the
+   board spans the full width and its cells are ~55 px, but it is the only
+   section that shrinks — everything around it keeps a fixed height,
+   including 148 px for the Mission Control strip, which sits empty most
+   of the time. At 402×874 each row is ~45 px tall; at 402×700 (a phone
+   browser with toolbars showing) each row drops to ~20 px, which is the
+   "microscopic, unplayable" Ronald reports. On his phone the middle rows
+   also appear invisible.
+   CORRECTED 2026-12-30 (per Leonardo's review — do not "fix" these, they
+   are the design): planets stack from the TOP down on purpose
+   (`game/gameRules.ts`), and lanes have no cell outlines, only a faint
+   beam of light, so an empty row looks almost black. The open fault is
+   the space squeeze on short screens, and whether a second,
+   phone-only rendering problem exists is still open — a screenshot from
+   Ronald's own phone is the next evidence. Any change to the Mission
+   Control strip's space is Ronald's decision; he placed that strip.
 3. **Sound effects** were reported by Ronald as not matching the set he
    approved. The recipes in `src/game/soundEffects.ts` should be checked
    against that approved set before anything audio is changed.
+4. **Best-score saving fails on the live site** (found by Leonardo,
+   2026-12-30): the game's save request is refused with error 405 because
+   GitHub Pages is a static host with no server behind it. Scores save
+   inside the Muse Space; on the website they do not. A fix needs a
+   no-server approach (for example, saving in the browser) — Ronald's call
+   before anything is built.
 
 Fixes should be verified by rendering the live page at phone size, not
 only by comparing code.
