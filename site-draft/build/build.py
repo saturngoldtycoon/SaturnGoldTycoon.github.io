@@ -1,0 +1,1388 @@
+#!/usr/bin/env python3
+"""Builds the SGT Ecosystems site into ../site/. Edit CONFIG, rerun, push site/."""
+import os, json, shutil, html
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, '..', 'site')
+
+# ------------------------------------------------------------------ CONFIG
+# Every value here is copied from Ronald's own current site or marketing files.
+# Anything unconfirmed is listed in ../TODO.md.
+CONFIG = {
+    'company': 'SGT Ecosystems, Ltd.',      # Ronald 2026-12-28: "My llc is SGT Ecosystems, limited" (exact punctuation to confirm)
+    # ---- blanks Ronald fills in (each item stays hidden or shows "coming soon" while blank) ----
+    'facebook': '',        # FACEBOOK_URL for the Saturn Gold Tycoon Facebook page
+    'store_url': '',       # STORE_URL: the Fourthwall shop link once Ronald signs up (see merch-plan.md)
+    'helpdesk_fb': '',     # HELPDESK_FB_URL: AI Helpdesk 2.0 Facebook page
+    'acting_email': 'saturn@saturngoldtycoon.com',  # ACTING_EMAIL: casting/booking contact (confirm with Ronald)
+    'domain': 'https://saturngoldtycoon.com',
+    # Home's tiny all-links row (Ronald 21:21: "links to everything at the bottom before disclaimers but very tiny").
+    # Acting stays search-only (Ronald 21:19) EXCEPT one link in this tiny row (Ronald 21:22: "Include Acting in the tiny links").
+    'home_footer_include_acting': True,
+    # Phone: Ronald's cell, chosen 2026-12-28 ((216) 971-THOR = +12169718467).
+    # (Old business card 748-TECH number is obsolete.)
+    'phone_display': '(216) 971-THOR',
+    'phone_tel': '+12169718467',
+    'email': 'saturn@saturngoldtycoon.com',  # from his Canva business card
+    'calendly': 'https://calendly.com/sgt-tech-hub/30min?hide_event_type_details=1&hide_gdpr_banner=1&background_color=0b0b14&text_color=f4f2ec&primary_color=d4af37',
+    'area': 'Cleveland & Northeast Ohio',
+    'radius': '25-mile in-person radius',     # from current site
+    'zip': '44144',                           # from current site
+    'payments': 'Cash · Venmo · Cash App · Zelle',  # from his SGT Tech Hub invoice
+    'game_url': '',           # GAME_URL: paste Orbit Suck's public Share link here (one line) -> arcade + game page go live
+    'immortal_portal_url': '',  # IMMORTAL_PORTAL_URL (was ENDLESS_ROOMS_URL): paste Immortal Portal's public link here when it's playable
+    'twitch': 'https://twitch.tv/saturngoldtycoon',
+    # Easter egg (Ronald, 2026-12-30): a hidden link that just says "papyrus" in the Papyrus font.
+    # It hides in a random spot on the Acting and Streaming pages only, and opens SNL's Papyrus sketch.
+    'papyrus_video': 'https://www.youtube.com/watch?v=jVhlJNJopOQ',
+    # Feedback form: paste a form-service endpoint here (e.g. Formspree) once Ronald
+    # creates it. While blank, the help page's form opens the visitor's email app instead.
+    'feedback_form_url': '',
+    'youtube': 'https://youtube.com/@saturngoldtycoon',
+    'tiktok': 'https://tiktok.com/@saturngoldtycoon',
+    'instagram': 'https://instagram.com/saturngoldtycoon',
+    'discord': 'https://discord.gg/yRX2F9pez',
+    'x': 'https://twitter.com/saturngoldtycoon',
+    'github': 'https://github.com/saturngoldtycoon',
+    # Brand art slots (files live in build/brand/, copied to assets/images/brand/).
+    # From Ronald's Saturn Gold Tycoon marketing files, Dec 28 2026. Swap in higher-res versions with the same names.
+    'mascot': 'mascot-ring',      # headset + gold ring mascot (white bg removed)
+    'emote_sleep': 'emote-sleep', # "zzz" emote (black bg removed, 350px original)
+    'emote_angry': 'emote-angry', # hi-res cartoon gritted-teeth emote (white bg removed)
+    # Hi-res cartoon channel emotes (batch 16:12b/16:13), white backgrounds removed: (file, alt)
+    'emotes': [('emote-gamer', 'Gamer emote with controller and headset'), ('emote-hype', 'Hype emote'),
+               ('emote-smug', 'Smug emote'), ('emote-angry', 'Gritted-teeth emote'),
+               ('emote-dizzy', 'Dizzy Saturn-eyes emote'), ('emote-sleep', 'Sleeping emote')],
+    # Creator photos (gold-toned crops of his inverted stream selfies). Creator pages ONLY, never Tech-Hub.
+    'creator_photos': ['creator-66A47C6C', 'creator-89D2E53A'],
+    # Music: (file in build/brand/audio/, title, note). Players never autoplay; preload="none"; one plays at a time.
+    'tracks': [('saturn-gold-tycoon.mp3', 'Saturn Gold Tycoon', 'Theme song · 2:00'),
+               ('bombs-over-saturn.mp3', 'Bombs Over Saturn', 'Orbit Suck theme · 2:26'),
+               ('saturn-rains-diamonds.mp3', 'Saturn Rains Diamonds', 'Original track · 2:54'),
+               ('groove-riot.mp3', 'Groove Riot', 'Original track · 2:00'),
+               ('the-gold-standard-ii.mp3', 'The Gold Standard ii', 'Original track · 5:00'),
+               ('the-gold-standard-ii-alt.mp3', 'The Gold Standard ii (short cut)', 'Alternate version · 3:41')],
+}
+C = CONFIG
+
+# ------------------------------------------------------------------ PRICES (change them HERE only)
+# Approved by Ronald 2026-12-28 16:18. Tech lessons dropped 16:19 ("No lessons").
+PRICES = {
+    'diag':    50,   # full diagnostic, credited toward the repair
+    'power':   79,   # won't turn on
+    'slow':    79,   # slow computer
+    'bsod':    89,   # error / blue screen
+    'virus':   99,   # virus / malware removal
+    'data':   149,   # data rescue FROM (deleted / formatted files); bigger jobs quoted after diagnostic
+    'network': 85,   # per hour
+    'multi':   75,   # per device, multi-device / business virus sweep
+    'travel':  25,   # per in-person visit
+}
+PR = PRICES
+def usd(n): return f'${n}'
+REPAIR_FROM = min(PR['power'], PR['slow'], PR['bsod'])
+
+def art(name, r='', alt='', cls='', w=700, h=548, lazy=True):
+    lz = ' loading="lazy"' if lazy else ''
+    # fallback format: whichever of .png / .jpg exists next to the .webp in build/brand/
+    ext = 'png' if os.path.exists(os.path.join(HERE, 'brand', name + '.png')) else 'jpg'
+    return (f'<picture class="{cls}"><source srcset="{r}assets/images/brand/{name}.webp" type="image/webp">'
+            f'<img src="{r}assets/images/brand/{name}.{ext}" width="{w}" height="{h}" alt="{alt}"{lz}></picture>')
+
+def player(track, r=''):
+    fn, title, note = track
+    return (f'<div class="track" data-track><button class="track-btn" type="button" aria-label="Play {title}">'
+            f'<svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>'
+            f'<svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg></button>'
+            f'<div class="track-meta"><b>{title}</b><span>{note}</span><div class="track-bar"><i></i></div></div>'
+            f'<audio preload="none" src="{r}assets/audio/{fn}"></audio></div>')
+
+def emote(name, r='', alt=''):
+    return f'<span class="emote-tile">{art(name, r, alt, w=512, h=512)}</span>'
+
+def loopvid(name, r='', cls='', poster=None, alt=''):
+    # Silent looping clip. Starts only when on screen, never on reduced-motion or data-saver (script.js).
+    poster = poster or f'{r}assets/video/{name}.jpg'
+    return (f'<video class="loop-vid {cls}" muted loop playsinline preload="none" poster="{poster}" '
+            f'data-src="{r}assets/video/{name}.mp4" aria-label="{alt}"></video>')
+
+def thor_call(r='{R}'):
+    return f'''<a class="thor-call" href="tel:{C['phone_tel']}">
+      {art('thor-gold-sketch', r, 'Saturn Gold Tycoon as Thor, hammer in hand', w=720, h=720)}
+      <span><small>Bring the hammer</small><b>{C['phone_display']}</b></span></a>'''
+
+# ------------------------------------------------------------------ ICONS (thin line, 24px grid)
+P = {
+ 'monitor': '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+ 'shield': '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>',
+ 'drive': '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+ 'wifi': '<path d="M2 8.5a15 15 0 0120 0M5 12a10 10 0 0114 0M8.5 15.5a5 5 0 017 0"/><circle cx="12" cy="19" r="1"/>',
+ 'learn': '<path d="M2 9l10-5 10 5-10 5L2 9z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/>',
+ 'building': '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/>',
+ 'phone': '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>',
+ 'mail': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+ 'pin': '<path d="M12 21s7-6.1 7-11.5A7 7 0 005 9.5C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+ 'check': '<path d="M20 6L9 17l-5-5"/>',
+ 'arrow': '<path d="M5 12h14M13 6l6 6-6 6"/>',
+ 'cal': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ 'play': '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5v-7z"/>',
+ 'game': '<path d="M6 8h12a4 4 0 014 4v1a4 4 0 01-7 2.6L13.6 14h-3.2L9 15.6A4 4 0 012 13v-1a4 4 0 014-4z"/><path d="M7 11v3M5.5 12.5h3M16 12h.01M18 13.5h.01"/>',
+ 'live': '<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 000 8.4M16.2 7.8a6 6 0 010 8.4M5 5a10 10 0 000 14M19 5a10 10 0 010 14"/>',
+ 'book': '<path d="M4 4.5A1.5 1.5 0 015.5 3H20v16H5.5A1.5 1.5 0 004 20.5v-16z"/><path d="M4 20.5A1.5 1.5 0 005.5 22H20"/>',
+ 'bag': '<path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/>',
+ 'star': '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/>',
+ 'medal': '<circle cx="12" cy="15" r="5"/><path d="M8.5 11L6 3h4l2 5 2-5h4l-2.5 8"/>',
+ 'tool': '<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z"/>',
+ 'cart': '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 001 .8h9.6a1 1 0 001-.8L21 7H6"/>',
+ 'cash': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+ 'bolt': '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>',
+}
+def I(name, cls=''):
+    return f'<svg class="{cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{P[name]}</svg>'
+def ico(name):
+    return f'<div class="ico">{I(name)}</div>'
+
+# ------------------------------------------------------------------ LAYOUT
+# SEPARATION RULE (Ronald, 2026-12-28 17:04): one site, every enterprise in one place, but
+# "separated by secrecy". SGT Tech-Hub and the Saturn Gold Tycoon streamer persona never point
+# at each other. Each page belongs to ONE section and gets that section's footer/CTAs:
+#   'tech'  = Tech-Hub pages: phone, prices, booking. No stream name, Twitch, QR, mascot, emotes, Thor.
+#   'brand' = Saturn Gold Tycoon side (Twitch, Media, game, merch): characters, music, QR. No phone,
+#             no repair, no prices, no Tech-Hub mentions.
+#   'hub'   = neutral SGT Ecosystems pages (home, ventures, about, updates, 404): doors to each
+#             venture, nothing that says one runs/funds/promotes another.
+# LINK SEPARATION (Ronald, 2026-12-28 20:20 + 20:22 EST):
+#   "the acting page should only be accessible by those searching for it. The tech page shouldn't lead
+#    to anything sgt but merch only streaming and acting overlap"
+#   "Games can connect to all as well... each page can have a games page link prominent with other options"
+#   - Acting: unlisted (no page links to it), indexable, in sitemap. Links out only to Saturn Gold Tycoon,
+#     Free Games and Merch. Never to Tech-Hub.
+#   - Tech-Hub: links only to its own pages + Merch + Free Games. Its brand link goes to Tech-Hub home.
+#   - Persona/hub side: no Tech-Hub links except ONE door on Home; never Acting.
+#   - Free Games + Merch are the shared connectors. Free Games is a prominent header button on every page.
+#   - games.html may link to every section except Acting.
+NAVS = {
+  'persona': [('index.html', 'Home', 'home'), ('twitch.html', 'Saturn Gold Tycoon', 'watch'),
+              ('games.html', 'Free Games', 'games'), ('merch.html', 'Merch', 'merch')],
+  'games':   [('index.html', 'Home', 'home'), ('tech-hub/index.html', 'Tech-Hub', 'tech'),
+              ('twitch.html', 'Saturn Gold Tycoon', 'watch'), ('games.html', 'Free Games', 'games'), ('merch.html', 'Merch', 'merch')],
+  'tech':    [('tech-hub/index.html', 'Tech-Hub', 'tech'), ('tech-hub/services.html', 'Services &amp; pricing', 'pricing'),
+              ('tech-hub/book.html', 'Book a visit', 'book'), ('games.html', 'Free Games', 'games'), ('merch.html', 'Merch', 'merch')],
+  'acting':  [('acting.html', 'Acting', 'acting'), ('twitch.html', 'Saturn Gold Tycoon', 'watch'),
+              ('games.html', 'Free Games', 'games'), ('merch.html', 'Merch', 'merch')],
+}
+def nav_for(sec): return NAVS[sec] if sec in NAVS else NAVS['persona']
+NAV_MAP = {'game': 'games', 'media': 'watch', 'pricing': 'tech', 'book': 'tech'}
+
+# Free games arcade: (slug/href, title, status, blurb, art, url_key). Add more games here.
+GAMES = [
+    {'title': 'Orbit Suck', 'href': 'games/orbit-suck/index.html', 'url_key': 'game_url', 'status': 'Play now', 'art': 'keyart-orbit-suck',
+     'text': 'Planets roll in along an orbit. Place them into the lanes, match and clear chains to score, and drop the rare gold Saturn to clear the board. Solo score-chase with your best score saved. Gold wordmark title screen, the SGT mark and Mission Control pup facts built in.',
+     'tags': ['Puzzle', 'Score-chase', 'Phone & desktop']},
+]
+
+# AI Helpdesk 2.0 parody bubble (every page). Lines live in script.js; nothing is sent or stored.
+def helpdesk(sec, r):
+    handoff = (f'<div class="hd-handoff"><b>Tired of robots?</b> A real human fixes computers, in person. '
+               f'<a href="tel:{C["phone_tel"]}">{C["phone_display"]}</a></div>') if sec == 'tech' else ''
+    return f'''<!--hd--><div class="hd" data-hd>
+  <button class="hd-bubble" type="button" aria-label="Open AI Helpdesk 2.0 (parody)" aria-haspopup="dialog" aria-controls="hdPanel" aria-expanded="false">
+    {'' if sec == 'acting' else f'<img class="hd-face" src="{r}assets/images/brand/agent-44c-face.webp" width="40" height="40" alt="">'}<span class="hd-dot" aria-hidden="true"></span><span class="hd-label">AI Helpdesk 2.0</span>
+  </button>
+  <div class="hd-panel" id="hdPanel" role="dialog" aria-modal="true" aria-labelledby="hdTitle" hidden>
+    <div class="hd-head">
+      <img src="{r}assets/images/brand/agent-44c-face.webp" width="80" height="80" alt="">
+      <div><b id="hdTitle">AI Helpdesk 2.0</b><small>A parody. Not real support. Not real anything.</small></div>
+      <button class="hd-close" type="button" aria-label="Close the AI Helpdesk parody">×</button>
+    </div>
+    <div class="hd-log" aria-live="polite">
+      <p class="hd-msg bot">Welcome to AI Helpdesk 2.0. You are caller <b>#4,812</b>.</p>
+      <p class="hd-msg note">Agent 44-C has been on hold since the last solar eclipse. You're right behind him.</p>
+    </div>
+    <div class="hd-chips">
+      <button type="button" class="hd-chip">Talk to a human</button>
+      <button type="button" class="hd-chip">My thing is broken</button>
+      <button type="button" class="hd-chip">Where's Agent 44-C?</button>
+    </div>
+    <div class="hd-input"><label class="sr" for="hdText">Type a message to the parody helpdesk</label>
+      <input id="hdText" type="text" autocomplete="off" placeholder="Describe your problem in detail. We won't read it.">
+      <button type="button" class="hd-send">Send</button></div>
+    <p class="hd-hold">Hold music: a single kazoo, looping. (Muted for your safety.)</p>
+    {handoff}
+  </div>
+</div><!--/hd-->'''
+
+TECH_SUB = [('tech-hub/index.html', 'Overview', 'tech'), ('tech-hub/services.html', 'Services &amp; pricing', 'pricing'),
+            ('tech-hub/book.html', 'Book a visit', 'book')]
+
+def socials():
+    L = [('Twitch', C['twitch']), ('YouTube', C['youtube']), ('TikTok', C['tiktok']), ('Instagram', C['instagram']),
+         ('Facebook', C['facebook']), ('X / Twitter', C['x']), ('Discord', C['discord'])]
+    return [(n, u) for n, u in L if u]
+
+def home_index_row(r):
+    """Home page ONLY: short, organized tiny links row just above the copyright line.
+    Ronald 21:24: "You don't need every link just the important ones and more organized"."""
+    L = [('tech-hub/index.html', 'Tech-Hub'), ('twitch.html', 'Saturn Gold Tycoon')]
+    if C.get('home_footer_include_acting'):
+        L.append(('acting.html', 'Acting'))
+    L += [('games.html', 'Free Games'), ('merch.html', 'Merch'), ('about.html', 'About')]
+    items = ''.join(f'<li><a href="{r}{h}">{t}</a></li>' for h, t in L)
+    return f'<nav class="foot-index" aria-label="SGT Ecosystems quick links"><ul>{items}</ul></nav>'
+
+def footer(sec, r, path=''):
+    if sec == 'tech':
+        return f'''<footer class="foot-tech">
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a href="{r}tech-hub/index.html" class="brand"><img src="{r}assets/images/sgt-logo-96.webp" width="48" height="33" alt=""><span class="brand-name">SGT TECH-HUB<small>In-home tech support</small></span></a>
+        <p>In-home computer repair, virus removal and data recovery across {C['area']}. Flat rates, published upfront.</p>
+      </div>
+      <div><h4>Tech-Hub</h4><ul>
+        <li><a href="{r}tech-hub/index.html">In-home tech support</a></li>
+        <li><a href="{r}tech-hub/services.html">Services &amp; pricing</a></li>
+        <li><a href="{r}tech-hub/book.html">Book a visit</a></li>
+        <li><a href="{r}tech-hub/book.html#quote">Free quote</a></li>
+        <li><a href="{r}games.html">Free games</a></li>
+        <li><a href="{r}merch.html">Merch</a></li>
+      </ul></div>
+      <div><h4>Service area</h4><ul>
+        <li>{C['area']}</li>
+        <li>{C['radius']}</li>
+        <li>In person only</li>
+      </ul></div>
+      <div><h4>Contact</h4><ul>
+        <li><a href="tel:{C['phone_tel']}">{C['phone_display']}</a></li>
+        <li><a href="mailto:{C['email']}">{C['email']}</a></li>
+      </ul></div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span data-year>2026</span> SGT Tech-Hub, an enterprise of {C['company']}</span>
+      <span>Payments accepted: {C['payments']}</span>
+    </div>
+  </div>
+</footer>'''
+    if sec == 'brand':
+        follow = ''.join(f'<li><a href="{u}" rel="noopener">{n}</a></li>' for n, u in socials())
+        st = path == 'twitch.html'  # streaming page already carries Follow + socials
+        qr = '' if st else f'<a class="foot-qr" href="{C["twitch"]}" rel="noopener"><img src="{r}assets/images/twitch-qr.png" width="620" height="624" alt="QR code to twitch.tv/saturngoldtycoon" loading="lazy"><span>Scan to watch<br><small>on Twitch</small></span></a>'
+        fcol = '' if st else f'<div><h4>Follow</h4><ul>{follow}</ul></div>'
+        return f'''<footer class="foot-brand">
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a href="{r}twitch.html" class="brand"><img src="{r}assets/images/sgt-logo-96.webp" width="48" height="33" alt=""><span class="brand-name">SATURN GOLD TYCOON<small>Stream · Music · Games</small></span></a>
+        <p>The stream, the music, the art and the games. A brand-new show is coming soon.</p>
+        <div class="foot-extras">
+          {qr}
+        </div>
+      </div>
+      <div><h4>Explore</h4><ul>
+        <li><a href="{r}twitch.html">Saturn Gold Tycoon</a></li>
+        <li><a href="{r}media.html">Media &amp; music</a></li>
+        <li><a href="{r}games.html">Free games</a></li>
+        <li><a href="{r}merch.html">Merch</a></li>
+      </ul></div>
+      {fcol}
+      <div><h4>SGT Ecosystems</h4><ul>
+        <li><a href="{r}index.html">Home</a></li>
+        <li><a href="{r}ecosystem.html">All ventures</a></li>
+        <li><a href="{r}about.html">About</a></li>
+      </ul></div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span data-year>2026</span> {C['company']} All rights reserved.</span>
+      <span>Saturn Gold Tycoon</span>
+    </div>
+  </div>
+</footer>'''
+    if sec == 'acting':
+        return f'''<footer class="foot-hub">
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a href="{r}acting.html" class="brand"><img src="{r}assets/images/sgt-logo-96.webp" width="48" height="33" alt=""><span class="brand-name">RONALD YOUNG<small>Actor · Voice talent</small></span></a>
+        <p>Trained professional actor and voice talent, Northeast Ohio.</p>
+      </div>
+      <div><h4>Also by Ronald</h4><ul>
+        <li><a href="{r}twitch.html">Saturn Gold Tycoon</a></li>
+        <li><a href="{r}games.html">Free games</a></li>
+        <li><a href="{r}merch.html">Merch</a></li>
+      </ul></div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span data-year>2026</span> Ronald Young</span>
+    </div>
+  </div>
+</footer>'''
+    # hub / games / merch: neutral directory. Never Acting (search-only).
+    # Tech-Hub is listed only on Free Games (shared connector); Home carries one Tech-Hub door in its body.
+    tech_li = f'<li><a href="{r}tech-hub/index.html">SGT Tech-Hub</a></li>' if sec == 'games' else ''
+    return f'''<footer class="foot-hub">
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a href="{r}index.html" class="brand"><img src="{r}assets/images/sgt-logo-96.webp" width="48" height="33" alt=""><span class="brand-name">SGT ECOSYSTEMS<small>Tech · Play · Create</small></span></a>
+        <p>Every SGT enterprise, in one place.</p>
+      </div>
+      <div><h4>Enterprises</h4><ul>
+        {tech_li}
+        <li><a href="{r}twitch.html">Saturn Gold Tycoon</a></li>
+        <li><a href="{r}merch.html">Merch store</a></li>
+      </ul></div>
+      <div><h4>Play &amp; create</h4><ul>
+        <li><a href="{r}games.html">Free games</a></li>
+        <li><a href="{r}ecosystem.html#ai-helpdesk">AI Helpdesk 2.0</a></li>
+        <li><a href="{r}ecosystem.html#projects">Projects</a></li>
+      </ul></div>
+      <div><h4>SGT Ecosystems</h4><ul>
+        <li><a href="{r}about.html">About</a></li>
+        <li><a href="{r}ecosystem.html">All ventures</a></li>
+        <li><a href="{r}news.html">Updates</a></li>
+        <li><a href="{r}help.html">Help &amp; feedback</a></li>
+      </ul></div>
+    </div>
+    {home_index_row(r) if path == "index.html" else ""}
+    <div class="foot-bottom">
+      <span>© <span data-year>2026</span> {C['company']} All rights reserved.</span>
+    </div>
+  </div>
+</footer>'''
+
+# ------------------------------------------------------------------ EASTER EGGS
+# Ronald's Papyrus jokes (2026-12-30). MASTER LEVEL (his words): never reuse an
+# idea. Every page hides its egg a different way, and each egg wears the disguise
+# of something that already belongs on that page. All of them open SNL's Papyrus
+# sketch (link lives in CONFIG above). Plain baked-in HTML, no scripts.
+#   Acting page    -> a fourth materials card: a "Type specimen" whose specimen
+#                     word is papyrus, set in Papyrus.
+#   Streaming page -> a fake past broadcast in a "Recent broadcasts" list; the
+#                     VOD titled "papyrus" is the egg.
+#   Media page     -> a gallery "artwork" tile that is just the word papyrus,
+#                     captioned like a real piece: "Untitled (font study)".
+#   Tech-Hub home  -> the fake pop-up ad (Ronald's pick: "Definitely use the
+#                     pop up on the tech hub page"). Services/book stay clean.
+def papyrus_link(extra_class=''):
+    cls = ('papyrus-egg ' + extra_class).strip()
+    return f'<a class="{cls}" href="{C['papyrus_video']}" target="_blank" rel="noopener">papyrus</a>'
+
+# The fake pop-up ad version of the egg: a cheesy little corner ad that just
+# says "papyrus!". The X button really closes it (one tiny inline script).
+def papyrus_ad():
+    return f'''
+<aside class="papyrus-ad" id="papyrus-ad" aria-label="Advertisement">
+  <button type="button" class="papyrus-ad-x" aria-label="Close ad" onclick="document.getElementById('papyrus-ad').style.display='none'">&times;</button>
+  <a class="papyrus-ad-word" href="{C['papyrus_video']}" target="_blank" rel="noopener">papyrus!</a>
+  <span class="papyrus-ad-sub">the font your site deserves</span>
+</aside>
+'''
+
+# The Acting page disguise: a type specimen card, same shape as the other
+# materials slots (Headshots / Demo reel / Voice reel), filled in instead of
+# "Coming soon". The whole card is the link.
+def papyrus_specimen():
+    return f'''<a class="slot-ph papyrus-specimen" href="{C['papyrus_video']}" target="_blank" rel="noopener"><span>papyrus</span><small>Type specimen</small></a>'''
+
+# The Streaming page disguise: one row of the Recent broadcasts list. The rows
+# are plain text; only the papyrus row is a link.
+def papyrus_vod_row():
+    return f'''<li><a class="papyrus-vod" href="{C['papyrus_video']}" target="_blank" rel="noopener"><b>papyrus</b><span>Sep 30, 2017 · 3:24</span></a></li>'''
+
+# The Media page disguise: a gallery tile that is only the word itself,
+# captioned like the real artwork around it.
+def papyrus_tile():
+    return f'''<figure class="gal-item papyrus-tile reveal"><a href="{C['papyrus_video']}" target="_blank" rel="noopener" aria-label="papyrus">papyrus</a><figcaption>Untitled (font study)</figcaption></figure>'''
+
+def page(path, title, desc, body, active='', schema=None, og_title=None, sec='hub'):
+    depth = path.count('/')
+    r = '../' * depth
+    canon = C['domain'] + '/' + ('' if path == 'index.html' else path.replace('index.html', ''))
+    nav_active = NAV_MAP.get(active, active)
+    nav = ''.join(f'<a href="{r}{h}"{" class=\"active\" aria-current=\"page\"" if k == nav_active else ""}>{t}</a>' for h, t, k in nav_for(sec))
+    if sec == 'tech':
+        brand_href, brand_label, brand_name = 'tech-hub/index.html', 'SGT Tech-Hub home', 'SGT TECH-HUB<small>In-home tech support</small>'
+    elif sec == 'acting':
+        brand_href, brand_label, brand_name = 'acting.html', 'Ronald Young, actor', 'RONALD YOUNG<small>Actor · Voice talent</small>'
+    else:
+        brand_href, brand_label, brand_name = 'index.html', C['company'] + ' home', 'SGT ECOSYSTEMS<small>Tech · Play · Create</small>'
+    # Prominent Free Games button in every header (stays visible on phones, icon + short label)
+    games_btn = '' if active in ('games',) else f'<a href="{r}games.html" class="btn btn-violet btn-sm hdr-games">{I("game")}<span class="lg">Free Games</span><span class="sm">Games</span></a>'
+    sch = ''
+    for s in (schema or []):
+        sch += '<script type="application/ld+json">' + json.dumps(s, ensure_ascii=False) + '</script>\n'
+    body = body.replace('{R}', r)
+    # Tab icon: the Saturn Gold Tycoon mark belongs to the brand side only.
+    fav, touch = ('favicon-sgt.png', 'apple-touch-icon-sgt.png')  # SGT initials = avatar/favicon; the symbol mark is watermark-only
+    site_name = 'SGT Tech-Hub' if sec == 'tech' else C['company']
+    if sec == 'tech':
+        cta = f'<a href="{r}tech-hub/book.html" class="btn btn-gold btn-sm">Book a Repair</a>'
+        sub = '<div class="subnav"><div class="wrap subnav-row"><span class="subnav-label">SGT Tech-Hub</span>' + ''.join(
+            f'<a href="{r}{h}"{" class=\"active\" aria-current=\"page\"" if k == active else ""}>{t}</a>' for h, t, k in TECH_SUB) + \
+            f'<a class="subnav-call" href="tel:{C["phone_tel"]}">{C["phone_display"]}</a></div></div>'
+        bar = f'''<div class="action-bar">
+  <a class="btn btn-glass" href="tel:{C['phone_tel']}">{I('phone')}Call</a>
+  <a class="btn btn-gold" href="{r}tech-hub/book.html#quote">Free quote</a>
+</div>'''
+        bcls = ' class="sec-tech has-bar"'
+    else:
+        cta, sub, bar = '', '', ''
+        bcls = f' class="sec-{sec}"'
+    return f'''<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{html.escape(title)}</title>
+<meta name="description" content="{html.escape(desc)}">
+<link rel="canonical" href="{canon}">
+<meta name="theme-color" content="#06060b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{site_name}">
+<meta property="og:title" content="{html.escape(og_title or title)}">
+<meta property="og:description" content="{html.escape(desc)}">
+<meta property="og:url" content="{canon}">
+<meta property="og:image" content="{C['domain']}/assets/images/og-sgt.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="{r}assets/images/{fav}">
+<link rel="apple-touch-icon" href="{r}assets/images/{touch}">
+<link rel="preload" href="{r}assets/fonts/sora.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{r}assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{r}style.css">
+{sch}</head>
+<body{bcls}>
+<a class="skip" href="#main">Skip to content</a>
+<div class="sky" aria-hidden="true"></div>
+<header class="site-header">
+  <div class="wrap header-row">
+    <a href="{r}{brand_href}" class="brand" aria-label="{brand_label}">
+      <img src="{r}assets/images/sgt-logo-96.webp" width="48" height="33" alt="">
+      <span class="brand-name">{brand_name}</span>
+    </a>
+    <nav class="nav" aria-label="Main">{nav}</nav>
+    <div class="header-cta">
+      {games_btn}
+      {cta}
+      <button class="menu-btn" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+{sub}
+<main id="main">
+{body}
+</main>
+{footer(sec, r, path)}
+{helpdesk(sec, r)}
+{bar}
+<script src="{r}script.js" defer></script>
+</body>
+</html>
+'''
+
+def cta_band(r='{R}'):
+    """Tech-Hub pages ONLY."""
+    return f'''<section><div class="wrap"><div class="glass cta-band reveal">
+  <span class="eyebrow">SGT Tech-Hub · Call <span class="nw">{C['phone_display']}</span></span>
+  <h2>Computer acting up? Get a real price before anyone knocks on your door.</h2>
+  <p>In-person repair and data recovery across {C['area']}. Flat rates, published upfront.</p>
+  <div class="ctas">
+    <a class="btn btn-gold" href="{r}tech-hub/book.html">{I('cal')}Book a visit</a>
+    <a class="btn btn-glass" href="{r}tech-hub/book.html#quote">Get a free quote</a>
+    <a class="btn btn-glass" href="tel:{C['phone_tel']}">{I('phone')}{C['phone_display']}</a>
+  </div>
+</div></div></section>'''
+
+def merch_band(r='{R}'):
+    """Shared merch teaser for brand/hub pages (characters only, no prices)."""
+    return f'''<section style="padding-top:0"><div class="wrap"><div class="glass merch-band reveal">
+  <figure class="merch-band-photo">{art('merch/mock-hat-symbol', r, 'Black dad hat with the gold Saturn Gold Tycoon mark embroidered', w=900, h=900)}</figure>
+  <div>
+    <span class="eyebrow">SGT Merch</span>
+    <h2 style="margin:10px 0 10px">Wear the crew.</h2>
+    <p>Stickers, hats, tees and hoodies starring the characters you see here.</p>
+    <div class="ctas"><a class="btn btn-glass" href="{r}merch.html">See the merch {I('arrow')}</a></div>
+  </div>
+</div></div></section>'''
+
+PLANETS = '<div class="planets keyart" aria-hidden="true">' + art('keyart-orbit-suck', '', '', w=1680, h=720) + '</div>'
+
+def write(path, content):
+    full = os.path.join(OUT, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, 'w') as fh:
+        fh.write(content)
+
+ORG = {"@context": "https://schema.org", "@type": "Organization", "name": C['company'],
+       "url": C['domain'], "logo": C['domain'] + "/assets/images/sgt-logo-640.png"}
+# Brand side only (Twitch/Media/game/merch). Never on Tech-Hub pages.
+BRAND = {"@context": "https://schema.org", "@type": "Organization", "name": "Saturn Gold Tycoon",
+         "url": C['domain'] + "/twitch.html", "logo": C['domain'] + "/assets/images/sgt-logo-640.png",
+         "parentOrganization": {"@type": "Organization", "name": C['company']},
+         "sameAs": [u for u in [C['twitch'], C['youtube'], C['instagram'], C['tiktok'], C['facebook'], C['x']] if u]}
+BIZ = {"@context": "https://schema.org", "@type": "LocalBusiness", "@id": C['domain'] + "/tech-hub/#business",
+       "name": "SGT Tech-Hub", "description": "In-home tech support: computer repair, virus removal and data recovery at your home or office in Cleveland and Northeast Ohio.",
+       "url": C['domain'] + "/tech-hub/", "image": C['domain'] + "/assets/images/og-sgt.jpg",
+       "telephone": C['phone_tel'], "email": C['email'],
+       "parentOrganization": {"@type": "Organization", "name": C['company']},
+       "address": {"@type": "PostalAddress", "addressLocality": "Cleveland", "addressRegion": "OH", "postalCode": C['zip'], "addressCountry": "US"},
+       "areaServed": [{"@type": "City", "name": "Cleveland"}, {"@type": "AdministrativeArea", "name": "Northeast Ohio"}],
+       "paymentAccepted": "Cash, Venmo, Cash App, Zelle",
+       "priceRange": f"${PR['diag']}-${PR['data']}+",
+       "makesOffer": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": n},
+                       "priceSpecification": {"@type": "UnitPriceSpecification", "priceCurrency": "USD", "price": v,
+                                              **({"unitText": u} if u else {}), **({"minPrice": v} if mn else {})}}
+                      for n, v, u, mn in [("Full diagnostic (credited toward the repair)", PR['diag'], '', False),
+                                          ("Computer won't turn on", PR['power'], '', False),
+                                          ("Slow computer", PR['slow'], '', False),
+                                          ("Error / blue screen repair", PR['bsod'], '', False),
+                                          ("Virus and malware removal", PR['virus'], '', False),
+                                          ("Data rescue (deleted or formatted files)", PR['data'], '', True),
+                                          ("Network support", PR['network'], 'hour', False),
+                                          ("Multi-device virus sweep", PR['multi'], 'device', False),
+                                          ("Travel fee per in-person visit", PR['travel'], 'visit', False)]]}
+# TODO (schema): add "openingHours" once Ronald confirms business hours.
+
+# ================================================================== PAGES
+def door(href, icon, kick, title, text, go, cls=''):
+    return f'''<a class="glass div-card door {cls} reveal" href="{href}">
+        {ico(icon)}<span class="kicker">{kick}</span>
+        <h3>{title}</h3><p>{text}</p>
+        <span class="go">{go} {I('arrow')}</span>
+      </a>'''
+
+def home():
+    # HOME = SGT Ecosystems title page (Ronald 2026-12-28 22:0x: "introduces you to the company... tells you what
+    # we're all about and what we're doing... gets you to the other pages"; "pretty good to start with... too bare").
+    # References: Linus Media Group / Night (mission hero), LMG roster + Tiny (brand doors), Tesla master plan +
+    # Virgin (founder note), Corridor / Dude Perfect (latest rail). ALL COPY BELOW IS A DRAFT for Ronald to change.
+    def div(href, img, alt, kick, title, text, go, w=900, h=600):
+        return f'''<a class="eco-card reveal" href="{href}">
+        <figure class="eco-art">{art(img, '', alt, w=w, h=h)}</figure>
+        <div class="eco-body"><span class="kicker">{kick}</span><h3>{title}</h3><p>{text}</p>
+        <span class="go">{go} {I('arrow')}</span></div></a>'''
+    def step(n, title, text):
+        return f'<li class="plan-step reveal"><span class="plan-n">{n:02d}</span><div><h3>{title}</h3><p>{text}</p></div></li>'
+    def latest(href, img, alt, tag, title, text, w=900, h=600):
+        return f'''<a class="latest-card reveal" href="{href}">
+        <figure>{art(img, '', alt, w=w, h=h)}<span class="pill latest-tag">{tag}</span></figure>
+        <h3>{title}</h3><p>{text}</p></a>'''
+    b = f'''
+<section class="hero home-hero hub-hero">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="wm wm-hero" aria-hidden="true"></div>
+  <div class="hero-stars" aria-hidden="true"></div>
+  <div class="hero-horizon" aria-hidden="true"></div>
+  <div class="wrap hero-center reveal">
+    <div class="hero-emblem" aria-hidden="true"><img src="assets/images/sgt-logo-320.webp" width="320" height="178" alt=""></div>
+    <span class="eyebrow">{C['company']}</span>
+    <h1>Tech. Entertainment.<br><span class="gold-text">Play.</span></h1>
+    <p class="lede">SGT Ecosystems is one company with four enterprises: in-home tech support, a streaming channel, free browser games and a merch store. Each one has its own page.</p>
+    <div class="ctas">
+      <a class="btn btn-gold" href="#ecosystem">Explore the ecosystem {I('arrow')}</a>
+      <a class="btn btn-glass" href="#plan">What we're building</a>
+    </div>
+    <ul class="hero-tags" aria-label="The four enterprises">
+      <li>Fix</li><li>Watch</li><li>Play</li><li>Wear</li>
+    </ul>
+  </div>
+</section>
+
+<section id="ecosystem" class="eco">
+  <div class="wrap">
+    <div class="head reveal">
+      <span class="eyebrow">The ecosystem</span>
+      <h2>Four enterprises. <span class="gold-text">One orbit.</span></h2>
+      <p>Pick the one you came for. Each runs on its own.</p>
+    </div>
+    <div class="eco-grid">
+      {div('tech-hub/index.html', 'tech-kitchen-table', 'A laptop opened up for repair on a kitchen table', 'Fix · In-home tech support', 'SGT Tech-Hub', 'Computer repair, virus removal and data recovery at your home or office, across ' + C['area'] + '.', 'Visit Tech-Hub', 1080, 720)}
+      {div('twitch.html', 'scene-starting', 'Stream starting soon screen with a gold ringed planet', 'Watch · Streaming', 'Saturn Gold Tycoon', 'The streaming channel. Twitch, YouTube, TikTok and the rest, all in one place.', 'Enter the orbit', 960, 540)}
+      {div('games.html', 'keyart-orbit-suck', 'A gold ringed planet with smaller planets on its orbit', 'Play · Browser games', 'The Arcade', 'Original games you play right in the browser, free, on phone or desktop.', 'Open the arcade', 1680, 720)}
+      {div('merch.html', 'merch/mock-hoodie-sgt', 'Black hoodie with the gold SGT planet on the chest', 'Wear · Store', 'SGT Merch', 'Hats, tees, hoodies and stickers with the SGT marks and characters.', 'See the merch', 900, 900)}
+    </div>
+  </div>
+</section>
+
+<section id="plan" class="plan">
+  <div class="wrap plan-wrap">
+    <div class="plan-intro reveal">
+      <span class="eyebrow">What we're building</span>
+      <h2>The plan, <span class="gold-text">in plain words.</span></h2>
+      <p>No hype, no made-up numbers. Here's what each part of the company is doing right now.</p>
+      <p class="plan-sign">Ronald Young<small>Founder, {C['company']}</small></p>
+    </div>
+    <ol class="plan-list">
+      {step(1, 'Fix computers in person.', 'SGT Tech-Hub goes to homes and offices across Northeast Ohio. Flat prices, published upfront.')}
+      {step(2, 'Bring the show back.', 'The streaming channel is offline for a revamp. A new show is in the works.')}
+      {step(3, 'Build free games.', 'Orbit Suck is live in the arcade, free to play in the browser.')}
+      {step(4, 'Open the store.', 'The first merch is designed. The store opens soon.')}
+    </ol>
+  </div>
+</section>
+
+<section class="latest">
+  <div class="wrap">
+    <div class="head head-row reveal">
+      <div><span class="eyebrow">Latest from the ecosystem</span><h2>Coming up.</h2></div>
+    </div>
+    <div class="latest-rail">
+      {latest('games.html', 'keyart-orbit-suck', 'Orbit Suck key art: a gold ringed planet', 'Play now', 'Orbit Suck', 'Match the planets, drop the gold Saturn, chase the high score.', 1680, 720)}
+      {latest('merch.html', 'merch/mock-hat-symbol', 'Black dad hat with the gold symbol embroidered', 'First drop', 'The Gold Mark', 'The first hat, tee and hoodie are set for the store.', 900, 900)}
+      {latest('twitch.html', 'scene-ending', 'Stream ending screen in black and gold', 'Revamp', 'The new show', 'The channel is reloading. Follow to catch the return.', 960, 540)}
+    </div>
+  </div>
+</section>
+'''
+    return page('index.html', 'SGT Ecosystems, Ltd. | Tech-Hub, Saturn Gold Tycoon, Free Games & Merch',
+                'SGT Ecosystems, Ltd.: SGT Tech-Hub in-home tech support, the Saturn Gold Tycoon streaming channel, free games and SGT merch.',
+                b, 'home', [ORG], sec='hub')
+
+QUOTE_FORM = '''<form id="quoteForm" class="form" data-to="{email}" novalidate>
+  <div class="row"><label>Name<input id="qName" autocomplete="name" required></label><label>Phone<input id="qPhone" type="tel" autocomplete="tel"></label></div>
+  <div class="row"><label>Town or ZIP<input id="qZip" autocomplete="postal-code"></label><label>Device<input id="qDevice" placeholder="e.g. Dell laptop, Windows 11"></label></div>
+  <div class="row"><label>What's going on?<select id="qIssue">
+    <option>Not sure / diagnostic</option><option>Won't Turn On</option><option>Running Slow</option><option>Error / Blue Screen</option><option>Virus / Malware</option><option>Data Recovery</option><option>Network / Wi-Fi</option><option>Multi-device / business</option></select></label>
+  <label>Best time to reach you<input id="qTime" placeholder="e.g. weekdays after 5"></label></div>
+  <label>Details<textarea id="qDetails" placeholder="What happened, any error messages, and whether files need saving"></textarea></label>
+  <button class="btn btn-gold" type="submit">{mail}Send quote request</button>
+  <p id="quoteOk" class="fine" hidden>Your email app should have opened with everything filled in. Just hit send. Nothing opened? Email <a href="mailto:{email}">{email}</a> or call <a href="tel:{tel}">{ph}</a>.</p>
+</form>'''.format(email=C['email'], mail=I('mail'), tel=C['phone_tel'], ph=C['phone_display'])
+
+ESTIMATOR = [('Not sure / diagnostic', 'Not sure', PR['diag'], False),
+             ("Won't Turn On", "Won't turn on", PR['power'], False),
+             ('Running Slow', 'Running slow', PR['slow'], False),
+             ('Error / Blue Screen', 'Blue screen', PR['bsod'], False),
+             ('Virus / Malware', 'Virus / malware', PR['virus'], False),
+             ('Data Recovery', 'Lost files', PR['data'], True)]
+
+def tech_index():
+    b = f'''
+<section class="hero">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="wrap hero-grid">
+    <div class="reveal">
+      <span class="eyebrow">SGT Tech-Hub · In-home tech support</span>
+      <h1>Computer repair that <span class="gold-text">comes to you.</span></h1>
+      <p class="lede">In-home tech support across {C['area']}: diagnostics, virus removal, data recovery and network setup, right at your home or office. Zip {C['zip']} and surrounding areas, within a {C['radius']}. You get a real price before the visit.</p>
+      <div class="ctas">
+        <a class="btn btn-gold" href="book.html">{I('cal')}Book a repair</a>
+        <a class="btn btn-glass" href="tel:{C['phone_tel']}">{I('phone')}Call {C['phone_display']}</a>
+      </div>
+      <ul class="trust">
+        <li>{I('medal')}Navy veteran-owned</li>
+        <li>{I('star')}4.5★ on Thumbtack (8 reviews)</li>
+        <li>{I('check')}Background checked</li>
+        <li>{I('cash')}Diagnostic fee credited toward the repair</li>
+      </ul>
+    </div>
+    <div class="glass estimator reveal" id="estimate" data-travel="{PR['travel']}">
+      <h3>Instant price estimate</h3>
+      <p class="fine" style="margin-top:4px">Pick what's going on to see a real number.</p>
+      <div class="opts">
+        {''.join(f'<button class="opt" type="button" aria-pressed="false" data-price="{v}"{' data-from="1"' if fr else ''} data-label="{lab}">{short} <span>{'from ' if fr else ''}{usd(v)}</span></button>' for lab, short, v, fr in ESTIMATOR)}
+      </div>
+      <div class="total"><span class="muted" id="estName">Select an issue</span><b id="estTotal">$0</b></div>
+      <a class="btn btn-gold btn-block" href="book.html">Continue to booking</a>
+      <p class="fine">Includes the {usd(PR['travel'])} flat travel fee. The diagnostic fee is credited toward your repair if you go ahead. Bigger data jobs are quoted after the diagnostic.</p>
+    </div>
+  </div>
+</section>
+
+<section id="services">
+  <div class="wrap">
+    <div class="glass agent-note reveal"><img src="../assets/images/brand/agent-44c-face.webp" width="80" height="80" alt="Agent 44-C, the helpdesk parody character"><p><b>Agent 44-C</b> has been on hold with AI Helpdesk 2.0 since the last solar eclipse. You don't have to be: a real human answers and shows up at your door.</p></div>
+    <div class="head reveal"><span class="eyebrow">Services</span><h2>What we fix</h2><p>Flat rates on every job. Full breakdown on the <a class="gold-text" href="services.html">services &amp; pricing</a> page.</p></div>
+    <div class="grid g3">
+      <div class="glass svc reveal">{ico('monitor')}<h3>Computer repair &amp; OS recovery</h3><p>Boot problems, blue screens, driver conflicts and full operating-system recovery on desktops and laptops.</p><div class="price"><span><b>{usd(REPAIR_FROM)}</b> <small>start</small></span><a href="book.html">Book</a></div></div>
+      <div class="glass svc reveal">{ico('shield')}<h3>Virus &amp; malware removal</h3><p>Full malware sweep, cleanup and security hardening so it stays clean.</p><div class="price"><span><b>{usd(PR['virus'])}</b></span><a href="book.html">Book</a></div></div>
+      <div class="glass svc reveal">{ico('drive')}<h3>Data rescue</h3><p>Deleted or formatted files brought back, then backed up safely. Bigger jobs are quoted after the diagnostic.</p><div class="price"><span><b>{usd(PR['data'])}</b> <small>start</small></span><a href="book.html">Book</a></div></div>
+      <div class="glass svc reveal">{ico('wifi')}<h3>Network support</h3><p>Wi-Fi and router setup, troubleshooting and small-office network configuration.</p><div class="price"><span><b>{usd(PR['network'])}</b> <small>/hr</small></span><a href="book.html">Book</a></div></div>
+      <div class="glass svc reveal">{ico('building')}<h3>Multi-device &amp; business</h3><p>Per-device malware sweeps for small offices and multi-computer households, priced below a single visit.</p><div class="price"><span><b>{usd(PR['multi'])}</b> <small>/device</small></span><a href="book.html">Book</a></div></div>
+      <div class="glass svc reveal">{ico('tool')}<h3>Full diagnostic</h3><p>Complete hardware and software check. Credited toward the repair if you go ahead.</p><div class="price"><span><b>{usd(PR['diag'])}</b></span><a href="book.html">Book</a></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split">
+    <div class="reveal">
+      <span class="eyebrow">Why Tech-Hub</span>
+      <h2 style="margin:14px 0 18px">The big-box shops don't come to you.</h2>
+      <p>No drop-off, no waiting days for a store queue, no membership. The repair happens at your kitchen table, and you see the price first.</p>
+      <ul class="checks" style="margin-top:22px">
+        <li>{I('check')}<span><b style="color:var(--ink)">Upfront, flat-rate pricing.</b> Published on this site, confirmed before the visit.</span></li>
+        <li>{I('check')}<span><b style="color:var(--ink)">Parts bought locally.</b> If a part is needed, we pick it up at Best Buy or a nearby computer store instead of waiting on shipping.</span></li>
+        <li>{I('check')}<span><b style="color:var(--ink)">Most repairs finished on the visit.</b> If not, you know why and what's next.</span></li>
+        <li>{I('check')}<span><b style="color:var(--ink)">Senior &amp; veteran discounts</b> with valid ID. Just ask when you book.</span></li>
+      </ul>
+    </div>
+    <figure class="glass media-frame tech-frame reveal">
+      {art('tech-kitchen-table', '../', 'A technician repairing an opened laptop at a kitchen table, tools laid out beside a cup of coffee', w=1080, h=720)}
+      <figcaption>At your kitchen table, not a store counter.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head center reveal"><span class="eyebrow">How it works</span><h2>Three steps, no guesswork.</h2></div>
+    <div class="grid g3 steps">
+      <div class="glass step reveal"><h3>Get your price</h3><p>Use the estimator above, send a quote request, or call {C['phone_display']}.</p></div>
+      <div class="glass step reveal"><h3>Pick a time</h3><p>Book a slot that fits your day. In person within a {C['radius']}.</p></div>
+      <div class="glass step reveal"><h3>We fix it on-site</h3><p>Most repairs are completed during the visit. Parts are quoted upfront.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split">
+    <div class="reveal">
+      <span class="eyebrow">Who's doing the work</span>
+      <p class="fine" style="margin-top:6px">SGT Tech-Hub is an enterprise of {C['company']}</p>
+      <h2 style="margin:14px 0 18px">Meet your technician</h2>
+      <p>“I'm the founder of SGT Tech-Hub and a United States Navy veteran. I've recovered data from drives others wrote off as dead, rebuilt systems from the ground up, and diagnosed hardware problems that stumped other shops. I run a fully custom Linux security setup at home and study cybersecurity and system administration. This isn't a side hustle, it's a craft.”</p>
+      <p style="margin-top:14px" class="muted">System Recovery &amp; IT Solutions Specialist</p>
+    </div>
+    <div class="grid" style="gap:16px">
+      <figure class="glass review reveal"><div class="stars">★★★★★</div><blockquote>“Within a very short time he had my printer back online and my Yahoo email fixed. Very knowledgeable and professional. Highly recommend.”</blockquote><cite>Kim F.<span>via Thumbtack</span></cite></figure>
+      <figure class="glass review reveal"><div class="stars">★★★★★</div><blockquote>“Fast response, took care of my issue right away. Very knowledgeable and computer savvy. You won't be disappointed.”</blockquote><cite>Paula Y.<span>via Thumbtack</span></cite></figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap" style="max-width:860px">
+    <div class="head center reveal"><span class="eyebrow">Questions</span><h2>Good to know</h2></div>
+    <div class="reveal">
+      <details><summary>Where do you work?</summary><p>In person across {C['area']}, around zip {C['zip']}, within a {C['radius']}. Service is in person only. Not sure if you're in range? Send a quote request with your ZIP.</p></details>
+      <details><summary>How do I pay?</summary><p>{C['payments']}. You get a written invoice for every job.</p></details>
+      <details><summary>What if my files can't be recovered?</summary><p>Data recovery starts with a diagnosis so you know your odds before you commit. Some damaged drives can't be fully recovered, and you'll be told that plainly before any work is approved.</p></details>
+      <details><summary>Is there a travel fee?</summary><p>Yes, a flat {usd(PR['travel'])} on every in-person visit. It's already included in the estimator total.</p></details>
+      <details><summary>Can I call or text?</summary><p>Yes. {C['phone_display']} rings your technician directly. Call or text.</p></details>
+      <details><summary>Do you offer discounts?</summary><p>Senior and veteran discounts are available with valid ID or verification. Mention it when you book.</p></details>
+    </div>
+  </div>
+</section>
+{cta_band()}
+'''
+    b += papyrus_ad()
+    return page('tech-hub/index.html', 'SGT Tech-Hub | Computer Repair & Data Recovery in Cleveland, OH',
+                'In-home tech support from SGT Tech-Hub, an enterprise of SGT Ecosystems, Ltd.: computer repair, virus removal and data recovery at your home or office across Cleveland & Northeast Ohio. Flat-rate pricing, upfront.',
+                b, 'tech', [BIZ], sec='tech')
+
+def services():
+    rows1 = [('Full diagnostic only', 'Complete hardware & software check, credited toward any repair booked the same visit', usd(PR['diag'])),
+             ("Computer won't turn on", 'Power and hardware diagnosis and repair', usd(PR['power'])),
+             ('Slow computer performance', 'Cleanup, startup optimization, driver and disk health check', usd(PR['slow'])),
+             ('System error / blue screen', 'Root-cause diagnosis and OS repair', usd(PR['bsod'])),
+             ('Virus or malware removal', 'Full malware sweep and security hardening', usd(PR['virus'])),
+             ('Data rescue', 'Deleted or formatted files recovered, then backed up safely. Bigger jobs (failing or damaged drives) are quoted after the diagnostic', 'from ' + usd(PR['data'])),
+             ('Travel fee', 'Flat fee on every in-person visit', '+' + usd(PR['travel']))]
+    rows2 = [('Network support', 'Wi-Fi and router setup, troubleshooting, small-office configuration', usd(PR['network']) + '/hr'),
+             ('Multi-device / business virus sweep', 'Full scan, removal and hardening, priced per device (less than a single-computer visit)', usd(PR['multi']) + '/device')]
+    t = lambda rows: '<div class="glass reveal" style="overflow:hidden"><table class="table"><thead><tr><th>Service</th><th>What\'s included</th><th style="text-align:right">Price</th></tr></thead><tbody>' + ''.join(f'<tr><td>{a}</td><td>{b_}</td><td class="amt">{c}</td></tr>' for a, b_, c in rows) + '</tbody></table></div>'
+    b = f'''
+<div class="page-hero"><div class="wrap reveal">
+  <div class="crumbs"><a href="index.html">Tech-Hub</a> / Pricing</div>
+  <span class="eyebrow">Services &amp; pricing</span>
+  <h1>Every price, upfront. No surprises at the door.</h1>
+  <p>Flat rates on every job, plus a {usd(PR['travel'])} flat travel fee on each in-person visit. Diagnostic fees are credited toward the repair if you go ahead.</p>
+  <div class="pill-row trust-pills"><span class="pill">Flat rates</span><span class="pill">{usd(PR['diag'])} diagnostic, credited to the repair</span><span class="pill">Written invoice every job</span><span class="pill">Parts quoted before purchase</span></div>
+</div></div>
+<section style="padding-top:30px"><div class="wrap">
+  <div class="head reveal"><span class="eyebrow">Computer repair</span><h2>Repair &amp; diagnostics</h2></div>
+  {t(rows1)}
+</div></section>
+<section style="padding-top:0"><div class="wrap">
+  <div class="head reveal"><span class="eyebrow">Beyond repair</span><h2>Network &amp; business</h2></div>
+  {t(rows2)}
+</div></section>
+<section style="padding-top:0"><div class="wrap grid g3">
+  <div class="glass svc reveal">{ico('medal')}<h3>Senior &amp; veteran pricing</h3><p>Available with valid ID or verification. Ask when you book.</p></div>
+  <div class="glass svc reveal">{ico('cash')}<h3>Easy payment</h3><p>{C['payments']}. A written invoice comes with every job.</p></div>
+  <div class="glass svc reveal">{ico('cart')}<h3>Parts, sourced locally</h3><p>Parts are quoted before purchase and picked up from Best Buy or a nearby computer store.</p></div>
+</div></section>
+{cta_band()}
+'''
+    return page('tech-hub/services.html', 'Services & Pricing | SGT Tech-Hub, Cleveland OH',
+                'Flat-rate pricing for SGT Tech-Hub computer repair, virus removal, data recovery, and network support in Cleveland & Northeast Ohio.',
+                b, 'pricing', [BIZ], sec='tech')
+
+def book():
+    b = f'''
+<div class="page-hero"><div class="wrap reveal">
+  <div class="crumbs"><a href="index.html">Tech-Hub</a> / Book</div>
+  <span class="eyebrow">Book now</span>
+  <h1>Book your visit</h1>
+  <p>Pick a time below and you'll get a confirmation automatically. Rather talk it through first? Call or text {C['phone_display']}, or send a quote request.</p>
+</div></div>
+<section style="padding-top:20px"><div class="wrap split" style="align-items:start">
+  <div class="reveal">
+    <div class="glass" style="padding:28px">
+      <h3 style="margin-bottom:10px">What to expect</h3>
+      <ul class="contact-list">
+        <li>{ico('phone')}<div><b>Call or text</b><a href="tel:{C['phone_tel']}">{C['phone_display']}</a></div></li>
+        <li>{ico('mail')}<div><b>Email</b><a href="mailto:{C['email']}">{C['email']}</a></div></li>
+        <li>{ico('pin')}<div><b>Service area</b>{C['area']} · {C['radius']}</div></li>
+        <li>{ico('cash')}<div><b>Pricing</b>Flat rates + {usd(PR['travel'])} travel · <a class="gold-text" href="services.html">full price list</a></div></li>
+        <li>{ico('medal')}<div><b>Discounts</b>Senior &amp; veteran, with valid ID</div></li>
+      </ul>
+    </div>
+  </div>
+  <div class="reveal">
+    <div class="glass" style="padding:10px;overflow:hidden">
+      <p class="cal-fallback">Calendar not showing? <a href="https://calendly.com/sgt-tech-hub/30min" rel="noopener">Open the booking page</a> or call {C['phone_display']}.</p>
+      <div class="calendly-inline-widget" data-url="{C['calendly']}" style="min-width:300px;height:720px"></div>
+      <script src="https://assets.calendly.com/assets/external/widget.js" async></script>
+      <noscript><p style="padding:20px">Booking calendar needs JavaScript. <a href="https://calendly.com/sgt-tech-hub/30min">Open the booking page</a>.</p></noscript>
+    </div>
+  </div>
+</div></section>
+<section id="quote" style="padding-top:20px"><div class="wrap" style="max-width:820px">
+  <div class="head reveal"><span class="eyebrow">Free quote</span><h2>Not ready to book? Get a price first.</h2><p>Tell us what's going on and you'll get a flat price back. No obligation.</p></div>
+  <div class="glass reveal" style="padding:30px">{QUOTE_FORM}</div>
+</div></section>
+'''
+    return page('tech-hub/book.html', 'Book a Repair | SGT Tech-Hub, Cleveland OH',
+                'Book an in-person computer repair visit with SGT Tech-Hub in Cleveland & Northeast Ohio, or request a free quote.',
+                b, 'book', [BIZ], sec='tech')
+
+def game():
+    url = C['game_url']
+    b = f'''
+<div class="page-hero"><div class="wrap reveal">
+  <span class="eyebrow">Free game · SGT Ecosystems</span>
+  <h1>Orbit Suck</h1>
+  <p>Planets roll in one at a time along an orbit. Place them into the lanes, match and clear chains to score, and drop the rare gold Saturn to clear the board. Solo score-chase: beat your own best.</p>
+</div></div>
+<section style="padding-top:10px"><div class="wrap split" style="align-items:start">
+  <div class="embed game-slot reveal">
+    <iframe src="../games/orbit-suck/index.html" title="Orbit Suck" style="width:100%;height:100%;min-height:560px;border:0;border-radius:inherit" allow="autoplay; fullscreen" loading="lazy"></iframe>
+  </div>
+  <div class="reveal">
+    <div class="glass" style="padding:30px">
+      <h3 style="margin-bottom:14px">How to play</h3>
+      <ul class="checks">
+        <li>{I('check')}<span>Planets travel the orbit one at a time. <b style="color:var(--ink)">Drag</b> any planet into a column, or <b style="color:var(--ink)">tap</b> a planet and then a column.</span></li>
+        <li>{I('check')}<span>Three or more of the same planet touching up, down or sideways clear. Diagonals don't count.</span></li>
+        <li>{I('check')}<span>Clear six or more at once for <b style="color:var(--ink)">double points</b>.</span></li>
+        <li>{I('check')}<span>From level 5, Pluto joins in and the rare <b class="gold-text">gold Saturn</b> shows up. Drop it to blast the eight planets around it.</span></li>
+        <li>{I('check')}<span>The orbit speeds up every level. If a planet reaches the gate, it lands on its own. Stack past the line and it's game over.</span></li>
+      </ul>
+      <div class="ctas"><a class="btn btn-glass" href="../games/orbit-suck/index.html" target="_blank" rel="noopener">Open full screen</a></div>
+      <p class="fine">Music: “Bombs Over Saturn,” an SGT Ecosystems original. <a class="gold-text" href="../media.html">Hear it</a>.</p>
+    </div>
+    <div class="glass rage-card" style="padding:26px;margin-top:18px">
+      {emote('emote-dizzy', '../', 'Dizzy Saturn-eyes emote')}
+      <div>
+      <span class="eyebrow">Between rounds</span>
+      <h3 style="margin:10px 0 8px">Dizzy from the orbit?</h3>
+      <p>Catch the launch with Saturn Gold Tycoon on Twitch, or put the soundtrack on while you play.</p>
+      <div class="ctas" style="margin-top:18px"><a class="btn btn-violet btn-sm" href="../twitch.html">{I('live')}Watch</a><a class="btn btn-glass btn-sm" href="../media.html">Hear the music</a></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+{merch_band()}
+'''
+    gs = {"@context": "https://schema.org", "@type": "VideoGame", "name": "Orbit Suck", "isAccessibleForFree": True,
+          "publisher": {"@type": "Organization", "name": C['company']}, "gamePlatform": "Web browser",
+          "description": "A free planet-matching game from SGT Ecosystems. Go head-to-head with Raphael, Gabriel or Michael."}
+    return page('game/index.html', 'Orbit Suck | Free Planet-Matching Game by SGT Ecosystems',
+                'Play Orbit Suck free: line up planets on the orbit, drop the gold Saturn, and beat the archangels. A free browser game from SGT Ecosystems.',
+                b, 'game', [gs], sec='brand')
+
+def ecosystem():
+    item = lambda id_, icon, kick, title, text, btn: f'''<div class="glass reveal eco-item" id="{id_}">
+      {ico(icon)}<div><span class="eyebrow" style="font-size:.66rem">{kick}</span><h3 style="margin:6px 0 6px">{title}</h3><p>{text}</p></div>{btn}</div>'''
+    b = f'''
+<div class="page-hero"><div class="wrap reveal">
+  <span class="eyebrow">The ventures</span>
+  <h1>Everything under SGT Ecosystems.</h1>
+  <p>A family of independent ventures, listed in one place. Each one has its own page, its own purpose and its own way to reach it.</p>
+</div></div>
+<section style="padding-top:20px"><div class="wrap grid" style="gap:16px">
+  {item('orbit-suck','game','Play','Free Games','Orbit Suck and more on the way. Free in your browser.', '<a href="games.html" class="btn btn-violet btn-sm">Open the arcade</a>')}
+  {item('twitch','live','Watch','Saturn Gold Tycoon','Twitch, YouTube, TikTok and the rest in one place. A brand-new show is coming soon.', '<a href="twitch.html" class="btn btn-glass btn-sm">Enter</a>')}
+  {item('media','play','Listen','Media &amp; music','Original tracks, posters, portraits and channel emotes.', '<a href="media.html" class="btn btn-glass btn-sm">Open media</a>')}
+  {item('youtube','play','Watch','YouTube: VODs &amp; clips','Highlights, edited clips and long-form videos.', '<a href="' + C['youtube'] + '" rel="noopener" class="btn btn-glass btn-sm">Subscribe</a>')}
+  <div id="projects"></div>
+  <div class="glass reveal eco-feature" id="ai-helpdesk">
+    <figure>{art('agent-44c', '', 'Comic: Agent 44-C log, day unknown, still no idea if AI Helpdesk 2.0 knows where he is', w=807, h=804)}</figure>
+    <div>{ico('monitor')}<span class="eyebrow" style="font-size:.66rem">Create</span><h3 style="margin:6px 0 6px">AI Helpdesk 2.0</h3>
+    <p>A Facebook parody page poking fun at AI tech support, starring Agent 44-C, stranded on a mission and still waiting for the helpdesk to answer.</p>
+    {('<a class="btn btn-glass btn-sm" href="' + C['helpdesk_fb'] + '" rel="noopener">Follow on Facebook</a>') if C['helpdesk_fb'] else '<p class="fine">Try it yourself: tap the AI Helpdesk 2.0 bubble in the corner of any page.</p>'}</div>
+  </div>
+  {item('tractatus','book','Create','The Logosentinel Tractatus','An original philosophical and theological work blending Stoic and Christian thought, refined across many drafts.', '<span class="pill">In progress</span>')}
+  {item('merch','bag','Shop','SGT Merch','Stickers, hats, tees and hoodies starring the characters and gold logos.', '<a href="merch.html" class="btn btn-glass btn-sm">Shop merch</a>')}
+</div></section>
+'''
+    return page('ecosystem.html', 'The Ventures | SGT Ecosystems',
+                'The ventures under SGT Ecosystems, Ltd.: Saturn Gold Tycoon, free games, AI Helpdesk 2.0, creative projects and merch.',
+                b, 'eco', [ORG], sec='hub')
+
+SOCIAL_ICON = {'Twitch': 'live', 'YouTube': 'play', 'TikTok': 'bolt', 'Instagram': 'star', 'Facebook': 'book', 'X / Twitter': 'bolt', 'Discord': 'live'}
+SOCIAL_TXT = {'Twitch': 'Live shows. Follow for the go-live alert.', 'YouTube': 'VODs, highlights and long-form videos.',
+              'TikTok': 'Short clips and moments.', 'Instagram': 'Art, behind the scenes and drops.',
+              'Facebook': 'Updates and community.', 'X / Twitter': 'Go-live alerts and clips.', 'Discord': 'Community chat and events.'}
+def converge(top=False, games=True):
+    games_tile = f'<a class="glass more-link" href="games.html">{I("game")}<span><b>Free games</b><small>Orbit Suck and more</small></span></a>'
+    cards = ''.join(f'<a class="glass social-card reveal" href="{u}" rel="noopener">{ico(SOCIAL_ICON[n])}<span><b>{n}</b><small>{SOCIAL_TXT[n]}</small></span>{I("arrow","go-i")}</a>' for n, u in socials())
+    return f'''<section style="padding-top:{'10px' if top else '0'}"><div class="wrap">
+  <div class="head reveal"><span class="eyebrow">Everything converges here</span><h2>Every channel, one orbit.</h2><p>Pick where you watch. It's all Saturn Gold Tycoon.</p></div>
+  <div class="social-grid">{cards}</div>
+  <div class="more-row reveal" style="margin-top:18px">
+    <a class="glass more-link" href="media.html">{I('play')}<span><b>Media &amp; music</b><small>Original tracks, posters, emotes</small></span></a>
+    {games_tile if games else ''}
+    <a class="glass more-link" href="merch.html">{I('bag')}<span><b>Merch</b><small>Wear the crew</small></span></a>
+  </div>
+</div></section>'''
+
+def twitch():
+    # Rebuilt 2026-12-29 (Ronald: priority is "the stream"; follow, subscribe, share; merch is not the priority here).
+    soc = ''.join(f'<a class="st-chip" href="{u}" rel="noopener">{n}</a>' for n, u in socials() if n != 'Twitch')
+    ch = C['twitch'].rstrip('/').split('/')[-1]
+    b = f'''
+<section class="st-hero"><div class="wrap">
+  <div class="st-head reveal">
+    <span class="eyebrow">Watch on Twitch</span>
+    <h1>Catch the <span class="gold-text">stream.</span></h1>
+    <p>Gaming, music and the crew, live. Follow and Twitch pings you the second we go live.</p>
+  </div>
+  <div class="st-player reveal" data-channel="{ch}">
+    <iframe title="Saturn Gold Tycoon live on Twitch" allowfullscreen loading="lazy"
+      src="https://player.twitch.tv/?channel={ch}&amp;parent=saturngoldtycoon.com&amp;parent=www.saturngoldtycoon.com&amp;muted=true"></iframe>
+  </div>
+  <div class="st-cta reveal">
+    <a class="btn btn-gold st-follow" href="{C['twitch']}" rel="noopener">{I('live')}Follow on Twitch</a>
+    <button type="button" class="btn btn-glass st-share" data-share>Share the stream</button>
+    <span class="st-copied" role="status" aria-live="polite"></span>
+  </div>
+</div></section>
+
+<section class="st-info"><div class="wrap st-grid">
+  <div class="glass st-card reveal">
+    {ico('cal')}
+    <h3>Schedule</h3>
+    <p class="st-big">Coming soon</p>
+    <p>Show nights get posted here first. Follow on Twitch so you never miss the launch.</p>
+  </div>
+  <div class="glass st-card reveal">
+    {ico('star')}
+    <h3>Everywhere else</h3>
+    <p>Clips, music and the crew between streams.</p>
+    <div class="st-chips">{soc}</div>
+    <h4 class="st-vods-title">Recent broadcasts</h4>
+    <ul class="st-vods">
+      <li><b>The channel reloads</b><span>Stream test · 12:08</span></li>
+      {papyrus_vod_row()}
+      <li><b>Gold Standard listening party</b><span>Music · 48:31</span></li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="st-more"><div class="wrap st-strip reveal">
+  <a class="st-link" href="games.html">{I('game')}<span><b>Free games</b><small>Play in your browser</small></span>{I('arrow')}</a>
+  <a class="st-link" href="merch.html">{I('bag')}<span><b>Merch</b><small>Store opening soon</small></span>{I('arrow')}</a>
+</div></section>
+'''
+    return page('twitch.html', 'Saturn Gold Tycoon | Live on Twitch',
+                'Watch Saturn Gold Tycoon live on Twitch. Follow, share, and find the crew on YouTube, TikTok, Instagram and Discord.',
+                b, 'watch', [BRAND], sec='brand')
+
+def about():
+    b = f'''
+<div class="page-hero"><div class="wrap reveal">
+  <span class="eyebrow">About</span>
+  <h1>A family of independent ventures.</h1>
+  <p>{C['company']} is the parent company. Each venture under it has its own name, its own page and its own way of doing business.</p>
+</div></div>
+<section style="padding-top:10px"><div class="wrap">
+  <div class="head reveal"><span class="eyebrow">How it's built</span><h2>One parent. Separate doors.</h2></div>
+  <div class="grid g3 steps">
+    <div class="glass step reveal"><h3>Independent</h3><p>Every venture stands on its own feet, with its own name and its own page.</p></div>
+    <div class="glass step reveal"><h3>In one place</h3><p>One address where anyone can find every venture, open to all.</p></div>
+    <div class="glass step reveal"><h3>Built to last</h3><p>Real services, real projects and real art, each built to earn its own way.</p></div>
+  </div>
+</div></section>
+<section style="padding-top:0"><div class="wrap grid g3">
+  <a class="glass svc reveal" href="twitch.html">{ico('live')}<h3>Saturn Gold Tycoon</h3><p>The stream, the music and the art.</p></a>
+  <a class="glass svc reveal" href="games.html">{ico('game')}<h3>Free Games</h3><p>Orbit Suck and more.</p></a>
+  <a class="glass svc reveal" href="ecosystem.html#projects">{ico('book')}<h3>Projects</h3><p>AI Helpdesk 2.0, The Logosentinel Tractatus.</p></a>
+  <a class="glass svc reveal" href="merch.html">{ico('bag')}<h3>SGT Merch</h3><p>Stickers, hats, tees and hoodies.</p></a>
+  <a class="glass svc reveal" href="media.html">{ico('play')}<h3>Media &amp; music</h3><p>Original tracks and art.</p></a>
+</div></section>
+<section style="padding-top:0"><div class="wrap split">
+  <div class="reveal">
+    <span class="eyebrow">The business side</span>
+    <h2 style="margin:12px 0 16px">Built to earn, not just to entertain.</h2>
+    <p>Every venture is expected to pay its own way: a real product, a real audience or a real service, with nothing hidden in the fine print.</p>
+    <div class="ctas"><a class="btn btn-glass" href="ecosystem.html">See every venture {I('arrow')}</a></div>
+  </div>
+  <figure class="glass dog-panel reveal">{art('profits-dog', '', 'A dog in a suit and tie holding a clipboard chart that reads PROFITS', w=512, h=512)}</figure>
+</div></section>
+'''
+    return page('about.html', 'About | SGT Ecosystems', 'SGT Ecosystems is the parent company of a family of independent ventures: tech services, games, entertainment, creative projects and merch.', b, 'about', [ORG], sec='hub')
+
+# ------------------------------------------------------------------ MERCH (shared across the ecosystem)
+# Prices = suggested retail from ../merch-plan.md (Fourthwall, late-2026 base costs). Change here only.
+MERCH_PRICES = {'sticker': 7, 'stickerpack': 18, 'hat': 30, 'tee': 28, 'hoodie': 50, 'mug': 18}
+# (category, product name, kind, image, image-type)  image-type: 'mock' = photo mockup, 'd' = design file, 's' = sticker file
+MERCH = [
+  ('Hats', 'Gold Mark Dad Hat', 'hat', 'mock-hat-symbol', 'mock', 'Black dad hat, the Saturn Gold Tycoon mark in gold thread'),
+  ('Hats', 'SGT Planet Dad Hat', 'hat', 'd-sgt-logo', 'd', 'Dad hat, the gold SGT ringed-planet logo'),
+  ('Tees & Hoodies', 'Hype Tee', 'tee', 'mock-tee-hype', 'mock', 'Black tee, the hype emote across the chest'),
+  ('Tees & Hoodies', 'Headset Mascot Tee', 'tee', 'd-mascot-ring', 'd', 'Black tee, the headset mascot with the gold ring'),
+  ('Tees & Hoodies', 'Gold Mark Tee', 'tee', 'mock-tee-symbol', 'mock', 'Black tee, the gold Saturn, Au and monocle mark printed across the chest'),
+  ('Tees & Hoodies', 'SGT Planet Hoodie', 'hoodie', 'mock-hoodie-sgt', 'mock', 'Black hoodie, the gold SGT ringed-planet logo'),
+  ('Stickers', 'Sticker Pack: The Crew', 'stickerpack', 'mock-stickers-laptop', 'mock', 'Die-cut vinyl stickers on a laptop lid'),
+  ('Stickers', 'Hype Sticker', 'sticker', 's-emote-hype', 's', 'Die-cut hype emote sticker'),
+  ('Stickers', 'Gamer Sticker', 'sticker', 's-emote-gamer', 's', 'Die-cut gamer emote sticker'),
+  ('Stickers', 'Astro Pup Sticker', 'sticker', 's-astro-pup', 's', 'Astro pup sticker'),
+  ('More', 'Halo Pup Mug', 'mug', 'd-halo-pup', 'd', '11oz mug, the halo pup with popcorn'),
+  ('More', 'Dizzy Morning Mug', 'mug', 'd-emote-dizzy', 'd', '11oz mug, the dizzy Saturn-eyes emote'),
+]
+KIND_LABEL = {'sticker': '3" die-cut vinyl', 'stickerpack': '3-pack, 3" die-cut vinyl', 'hat': 'Embroidered dad hat', 'tee': 'Unisex premium tee', 'hoodie': 'Pullover hoodie', 'mug': '11oz ceramic mug'}
+MERCH_CAST = [('d-mascot-ring', 'Headset mascot'), ('d-emote-hype', 'Hype'), ('d-emote-gamer', 'Gamer'),
+              ('d-emote-smug', 'Smug'), ('d-emote-dizzy', 'Dizzy'), ('d-emote-angry', 'Angry'),
+              ('d-thor-chibi', 'The viking'), ('d-astro-pup', 'Astro pup'), ('d-halo-pup', 'Halo pup'),
+              ('d-sgt-logo', 'SGT planet')]
+
+def merch_img(img, typ, alt):
+    if typ == 'mock':
+        return art('merch/' + img, '', alt, w=900, h=900)
+    return f'<div class="mock-card {typ}">{art("merch/" + img, "", alt, w=640, h=640)}</div>'
+
+def merch():
+    url = C['store_url']
+    def card(cat, name, kind, img, typ, alt):
+        btn = (f'<a class="btn btn-gold btn-sm" href="{url}" rel="noopener">{I("bag")}Shop</a>' if url
+               else '<span class="btn btn-glass btn-sm is-soon" aria-disabled="true">Store opening soon</span>')
+        return f'''<article class="glass product reveal">
+      <figure class="product-img">{merch_img(img, typ, alt)}</figure>
+      <div class="product-body"><span class="kicker">{KIND_LABEL[kind]}</span><h3>{name}</h3>
+      <div class="product-buy"><b class="product-price">${MERCH_PRICES[kind]}</b>{btn}</div></div>
+    </article>'''
+    groups = ''
+    for cat in ['Hats', 'Tees & Hoodies', 'Stickers', 'More']:
+        items = ''.join(card(*m) for m in MERCH if m[0] == cat)
+        groups += f'''<section style="padding-top:0" id="{cat.split()[0].lower()}"><div class="wrap">
+  <div class="head reveal"><span class="eyebrow">{cat.replace('&', '&amp;')}</span></div>
+  <div class="product-grid">{items}</div>
+</div></section>'''
+    cast = ''.join(f'<figure class="cast-tile reveal">{art("merch/" + n, "", a, w=640, h=640)}<figcaption>{a}</figcaption></figure>' for n, a in MERCH_CAST)
+    notify = (f'<a class="btn btn-gold" href="{url}" rel="noopener">{I("bag")}Shop the store</a>' if url
+              else f'<a class="btn btn-violet" href="{C["instagram"]}" rel="noopener">{I("star")}Get notified</a>')
+    b = f'''
+<div class="page-hero merch-hero"><div class="wrap split page-split">
+  <div class="reveal">
+    <span class="eyebrow">SGT Merch{' · Store opening soon' if not url else ''}</span>
+    <h1>Wear the <span class="gold-text">crew.</span></h1>
+    <p>Stickers, hats, tees and hoodies starring the SGT characters and gold logos. Printed to order, shipped to your door.</p>
+    <div class="ctas">{notify}</div>
+    <div class="pill-row" style="margin-top:22px"><span class="pill">Stickers from ${MERCH_PRICES['sticker']}</span><span class="pill">Hats ${MERCH_PRICES['hat']}</span><span class="pill">Tees ${MERCH_PRICES['tee']}</span><span class="pill">Hoodies ${MERCH_PRICES['hoodie']}</span></div>
+  </div>
+  <figure class="merch-hero-img reveal">{art('merch/mock-hoodie-sgt', '', 'Black hoodie with the gold SGT ringed-planet logo', w=900, h=900, lazy=False)}</figure>
+</div></div>
+<section style="padding-top:10px"><div class="wrap"><div class="glass feature-drop reveal">
+  <div class="feature-drop-copy"><span class="eyebrow">Featured collection</span><h2>The Gold Mark.</h2>
+  <p>The gold Saturn, Au and monocle mark on a black dad hat and tee. The question-starter of the lineup.</p>
+  <div class="pill-row"><span class="pill">Dad hat ${MERCH_PRICES['hat']}</span><span class="pill">Tee ${MERCH_PRICES['tee']}</span></div></div>
+  <figure>{art('merch/mock-hat-symbol', '', 'Gold Mark dad hat', w=900, h=900)}</figure>
+  <figure>{art('merch/mock-tee-symbol', '', 'Gold Mark tee', w=900, h=900)}</figure>
+</div></div></section>
+<nav class="cat-nav wrap reveal" aria-label="Merch categories"><a href="#hats">Hats</a><a href="#tees">Tees &amp; Hoodies</a><a href="#stickers">Stickers</a><a href="#more">More</a></nav>
+{groups}
+<section style="padding-top:0"><div class="wrap"><div class="glass cta-band reveal">
+  <span class="eyebrow">Printed to order</span>
+  <h2>No warehouse. No leftovers. Just your order.</h2>
+  <p>Every item is made when you order it and shipped straight to you. Product photos are previews; final colors can vary slightly.</p>
+</div></div></section>
+'''
+    return page('merch.html', 'SGT Merch | Stickers, Hats, Tees & Hoodies',
+                'SGT merch: die-cut stickers, embroidered hats, tees, hoodies and mugs starring the SGT characters and gold logos.',
+                b, 'merch', [ORG], sec='merch')
+
+# ------------------------------------------------------------------ ACTING
+def acting():
+    b = f'''
+<div class="page-hero acting-hero"><div class="wrap reveal">
+  <span class="eyebrow">Acting · On camera &amp; voice</span>
+  <h1>Ronald Young</h1>
+  <p class="acting-sub">Trained professional actor · Voice talent · Northeast Ohio</p>
+  <p>Available for on-camera roles and voice work: characters, narration and commercial reads. Based in Northeast Ohio.</p>
+  <div class="ctas"><a class="btn btn-gold" href="mailto:{C['acting_email']}?subject=Casting%20inquiry%20for%20Ronald%20Young">{I('mail')}Casting &amp; booking</a><a class="btn btn-glass" href="#credits">Credits</a></div>
+</div></div>
+<section style="padding-top:10px" id="credits"><div class="wrap split" style="align-items:start">
+  <div class="reveal">
+    <span class="eyebrow">Credits</span>
+    <h2 style="margin:12px 0 18px">Television</h2>
+    <div class="glass credit-row"><div><b>Tecumseh</b><span>PBS · Episode 1</span></div><span class="credit-role">Soldier</span></div>
+    <p class="fine" style="margin-top:14px">More credits will be listed here as new work is booked.</p>
+  </div>
+  <div class="reveal">
+    <span class="eyebrow">Training</span>
+    <h2 style="margin:12px 0 18px">Trained professional actor</h2>
+    <p>Taking on new on-camera and voice projects.</p>
+  </div>
+</div></section>
+<section style="padding-top:0"><div class="wrap grid g3">
+  <div class="glass svc reveal">{ico('play')}<h3>Voice work</h3><p>Character voices, narration, audiobooks and commercial reads. A voice reel is on the way.</p><span class="pill">Reel coming soon</span></div>
+  <div class="glass svc reveal">{ico('star')}<h3>On camera</h3><p>Film, television, commercials and web series in Northeast Ohio and the surrounding region.</p><span class="pill">Headshots coming soon</span></div>
+  <div class="glass svc reveal">{ico('mail')}<h3>Booking</h3><p>Casting directors and producers: send the role, dates and location and you'll get a fast reply.</p><a class="go gold-text" href="mailto:{C['acting_email']}?subject=Casting%20inquiry%20for%20Ronald%20Young">{C['acting_email']}</a></div>
+</div></section>
+<section style="padding-top:0"><div class="wrap"><div class="glass acting-slots reveal">
+  <div class="slot-ph"><span>Headshots</span><small>Coming soon</small></div>
+  <div class="slot-ph"><span>Demo reel</span><small>Coming soon</small></div>
+  <div class="slot-ph"><span>Voice reel</span><small>Coming soon</small></div>
+  {papyrus_specimen()}
+</div></div></section>
+'''
+    person = {"@context": "https://schema.org", "@type": "Person", "name": "Ronald Young", "jobTitle": "Actor and voice talent",
+              "url": C['domain'] + "/acting.html", "worksFor": {"@type": "Organization", "name": C['company']}}
+    return page('acting.html', 'Ronald Young — Actor & Voice Talent, Northeast Ohio',
+                'Ronald Young: trained professional actor and voice talent based in Northeast Ohio. Credits include PBS\'s Tecumseh. Casting and booking inquiries welcome.',
+                b, 'acting', [person], sec='acting')
+
+# ------------------------------------------------------------------ FREE GAMES (arcade)
+def games():
+    def card(g):
+        url = C.get(g['url_key'], '')
+        art_html = (f'<div class="arcade-art">{art(g["art"], "", "", w=1680, h=720)}</div>' if g['art'] else '<div class="arcade-art empty">' + I('game') + '</div>')
+        if url:
+            btn = f'<a class="btn btn-violet btn-sm" href="{url}" target="_blank" rel="noopener">{I("play")}Play free</a>'
+        else:
+            btn = f'<span class="btn btn-glass btn-sm is-soon" aria-disabled="true">{g["status"]}</span>'
+        more = ''
+        tags = ''.join(f'<span class="pill">{t}</span>' for t in g['tags'])
+        return f'''<article class="glass arcade-card reveal">{art_html}
+      <div class="arcade-body"><span class="kicker">{'Free · ' + ('Play now' if url else g['status'])}</span><h3>{g['title']}</h3><p>{g['text']}</p>
+      <div class="pill-row">{tags}</div><div class="ctas">{btn}{more}</div></div></article>'''
+    cards = ''.join(card(g) for g in GAMES)
+    b = f'''
+<div class="page-hero"><div class="wrap reveal">
+  <span class="eyebrow">Free Games · SGT Ecosystems</span>
+  <h1>The arcade is <span class="gold-text">free.</span></h1>
+  <p>Browser games from SGT Ecosystems. No downloads, no sign-ups. New games land here as they're built.</p>
+</div></div>
+<section style="padding-top:6px"><div class="wrap"><div class="feature-game reveal">
+  {art(GAMES[0]['art'], '', 'Orbit Suck key art', w=1680, h=720, lazy=False)}
+  <div class="feature-game-copy"><span class="kicker-pill">Featured · Free</span><h2>Orbit Suck</h2>
+  <p>Match the planets. Drop the gold Saturn. Beat an archangel.</p>
+  <div class="ctas">{(f'<a class="btn btn-gold btn-lg" href="{C["game_url"]}" target="_blank" rel="noopener">{I("play")}Play free</a>' if C['game_url'] else '<a class="btn btn-gold btn-lg" href="games/orbit-suck/index.html">Play free</a>')}<a class="btn btn-glass" href="game/index.html">How to play</a></div></div>
+</div></div></section>
+<section style="padding-top:10px"><div class="wrap arcade-grid">{cards}
+  <article class="glass arcade-card more reveal"><div class="arcade-art empty">{I('bolt')}</div><div class="arcade-body"><span class="kicker">Next</span><h3>More games coming</h3><p>The next game is already in the works.</p></div></article>
+</div></section>
+<section style="padding-top:0"><div class="wrap"><div class="glass merch-band reveal">
+  <figure class="merch-band-photo">{art('merch/mock-tee-hype', '', 'Black tee with the hype emote', w=900, h=900)}</figure>
+  <div><span class="eyebrow">SGT Merch</span><h2 style="margin:10px 0 10px">Win a round, wear the crew.</h2>
+  <p>Stickers, hats, tees and hoodies with the characters.</p>
+  <div class="ctas"><a class="btn btn-glass" href="merch.html">See the merch {I('arrow')}</a></div></div>
+</div></div></section>
+'''
+    gs = [{"@context": "https://schema.org", "@type": "VideoGame", "name": g['title'], "isAccessibleForFree": True,
+           "gamePlatform": "Web browser", "publisher": {"@type": "Organization", "name": C['company']}} for g in GAMES]
+    return page('games.html', 'Free Games | SGT Ecosystems Arcade',
+                'Free browser games from SGT Ecosystems: Orbit Suck — match the planets, drop the gold Saturn, chase the high score.',
+                b, 'games', gs, sec='games')
+
+def art_img(name):
+    return f'<picture><source srcset="assets/images/{name}.webp" type="image/webp"><img src="assets/images/{name}.jpg" width="1400" height="472" alt="" loading="lazy"></picture>'
+
+def news():
+    card = lambda kick, title, text, link: f'<article class="glass svc reveal"><span class="eyebrow" style="font-size:.66rem">{kick}</span><h3>{title}</h3><p>{text}</p>{link}</article>'
+    b = f'''
+<div class="page-hero"><div class="wrap reveal">
+  <span class="eyebrow">Updates</span>
+  <h1>What's new.</h1>
+  <p>Launches and changes across SGT Ecosystems.</p>
+</div></div>
+<section style="padding-top:10px"><div class="wrap grid g3">
+  {card('Play now','Orbit Suck, a free game','A planet-matching game with an original soundtrack, “Bombs Over Saturn.”','<a class="go gold-text" href="game/index.html">See the game →</a>')}
+  {card('Site','Every venture, one address','A new directory lists every SGT venture in one place, each with its own page.','<a class="go gold-text" href="ecosystem.html">See the ventures →</a>')}
+  {card('Ongoing','Logosentinel Tractatus','A new draft of the philosophy project, blending Stoic and Christian thought, is in progress.','<a class="go gold-text" href="ecosystem.html#tractatus">Read more →</a>')}
+</div></section>
+'''
+    return page('news.html', 'Updates | SGT Ecosystems', 'News and launches from across SGT Ecosystems.', b, '', [ORG], sec='hub')
+
+GALLERY = {  # file in build/brand/gallery/ -> (caption, alt). Identity of people not named unless Ronald says.
+ '01-tycoon-empire': ('Welcome to the Tycoon Empire', 'Movie-style poster: an astronaut on a golden throne above piles of gold, The Golden Dream Begins Soon'),
+ '02-everyone-is-watching': ('Everyone is watching', 'Poster: a golden monocled Saturn in a top hat, Everyone Is Watching, Except You'),
+ '03-wanted-captain-rewind': ('Wanted: Captain Rewind', 'Wanted poster for Ron "Chrono" Tempus, Captain of the Clockhand Pirates'),
+ '04-thor-viking': ('Thunder on call', 'Saturn Gold Tycoon as a Norse warrior with a lightning-charged hammer'),
+ '05-gold-eyes': ('Gold eyes', 'Saturn Gold Tycoon grinning with glowing gold eyes'),
+ '06-dnd-portrait': ('Roll for initiative', 'Saturn Gold Tycoon holding a gold d20, Saturn behind him'),
+ '07-dnd-beanie': ('Campaign night', 'Saturn Gold Tycoon in a beanie with a d20 and ringed planet'),
+ '08-gold-sketch': ('Gold ink', 'Gold and charcoal sketch portrait of Saturn Gold Tycoon'),
+ '09-thor-gold-sketch': ('Hammer time', 'Gold-etched sketch of Saturn Gold Tycoon as Thor with his hammer'),
+ '10-astro-pup': ('Mission control', 'Cartoon puppy in a space suit at a control console'),
+ '11-halo-pup': ('Movie night', 'Cartoon pup with a gold halo, popcorn and a drink'),
+ '12-sorceress': ('Sorceress', 'Cartoon sorceress in purple sunglasses casting lightning'),
+ '13-profits-dog': ('Chief Profit Officer', 'Dog in a suit holding a PROFITS chart'),
+ '14-scream-sketch': ('Raw', 'Scratch-art portrait, mid-shout'),
+ '15-grin-sketch': ('Grin', 'Scratch-art portrait, grinning'),
+ '16-agent-44c': ('Agent 44-C', 'Comic page: Agent 44-C log from AI Helpdesk 2.0'),
+ '17-symbol-mark': ('The mark', 'The Saturn Gold Tycoon symbol in molten gold over a galaxy'),
+ '18-sgt-nebula': ('SGT', 'SGT ringed-planet logo over a purple nebula'),
+ '19-thor-sheet': ('Thor emote sheet', 'Sheet of Thor-style Saturn Gold Tycoon emotes, including RAID! and ERROR!'),
+ '20-tech-difficulties': ('Please stand by', 'Technical Difficulties screen with flying Thor, Sorry! Sincerely, Saturn Gold Tycoon'),
+}
+
+def media():
+    gal_dir = os.path.join(HERE, 'brand', 'gallery')
+    extra = sorted(f[:-5] for f in os.listdir(gal_dir) if f.endswith('.webp')) if os.path.isdir(gal_dir) else []
+    def tile(g):
+        cap, alt = GALLERY.get(g, (g.split('-', 1)[-1].replace('-', ' ').title(), g.replace('-', ' ')))
+        return f'<figure class="gal-item reveal">{art("gallery/" + g, "", alt, w=800, h=1000)}<figcaption>{cap}</figcaption></figure>'
+    tiles = ''.join(tile(g) for g in extra)
+    photos = ''.join(f'<figure class="gal-item reveal">{art(p, "", "Saturn Gold Tycoon, stream-room portrait", w=640, h=800)}<figcaption>Stream room</figcaption></figure>' for p in C['creator_photos'])
+    tracks = ''.join(player(t) for t in C['tracks'])
+    em = ''.join(emote(n, '', a) for n, a in C['emotes'])
+    em += f'<span class="emote-tile sq">{art("thor-raid", "", "Thor RAID! emote", w=260, h=258)}</span>'
+    em += f'<span class="emote-tile sq">{art("thor-shades", "", "Thor in sunglasses emote", w=250, h=248)}</span>'
+    b = f'''
+<div class="page-hero"><div class="wrap split page-split">
+  <div class="reveal">
+    <span class="eyebrow">Media · Saturn Gold Tycoon</span>
+    <h1>The brand, the art, the music.</h1>
+    <p>Posters, portraits, channel emotes and original tracks from Saturn Gold Tycoon.</p>
+    <div class="ctas"><a class="btn btn-violet" href="{C['twitch']}" rel="noopener">{I('live')}Follow on Twitch</a><a class="btn btn-glass" href="game/index.html">{I('game')}Play Orbit Suck</a></div>
+  </div>
+  <div class="mascot-visual sm reveal">{art(C['mascot'], '', 'Saturn Gold Tycoon mascot', lazy=False)}</div>
+</div></div>
+<section style="padding-top:10px"><div class="wrap">
+  <div class="head reveal"><span class="eyebrow">Music</span><h2>Original tracks</h2><p>Press play. Nothing on this site plays on its own, and only one track plays at a time.</p></div>
+  <div class="grid g2 tracks">{tracks}</div>
+</div></section>
+<section style="padding-top:0"><div class="wrap">
+  <div class="head reveal"><span class="eyebrow">Emotes</span><h2>Channel emotes</h2></div>
+  <div class="emote-wall reveal">{em}</div>
+</div></section>
+<section style="padding-top:0"><div class="wrap">
+  <div class="head reveal"><span class="eyebrow">Gallery</span><h2>Posters, portraits &amp; art</h2></div>
+  <div class="gallery masonry">{papyrus_tile()}{tiles}{photos}</div>
+</div></section>
+{merch_band()}
+'''
+    return page('media.html', 'Media & Music | Saturn Gold Tycoon · SGT Ecosystems',
+                'Posters, portraits, channel emotes and original music from Saturn Gold Tycoon and SGT Ecosystems.',
+                b, 'media', [BRAND], sec='brand')
+
+
+# ------------------------------------------------------------------ HELP & FEEDBACK
+# One page (Ronald, 2026-12-30): FAQs on top, feedback form below. Section 'hub'
+# (neutral), so it never sits in a Tech-Hub or brand footer - brand separation holds.
+# The form posts to CONFIG['feedback_form_url'] once Ronald creates a form-service
+# account; while that is blank it falls back to the visitor's email app.
+FAQS = [
+    ("What is SGT Ecosystems?",
+     "SGT Ecosystems, Ltd. is the company behind everything on this site: SGT Tech-Hub (in-home tech support), the Saturn Gold Tycoon stream, free games, a merch store on the way, and Ronald Young's acting and voice work. One company, several ventures, one address."),
+    ("Are the games really free?",
+     "Yes. Every game here is free to play in your browser - no download, no account, no ads. Start on the <a href=\"{R}games.html\">Free Games</a> page."),
+    ("How do I play Orbit Suck?",
+     "Planets roll along the orbit toward the portal. Tap a planet, then tap a column to place it. Match groups of three or more to clear them and chain for bigger scores. The rare gold Saturn clears the planets around it. Easy, Normal and Hard change the orbit speed."),
+    ("The game won't load. What do I try?",
+     "Refresh the page first. If it still won't load, try a private or incognito window, or a different browser - an old saved copy is the usual cause. Still stuck? Tell us below, with your phone or computer model and your browser."),
+    ("Does Orbit Suck save my best score?",
+     "Yes - on your own device. Your best score and best level are kept in your browser, so they are yours alone: a different phone or browser starts from zero, and clearing the browser's website data erases them."),
+    ("When does the merch store open?",
+     "Soon. Every item is being approved first, and the store opens when the lineup is right. Watch the <a href=\"{R}news.html\">Updates</a> page."),
+    ("What does SGT Tech-Hub do, and where?",
+     "In-home computer help across Cleveland &amp; Northeast Ohio, in person only, within a 25-mile radius: computers that won't turn on or run slow, blue screens, virus removal, data rescue and home networks. Flat rates are published on the <a href=\"{R}tech-hub/services.html\">services page</a> before you book anything."),
+    ("How do I book a repair?",
+     "On the <a href=\"{R}tech-hub/book.html\">booking page</a>, or by phone at (216) 971-THOR. The diagnostic is $50, credited toward your repair, and there is a $25 travel fee."),
+    ("When is Immortal Portal coming?",
+     "It is in development. It goes on this site only when it is finished and approved - no date is promised. Orbit Suck is the game to play meanwhile."),
+    ("Can I hire Ronald for acting or voice work?",
+     "Yes - Ronald Young is a trained professional actor and voice talent in Northeast Ohio. His page is <a href=\"{R}acting.html\">here</a>; reach out through the form below."),
+    ("Are there secrets hidden on this site?",
+     "Maybe. Keep your eyes open."),
+]
+
+def help_page():
+    faq_html = ''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q, a in FAQS)
+    if C['feedback_form_url']:
+        form_open = f'<form class="fb-form" method="post" action="{C["feedback_form_url"]}">'
+        form_note = 'Sent straight to the SGT inbox. We read everything; replies come by email.'
+    else:
+        form_open = f'<form class="fb-form" method="post" action="mailto:{C["email"]}?subject=Website%20feedback" enctype="text/plain">'
+        form_note = 'The button opens your email app with your message addressed to us. We read everything.'
+    faq_schema = {"@context": "https://schema.org", "@type": "FAQPage",
+                  "mainEntity": [{"@type": "Question", "name": q,
+                                  "acceptedAnswer": {"@type": "Answer", "text": a.replace('<a href=\"{R}games.html\">Free Games</a>', 'Free Games').replace('<a href=\"{R}news.html\">Updates</a>', 'Updates').replace('<a href=\"{R}tech-hub/services.html\">services page</a>', 'services page').replace('<a href=\"{R}tech-hub/book.html\">booking page</a>', 'booking page').replace('<a href=\"{R}acting.html\">here</a>', 'acting page')}}
+                                 for q, a in FAQS]}
+    b = f'''
+<div class="page-hero"><div class="wrap reveal">
+  <span class="eyebrow">Help</span>
+  <h1>Questions, answered.</h1>
+  <p>The things people ask most - and a way to tell us the rest.</p>
+</div></div>
+<section style="padding-top:10px"><div class="wrap" style="max-width:820px">
+  {faq_html}
+</div></section>
+<section><div class="wrap" style="max-width:820px">
+  <span class="eyebrow">Feedback</span>
+  <h2 style="margin:12px 0 10px">Tell us what you think.</h2>
+  <p>A bug, a broken page, an idea, a kind word - all of it helps. {form_note}</p>
+  {form_open}
+    <label>Your name <input type="text" name="name" autocomplete="name"></label>
+    <label>Your email <input type="email" name="email" autocomplete="email" required></label>
+    <label>What's it about?
+      <select name="topic">
+        <option>A game</option><option>Tech-Hub</option><option>The store</option>
+        <option>The stream</option><option>Acting &amp; voice work</option><option>Something else</option>
+      </select></label>
+    <label>Your message <textarea name="message" rows="6" required></textarea></label>
+    <button class="btn btn-gold" type="submit">Send feedback</button>
+  </form>
+</div></section>
+'''
+    return page('help.html', 'Help & feedback | SGT Ecosystems',
+                'Frequently asked questions and a feedback form for SGT Ecosystems, its free games and SGT Tech-Hub.',
+                b, '', [ORG, faq_schema], sec='hub')
+
+def notfound():
+    b = f'''<div class="page-hero"><div class="wrap" style="text-align:center">
+  <picture><source srcset="assets/images/sgt-logo-320.webp" type="image/webp"><img src="assets/images/sgt-logo-320.png" width="320" height="186" alt="SGT logo" style="margin:0 auto 26px;width:120px;filter:drop-shadow(0 0 40px rgba(212,175,55,.35))"></picture>
+  <span class="eyebrow">404</span><h1 style="margin-left:auto;margin-right:auto">Lost in orbit.</h1>
+  <p style="margin:0 auto">That page drifted off. Pick a door.</p>
+  <div class="ctas" style="justify-content:center"><a class="btn btn-gold" href="/">Home</a></div>
+</div></div>'''
+    out = page('404.html', 'Page not found | SGT Ecosystems', 'Page not found.', b, sec='hub')
+    # 404 is served from any path depth on GitHub Pages: make links root-absolute.
+    return out.replace('href="index.html', 'href="/index.html').replace('href="tech-hub/', 'href="/tech-hub/') \
+              .replace('href="game/', 'href="/game/').replace('href="ecosystem', 'href="/ecosystem').replace('href="twitch.html', 'href="/twitch.html') \
+              .replace('href="about', 'href="/about').replace('href="media', 'href="/media').replace('href="merch', 'href="/merch').replace('href="news', 'href="/news') \
+              .replace('href="acting', 'href="/acting').replace('href="games', 'href="/games') \
+              .replace('href="style.css', 'href="/style.css').replace('src="script.js', 'src="/script.js').replace('"assets/', '"/assets/')
+
+def build():
+    pages = {'index.html': home(), 'tech-hub/index.html': tech_index(), 'tech-hub/services.html': services(),
+             'tech-hub/book.html': book(), 'game/index.html': game(), 'ecosystem.html': ecosystem(),
+             'twitch.html': twitch(), 'about.html': about(), 'merch.html': merch(), 'news.html': news(), 'media.html': media(), '404.html': notfound(),
+             'acting.html': acting(), 'games.html': games(), 'help.html': help_page()}
+    for p, c in pages.items():
+        write(p, c)
+    shutil.copy(os.path.join(HERE, 'style.css'), os.path.join(OUT, 'style.css'))
+    shutil.copy(os.path.join(HERE, 'script.js'), os.path.join(OUT, 'script.js'))
+    os.makedirs(os.path.join(OUT,'assets/fonts'), exist_ok=True)
+    shutil.rmtree(os.path.join(OUT,'assets/images/brand'), ignore_errors=True)
+    shutil.copytree(os.path.join(HERE,'brand'), os.path.join(OUT,'assets/images/brand'), ignore=shutil.ignore_patterns('audio', 'video', 'site'))
+    shutil.rmtree(os.path.join(OUT,'assets/video'), ignore_errors=True)
+    shutil.copytree(os.path.join(HERE,'brand','video'), os.path.join(OUT,'assets/video'))
+    for fn in os.listdir(os.path.join(HERE,'brand','site')):  # favicon, touch icon, OG image, QR, symbol
+        shutil.copy(os.path.join(HERE,'brand','site',fn), os.path.join(OUT,'assets/images',fn))
+    shutil.rmtree(os.path.join(OUT,'assets/audio'), ignore_errors=True)
+    shutil.copytree(os.path.join(HERE,'brand','audio'), os.path.join(OUT,'assets/audio'))
+    for fn in os.listdir(os.path.join(HERE,'fonts')): shutil.copy(os.path.join(HERE,'fonts',fn), os.path.join(OUT,'assets/fonts',fn))
+    write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {C["domain"]}/sitemap.xml\n')
+    urls = ['', 'tech-hub/', 'tech-hub/services.html', 'tech-hub/book.html', 'game/', 'ecosystem.html', 'twitch.html', 'about.html', 'merch.html', 'news.html', 'media.html', 'acting.html', 'games.html', 'help.html']
+    write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+          ''.join(f'  <url><loc>{C["domain"]}/{u}</loc></url>\n' for u in urls) + '</urlset>\n')
+    shutil.copy(os.path.join(HERE, 'CNAME.orig'), os.path.join(OUT, 'CNAME'))  # byte-for-byte copy of the repo's CNAME
+    write('README.md', '# SaturnGoldTycoon.github.io\n\nSource for saturngoldtycoon.com, the SGT Ecosystems site. Static HTML/CSS/JS on GitHub Pages.\n')
+    print('built', len(pages), 'pages')
+
+if __name__ == '__main__':
+    build()
