@@ -58,9 +58,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SafeAreaTopScrim } from "@hatch/space-sdk/client";
-import { api } from "./api";
 
 // ----- THE GAME'S OWN FILES -----
 import {
@@ -93,6 +91,7 @@ import {
   type SoundEffectName,
 } from "./game/soundEffects";
 import { useMusicPlayer } from "./game/musicPlayer";
+import { loadSavedBest, saveBest, type SavedBest } from "./game/savedBestScore";
 import {
   loadOnOffSetting,
   loadSavedDifficulty,
@@ -140,25 +139,14 @@ const REACTION_EMOTE_IMAGES: Record<TycoonReaction, string> = {
 // =====================================================================
 
 export function App() {
-  // ----- SAVED SCORES (THE SERVER'S NOTEBOOK) -----
+  // ----- BEST SCORE -----
 
-  // The best score, best level and games played, saved on the server
-  // so they survive between visits and devices.
-  const queryClient = useQueryClient();
-  const savedStats = useQuery({ queryKey: ["stats"], queryFn: () => api.getStats({}) });
+  // The best score and best level, saved on the player's own device.
+  // See game/savedBestScore.ts.
+  const [savedBest, setSavedBest] = useState<SavedBest>(loadSavedBest);
 
-  // Sending a finished game's score to be saved. When it succeeds we
-  // learn whether it set a new best, and refresh the saved numbers.
+  // Did the run that just ended beat the old best score?
   const [isNewBestScore, setIsNewBestScore] = useState(false);
-  const submitScore = useMutation({
-    mutationFn: (result: { score: number; level: number; clears: number }) =>
-      api.submitScore(result),
-    onSuccess: (response) => {
-      setIsNewBestScore(response.isNewBest);
-      void queryClient.invalidateQueries({ queryKey: ["stats"] });
-    },
-    onError: () => {},
-  });
 
   // ----- WHICH SCREEN IS SHOWING -----
 
@@ -915,8 +903,6 @@ export function App() {
   // ----- NUMBERS THE SCREEN SHOWS -----
 
   const currentLevel = levelForScore(gameState.playerBoard.score);
-  const savedBestScore = savedStats.data?.bestScore ?? 0;
-  const savedBestLevel = savedStats.data?.bestLevel ?? 0;
 
   // Your orbit: planets in a line, front (nearest the gate) first.
   // You may pick any of them; with nothing picked, a column tap
@@ -935,12 +921,21 @@ export function App() {
   useEffect(() => {
     if (gameState.phase === "over" && !scoreSubmittedRef.current) {
       scoreSubmittedRef.current = true;
-      submitScore.mutate({
-        score: gameState.playerBoard.score,
-        level: currentLevel,
-        clears: gameState.playerBoard.clearedGroups,
-      });
-      playSoundEffectIfEnabled("win");
+
+      const finalScore = gameState.playerBoard.score;
+      const beatOldBest = finalScore > savedBest.bestScore;
+      setIsNewBestScore(beatOldBest);
+
+      // Keep whichever is higher: the old best or this run.
+      const newBest = {
+        bestScore: Math.max(savedBest.bestScore, finalScore),
+        bestLevel: Math.max(savedBest.bestLevel, currentLevel),
+      };
+      setSavedBest(newBest);
+      saveBest(newBest);
+
+      // A new best gets the win sound. Every other run gets game over.
+      playSoundEffectIfEnabled(beatOldBest ? "win" : "lose");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameState.phase]);
@@ -1092,8 +1087,8 @@ export function App() {
         <ScoreBoard
           score={gameState.playerBoard.score}
           currentLevel={currentLevel}
-          bestScore={savedBestScore}
-          bestLevel={savedBestLevel}
+          bestScore={savedBest.bestScore}
+          bestLevel={savedBest.bestLevel}
         />
 
         {/* ----- THE BOARD ----- */}
