@@ -1,246 +1,140 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SGT Gaming Live | Saturn Gold Tycoon Twitch</title>
-<meta name="description" content="Watch Saturn Gold Tycoon live on Twitch — Dead by Daylight streams, schedule, clips, and community.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saturn Gold Tycoon | Live on Twitch</title>
+<meta name="description" content="Watch Saturn Gold Tycoon live on Twitch. Follow, share, and find the crew on YouTube, TikTok, Instagram and Discord.">
+<link rel="canonical" href="https://saturngoldtycoon.com/twitch.html">
+<meta name="theme-color" content="#06060b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SGT Ecosystems, Ltd.">
+<meta property="og:title" content="Saturn Gold Tycoon | Live on Twitch">
+<meta property="og:description" content="Watch Saturn Gold Tycoon live on Twitch. Follow, share, and find the crew on YouTube, TikTok, Instagram and Discord.">
+<meta property="og:url" content="https://saturngoldtycoon.com/twitch.html">
+<meta property="og:image" content="https://saturngoldtycoon.com/assets/images/og-sgt.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/images/favicon-sgt.png">
+<link rel="apple-touch-icon" href="assets/images/apple-touch-icon-sgt.png">
+<link rel="preload" href="assets/fonts/sora.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<style>
-  .live-hero{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-bottom:16px;}
-  .live-badge{display:inline-flex;align-items:center;gap:6px;background:#ff4757;color:#fff;font-family:'IBM Plex Mono';font-size:11.5px;font-weight:700;padding:6px 12px;margin:16px 0 0 16px;border-radius:20px;}
-  .live-hero iframe{width:100%;display:block;border:0;aspect-ratio:16/9;height:auto;}
-  .stream-info{padding:22px;}
-  .stream-info h1{font-size:26px;margin-bottom:8px;}
-  .stream-info .tagline{color:var(--ink-soft);font-size:15px;margin-bottom:18px;}
-  .stream-actions{display:flex;gap:12px;flex-wrap:wrap;}
-
-  .schedule-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
-  .schedule-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;text-align:center;}
-  .schedule-card .day{font-family:'Orbitron';font-weight:800;font-size:14px;margin-bottom:6px;}
-  .schedule-card .time{font-family:'IBM Plex Mono';font-size:12.5px;color:var(--gold);margin-bottom:6px;}
-  .schedule-card .game{font-size:12.5px;color:var(--ink-soft);}
-
-  .game-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:28px;}
-  .game-card h3{font-size:19px;margin-bottom:4px;}
-  .game-card .game-role{color:var(--purple);font-family:'IBM Plex Mono';font-size:12px;margin-bottom:16px;}
-  .game-card p{color:var(--ink-soft);font-size:14px;margin-bottom:14px;}
-  .game-card ul{padding-left:0;}
-  .game-card li{color:var(--ink-soft);font-size:13.5px;margin-bottom:8px;padding-left:18px;position:relative;}
-  .game-card li::before{content:'✦';position:absolute;left:0;color:var(--gold);font-size:11px;}
-
-  .clips-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:18px;}
-  .clip-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;}
-  .clip-placeholder{aspect-ratio:16/9;background:linear-gradient(135deg, rgba(139,108,242,.25), rgba(212,175,55,.15));display:flex;align-items:center;justify-content:center;color:var(--ink-soft);font-size:13px;}
-  .clip-card h4{font-size:14px;font-family:'Inter';font-weight:700;padding:14px 16px 2px;}
-  .clip-date{font-size:12px;color:var(--ink-soft);padding:0 16px 16px;}
-  .clips-footer{text-align:center;}
-  .clips-footer a{color:var(--gold);font-weight:700;font-size:13.5px;}
-
-  .community-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
-  .community-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;text-align:center;}
-  .community-card h3{font-size:15px;font-family:'Inter';font-weight:700;margin-bottom:8px;}
-  .community-card p{color:var(--ink-soft);font-size:12.5px;margin-bottom:14px;}
-
-  .cta-box{background:linear-gradient(135deg, rgba(139,108,242,.15), rgba(212,175,55,.1));border:1px solid var(--line);border-radius:var(--radius);padding:40px;text-align:center;}
-  .cta-box h2{font-size:24px;margin-bottom:10px;}
-  .cta-box p{color:var(--ink-soft);max-width:52ch;margin:0 auto 22px;}
-
-  @media(max-width:900px){
-    .schedule-grid{grid-template-columns:1fr 1fr;}
-    .clips-grid{grid-template-columns:1fr;}
-    .community-grid{grid-template-columns:1fr 1fr;}
-  }
-</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Saturn Gold Tycoon", "url": "https://saturngoldtycoon.com/twitch.html", "logo": "https://saturngoldtycoon.com/assets/images/sgt-logo-640.png", "parentOrganization": {"@type": "Organization", "name": "SGT Ecosystems, Ltd."}, "sameAs": ["https://twitch.tv/saturngoldtycoon", "https://youtube.com/@saturngoldtycoon", "https://instagram.com/saturngoldtycoon", "https://tiktok.com/@saturngoldtycoon", "https://twitter.com/saturngoldtycoon"]}</script>
 </head>
-<body>
-<div class="cosmos"></div>
-
-<header>
+<body class="sec-brand">
+<a class="skip" href="#main">Skip to content</a>
+<div class="sky" aria-hidden="true"></div>
+<header class="site-header">
   <div class="wrap header-row">
-    <a href="index.html" class="brand">
-      <div class="ring"></div>
-      <div class="brand-text">SATURN GOLD TYCOON<span class="sub">Creative Universe</span></div>
+    <a href="index.html" class="brand" aria-label="SGT Ecosystems, Ltd. home">
+      <img src="assets/images/sgt-logo-96.webp" width="48" height="33" alt="">
+      <span class="brand-name">SGT ECOSYSTEMS<small>Tech · Play · Create</small></span>
     </a>
-    <nav>
-      <a href="index.html">Home</a>
-      <a href="ecosystem.html">Ecosystem</a>
-      <a href="about.html">About</a>
-      <a href="news.html">News</a>
-      <a href="twitch.html" class="active">Watch</a>
-      <a href="merch.html">Merch</a>
-    </nav>
-    <a href="https://twitch.tv/saturngoldtycoon" class="btn btn-purple"><span class="live-dot"></span>Watch on Twitch</a>
+    <nav class="nav" aria-label="Main"><a href="index.html">Home</a><a href="twitch.html" class="active" aria-current="page">Saturn Gold Tycoon</a><a href="games.html">Free Games</a><a href="merch.html">Merch</a></nav>
+    <div class="header-cta">
+      <a href="games.html" class="btn btn-violet btn-sm hdr-games"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12a4 4 0 014 4v1a4 4 0 01-7 2.6L13.6 14h-3.2L9 15.6A4 4 0 012 13v-1a4 4 0 014-4z"/><path d="M7 11v3M5.5 12.5h3M16 12h.01M18 13.5h.01"/></svg><span class="lg">Free Games</span><span class="sm">Games</span></a>
+      
+      <button class="menu-btn" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
   </div>
 </header>
 
-<section>
-  <div class="wrap" style="padding-top:36px;">
-    <div class="live-hero">
-      <span class="live-badge">🔴 LIVE</span>
-      <iframe
-        src="https://player.twitch.tv/?channel=saturngoldtycoon&parent=saturngoldtycoon.com"
-        height="720"
-        width="100%"
-        allowfullscreen>
-      </iframe>
-      <div class="stream-info">
-        <h1>SGT Gaming Live</h1>
-        <p class="tagline">Dead by Daylight. Strategy. Survival. Enter Orbit.</p>
-        <div class="stream-actions">
-          <a href="https://twitch.tv/saturngoldtycoon" target="_blank" class="btn btn-purple">Follow on Twitch</a>
-          <a href="tech-hub/index.html" class="btn btn-ghost">Need Computer Repair?</a>
+<main id="main">
+
+<section class="st-hero"><div class="wrap">
+  <div class="st-head reveal">
+    <span class="eyebrow">Watch on Twitch</span>
+    <h1>Catch the <span class="gold-text">stream.</span></h1>
+    <p>Gaming, music and the crew, live. Follow and Twitch pings you the second we go live.</p>
+  </div>
+  <div class="st-player reveal" data-channel="saturngoldtycoon">
+    <iframe title="Saturn Gold Tycoon live on Twitch" allowfullscreen loading="lazy"
+      src="https://player.twitch.tv/?channel=saturngoldtycoon&amp;parent=saturngoldtycoon.com&amp;parent=www.saturngoldtycoon.com&amp;muted=true"></iframe>
+  </div>
+  <div class="st-cta reveal">
+    <a class="btn btn-gold st-follow" href="https://twitch.tv/saturngoldtycoon" rel="noopener"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 000 8.4M16.2 7.8a6 6 0 010 8.4M5 5a10 10 0 000 14M19 5a10 10 0 010 14"/></svg>Follow on Twitch</a>
+    <button type="button" class="btn btn-glass st-share" data-share>Share the stream</button>
+    <span class="st-copied" role="status" aria-live="polite"></span>
+  </div>
+</div></section>
+
+<section class="st-info"><div class="wrap st-grid">
+  <div class="glass st-card reveal">
+    <div class="ico"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+    <h3>Schedule</h3>
+    <p class="st-big">Coming soon</p>
+    <p>Show nights get posted here first. Follow on Twitch so you never miss the launch.</p>
+  </div>
+  <div class="glass st-card reveal">
+    <div class="ico"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg></div>
+    <h3>Everywhere else</h3>
+    <p>Clips, music and the crew between streams.</p>
+    <div class="st-chips"><a class="st-chip" href="https://youtube.com/@saturngoldtycoon" rel="noopener">YouTube</a><a class="st-chip" href="https://tiktok.com/@saturngoldtycoon" rel="noopener">TikTok</a><a class="st-chip" href="https://instagram.com/saturngoldtycoon" rel="noopener">Instagram</a><a class="st-chip" href="https://twitter.com/saturngoldtycoon" rel="noopener">X / Twitter</a><a class="st-chip" href="https://discord.gg/yRX2F9pez" rel="noopener">Discord</a></div>
+  </div>
+</div></section>
+
+<section class="st-more"><div class="wrap st-strip reveal">
+  <a class="st-link" href="games.html"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12a4 4 0 014 4v1a4 4 0 01-7 2.6L13.6 14h-3.2L9 15.6A4 4 0 012 13v-1a4 4 0 014-4z"/><path d="M7 11v3M5.5 12.5h3M16 12h.01M18 13.5h.01"/></svg><span><b>Free games</b><small>Play in your browser</small></span><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  <a class="st-link" href="merch.html"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg><span><b>Merch</b><small>Store opening soon</small></span><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+</div></section>
+
+</main>
+<footer class="foot-brand">
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a href="twitch.html" class="brand"><img src="assets/images/sgt-logo-96.webp" width="48" height="33" alt=""><span class="brand-name">SATURN GOLD TYCOON<small>Stream · Music · Games</small></span></a>
+        <p>The stream, the music, the art and the games. A brand-new show is coming soon.</p>
+        <div class="foot-extras">
+          
         </div>
       </div>
+      <div><h4>Explore</h4><ul>
+        <li><a href="twitch.html">Saturn Gold Tycoon</a></li>
+        <li><a href="media.html">Media &amp; music</a></li>
+        <li><a href="games.html">Free games</a></li>
+        <li><a href="merch.html">Merch</a></li>
+      </ul></div>
+      
+      <div><h4>SGT Ecosystems</h4><ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="ecosystem.html">All ventures</a></li>
+        <li><a href="about.html">About</a></li>
+      </ul></div>
     </div>
-  </div>
-</section>
-
-<section id="schedule">
-  <div class="wrap">
-    <div class="section-head left">
-      <span class="eyebrow">Schedule</span>
-      <h2>Stream Schedule</h2>
-    </div>
-    <div class="schedule-grid">
-      <div class="schedule-card"><div class="day">Tuesday</div><div class="time">7:00 PM EST</div><div class="game">Dead by Daylight</div></div>
-      <div class="schedule-card"><div class="day">Thursday</div><div class="time">7:00 PM EST</div><div class="game">Dead by Daylight</div></div>
-      <div class="schedule-card"><div class="day">Saturday</div><div class="time">6:00 PM EST</div><div class="game">Special Events / Community</div></div>
-      <div class="schedule-card"><div class="day">Sunday</div><div class="time">8:00 PM EST</div><div class="game">Dead by Daylight / Variety</div></div>
-    </div>
-  </div>
-</section>
-
-<section id="services">
-  <div class="wrap">
-    <div class="section-head left">
-      <span class="eyebrow">Featured Game</span>
-      <h2>Dead by Daylight</h2>
-    </div>
-    <div class="game-card">
-      <h3>Dead by Daylight</h3>
-      <p class="game-role">Killer Main / Tips &amp; Tricks</p>
-      <p>Asymmetrical horror at its finest. Master the Killer role, learn strategy, and dominate the Entity's trials. Tune in for advanced gameplay, builds, and community challenges.</p>
-      <ul>
-        <li>Advanced killer builds &amp; counters</li>
-        <li>Map strategy &amp; survivor mind games</li>
-        <li>Live viewer predictions &amp; challenges</li>
-        <li>Community tournament prep</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section id="clips">
-  <div class="wrap">
-    <div class="section-head left">
-      <span class="eyebrow">Highlights</span>
-      <h2>Recent Highlights</h2>
-    </div>
-    <div class="clips-grid">
-      <div class="clip-card">
-        <div class="clip-placeholder">Clip Coming Soon</div>
-        <h4>Killer Highlight #1</h4>
-        <div class="clip-date">Latest Broadcast</div>
-      </div>
-      <div class="clip-card">
-        <div class="clip-placeholder">Clip Coming Soon</div>
-        <h4>Killer Highlight #2</h4>
-        <div class="clip-date">Latest Broadcast</div>
-      </div>
-      <div class="clip-card">
-        <div class="clip-placeholder">Clip Coming Soon</div>
-        <h4>Community Moment</h4>
-        <div class="clip-date">Latest Broadcast</div>
-      </div>
-    </div>
-    <div class="clips-footer">
-      <a href="https://twitch.tv/saturngoldtycoon/clips" target="_blank">View All Clips on Twitch →</a>
-    </div>
-  </div>
-</section>
-
-<section id="community">
-  <div class="wrap">
-    <div class="section-head left">
-      <span class="eyebrow">Community</span>
-      <h2>Join the Community</h2>
-    </div>
-    <div class="community-grid">
-      <div class="community-card">
-        <h3>💬 Discord</h3>
-        <p>Real-time chat, community events, and strategy discussions.</p>
-        <a href="https://discord.gg/yRX2F9pez" target="_blank" class="btn btn-ghost">Join Discord</a>
-      </div>
-      <div class="community-card">
-        <h3>🐦 Twitter/X</h3>
-        <p>Schedule updates, clips, and hot takes on the meta.</p>
-        <a href="https://twitter.com/saturngoldtycoon" target="_blank" class="btn btn-ghost">Follow</a>
-      </div>
-      <div class="community-card">
-        <h3>📺 YouTube</h3>
-        <p>Full VODs, highlight compilations, and strategy guides.</p>
-        <a href="https://youtube.com/@saturngoldtycoon" target="_blank" class="btn btn-ghost">Subscribe</a>
-      </div>
-      <div class="community-card">
-        <h3>📸 Instagram</h3>
-        <p>Behind-the-scenes, memes, and community highlights.</p>
-        <a href="https://instagram.com/saturngoldtycoon" target="_blank" class="btn btn-ghost">Follow</a>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <div class="cta-box">
-      <h2>Grind Without Worry</h2>
-      <p>Your PC crashes mid-stream? We fix it. OS recovery. Data rescue. Fast turnaround. So you can get back to dominating.</p>
-      <a href="tech-hub/index.html" class="btn btn-gold">Get SGT-Tech Repairs</a>
-    </div>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap">
-    <div class="footer-grid">
-      <div>
-        <div class="brand" style="margin-bottom:12px;"><div class="ring"></div><div class="brand-text">SATURN GOLD TYCOON</div></div>
-        <p>A creative universe built on deep space, gold, and purple — streaming, storytelling, and a few side ventures.</p>
-      </div>
-      <div>
-        <h5>Watch</h5>
-        <ul>
-          <li><a href="https://twitch.tv/saturngoldtycoon">Twitch</a></li>
-          <li><a href="https://youtube.com/@saturngoldtycoon">YouTube</a></li>
-          <li><a href="https://tiktok.com/@saturngoldtycoon">TikTok</a></li>
-        </ul>
-      </div>
-      <div>
-        <h5>Explore</h5>
-        <ul>
-          <li><a href="ecosystem.html">Ecosystem</a></li>
-          <li><a href="about.html">About</a></li>
-          <li><a href="news.html">News</a></li>
-        </ul>
-      </div>
-      <div>
-        <h5>Ventures</h5>
-        <ul>
-          <li><a href="tech-hub/index.html">SGT Tech-Hub</a></li>
-          <li><a href="merch.html">Merch Store</a></li>
-        </ul>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <span>© 2026 Saturn Gold Tycoon Ecosystem. All systems nominal.</span>
+    <div class="foot-bottom">
+      <span>© <span data-year>2026</span> SGT Ecosystems, Ltd. All rights reserved.</span>
+      <span>Saturn Gold Tycoon</span>
     </div>
   </div>
 </footer>
+<!--hd--><div class="hd" data-hd>
+  <button class="hd-bubble" type="button" aria-label="Open AI Helpdesk 2.0 (parody)" aria-haspopup="dialog" aria-controls="hdPanel" aria-expanded="false">
+    <img class="hd-face" src="assets/images/brand/agent-44c-face.webp" width="40" height="40" alt=""><span class="hd-dot" aria-hidden="true"></span><span class="hd-label">AI Helpdesk 2.0</span>
+  </button>
+  <div class="hd-panel" id="hdPanel" role="dialog" aria-modal="true" aria-labelledby="hdTitle" hidden>
+    <div class="hd-head">
+      <img src="assets/images/brand/agent-44c-face.webp" width="80" height="80" alt="">
+      <div><b id="hdTitle">AI Helpdesk 2.0</b><small>A parody. Not real support. Not real anything.</small></div>
+      <button class="hd-close" type="button" aria-label="Close the AI Helpdesk parody">×</button>
+    </div>
+    <div class="hd-log" aria-live="polite">
+      <p class="hd-msg bot">Welcome to AI Helpdesk 2.0. You are caller <b>#4,812</b>.</p>
+      <p class="hd-msg note">Agent 44-C has been on hold since the last solar eclipse. You're right behind him.</p>
+    </div>
+    <div class="hd-chips">
+      <button type="button" class="hd-chip">Talk to a human</button>
+      <button type="button" class="hd-chip">My thing is broken</button>
+      <button type="button" class="hd-chip">Where's Agent 44-C?</button>
+    </div>
+    <div class="hd-input"><label class="sr" for="hdText">Type a message to the parody helpdesk</label>
+      <input id="hdText" type="text" autocomplete="off" placeholder="Describe your problem in detail. We won't read it.">
+      <button type="button" class="hd-send">Send</button></div>
+    <p class="hd-hold">Hold music: a single kazoo, looping. (Muted for your safety.)</p>
+    
+  </div>
+</div><!--/hd-->
 
-<script src="script.js"></script>
+<script src="script.js" defer></script>
 </body>
 </html>
