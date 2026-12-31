@@ -13,8 +13,8 @@ CONFIG = {
     # ---- blanks Ronald fills in (each item stays hidden or shows "coming soon" while blank) ----
     'facebook': 'https://www.facebook.com/share/1FV5PKtXhZ/',  # the Saturn Gold Tycoon Facebook page (Ronald sent this link Dec 31, 2026)
     'store_url': '',       # STORE_URL: the Fourthwall shop link once Ronald signs up (see merch-plan.md)
-    'helpdesk_fb': 'https://www.facebook.com/profile.php?id=61591772857043',  # AI Helpdesk 2.0 Facebook page (Ronald, Dec 31, 2026)
-    'tech_fb': 'https://www.facebook.com/profile.php?id=61589671227824',      # SGT Tech-Hub Facebook page (Ronald, Dec 31, 2026)
+    'helpdesk_fb': 'https://www.facebook.com/profile.php?id=61589671227824',  # AI Helpdesk 2.0 Facebook page - ID corrected Dec 31, 2026: the two page IDs were swapped; verified against the live Facebook pages
+    'tech_fb': 'https://www.facebook.com/profile.php?id=61591772857043',      # SGT Tech-Hub Facebook page - ID corrected Dec 31, 2026 (was swapped with AI Helpdesk)
     'acting_email': 'ronyoung85@yahoo.com',  # ACTING_EMAIL: casting/booking contact (Ronald confirmed Dec 30, 2026: his Yahoo)
     # Ronald's acting name (Dec 31, 2026: "We're Ronald Scott now."). Used on the Acting page only.
     'acting_name': 'Ronald Scott',
