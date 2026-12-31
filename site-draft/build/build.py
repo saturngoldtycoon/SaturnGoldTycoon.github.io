@@ -1256,7 +1256,7 @@ def about():
 
 # ------------------------------------------------------------------ MERCH (shared across the ecosystem)
 # Prices = suggested retail from ../merch-plan.md (Fourthwall, late-2026 base costs). Change here only.
-MERCH_PRICES = {'sticker': 7, 'stickerpack': 18, 'hat': 30, 'tee': 28, 'hoodie': 50, 'mug': 18, 'heavytee': 25}
+MERCH_PRICES = {'sticker': 7, 'stickerpack': 18, 'hat': 30, 'tee': 28, 'hoodie': 50, 'mug': 18, 'creamtee': 25}
 # (category, product name, kind, image, image-type)  image-type: 'mock' = photo mockup, 'd' = design file, 's' = sticker file
 MERCH = [
   ('Hats', 'Gold Mark Dad Hat', 'hat', 'mock-hat-symbol', 'mock', 'Black dad hat, the Saturn Gold Tycoon mark in gold thread'),
@@ -1279,9 +1279,9 @@ MERCH = [
   ('More', 'Halo Pup Mug', 'mug', 'd-halo-pup', 'd', '11oz mug, the halo pup with popcorn'),
   ('More', 'Dizzy Morning Mug', 'mug', 'd-emote-dizzy', 'd', '11oz mug, the dizzy Saturn-eyes emote'),
   # A real product, not an easter egg (Ronald, Dec 31, 2026). It sits next to the sold-out autograph.
-  ('More', 'The Papyrus Tee', 'heavytee', 'papyrus-tee', 'mock', 'Washed black tee with Papyrus! -Steven in blue, in the Papyrus font'),
+  ('More', 'The Papyrus Tee', 'creamtee', 'papyrus-tee', 'mock', 'Soft cream tee with Papyrus! -Steven in blue, in the Papyrus font'),
 ]
-KIND_LABEL = {'sticker': '3" die-cut vinyl', 'stickerpack': '3-pack, 3" die-cut vinyl', 'hat': 'Embroidered dad hat', 'tee': 'Unisex premium tee', 'hoodie': 'Pullover hoodie', 'mug': '11oz ceramic mug', 'heavytee': 'Heavyweight tee'}
+KIND_LABEL = {'sticker': '3" die-cut vinyl', 'stickerpack': '3-pack, 3" die-cut vinyl', 'hat': 'Embroidered dad hat', 'tee': 'Unisex premium tee', 'hoodie': 'Pullover hoodie', 'mug': '11oz ceramic mug', 'creamtee': 'Soft cream unisex tee'}
 MERCH_CAST = [('d-mascot-ring', 'Headset mascot'), ('d-emote-hype', 'Hype'), ('d-emote-gamer', 'Gamer'),
               ('d-emote-smug', 'Smug'), ('d-emote-dizzy', 'Dizzy'), ('d-emote-angry', 'Angry'),
               ('d-thor-chibi', 'The viking'), ('d-astro-pup', 'Astro pup'), ('d-halo-pup', 'Halo pup'),
