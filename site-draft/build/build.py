@@ -14,7 +14,7 @@ CONFIG = {
     'facebook': '',        # FACEBOOK_URL for the Saturn Gold Tycoon Facebook page
     'store_url': '',       # STORE_URL: the Fourthwall shop link once Ronald signs up (see merch-plan.md)
     'helpdesk_fb': '',     # HELPDESK_FB_URL: AI Helpdesk 2.0 Facebook page
-    'acting_email': 'ronyoung85@yahoo.com',  # ACTING_EMAIL: casting/booking contact (confirm with Ronald)
+    'acting_email': 'ronyoung85@yahoo.com',  # ACTING_EMAIL: casting/booking contact (Ronald confirmed Dec 30, 2026: his Yahoo)
     'domain': 'https://saturngoldtycoon.com',
     # Home's tiny all-links row (Ronald 21:21: "links to everything at the bottom before disclaimers but very tiny").
     # Acting stays search-only (Ronald 21:19) EXCEPT one link in this tiny row (Ronald 21:22: "Include Acting in the tiny links").
@@ -43,7 +43,7 @@ CONFIG = {
     'youtube': 'https://youtube.com/@saturngoldtycoon',
     'tiktok': 'https://tiktok.com/@saturngoldtycoon',
     'instagram': 'https://instagram.com/saturngoldtycoon',
-    'discord': 'https://discord.gg/yRX2F9pez',
+    'discord': '',  # the old invite stopped working. Paste a new one (set to never expire) and it shows up everywhere.
     'x': 'https://twitter.com/saturngoldtycoon',
     'github': 'https://github.com/saturngoldtycoon',
     # Brand art slots (files live in build/brand/, copied to assets/images/brand/).
@@ -222,6 +222,13 @@ def socials():
          ('Facebook', C['facebook']), ('X / Twitter', C['x']), ('Discord', C['discord'])]
     return [(n, u) for n, u in L if u]
 
+def social_chips(skip=()):
+    return ''.join(f'<a class="st-chip" href="{u}" rel="noopener">{n}</a>' for n, u in socials() if n not in skip)
+
+def social_row():
+    # In every SGT Ecosystems footer. Add a link in CONFIG and it shows up here by itself.
+    return f'<nav class="foot-social" aria-label="Follow Saturn Gold Tycoon"><b>Follow Saturn Gold Tycoon</b>{social_chips()}</nav>'
+
 def home_index_row(r):
     """Home page ONLY: short, organized tiny links row just above the copyright line.
     Ronald 21:24: "You don't need every link just the important ones and more organized"."""
@@ -347,6 +354,7 @@ def footer(sec, r, path=''):
         {help_link}
       </ul></div>
     </div>
+    {social_row()}
     {home_index_row(r) if path == "index.html" else ""}
     <div class="foot-bottom">
       <span class="copyright-flip" role="button" tabindex="0" data-copyright-flip>© <span data-year>2026</span> {C['company']} All rights reserved.</span>
@@ -508,7 +516,7 @@ def page(path, title, desc, body, active='', schema=None, og_title=None, sec='hu
 def cta_band(r='{R}'):
     """Tech-Hub pages ONLY."""
     return f'''<section><div class="wrap"><div class="glass cta-band reveal">
-  <span class="eyebrow">SGT Tech-Hub · Call <span class="nw">{C['phone_display']}</span></span>
+  <span class="eyebrow"><span>SGT Tech-Hub · Call <span class="nw">{C['phone_display']}</span></span></span>
   <h2>Computer acting up? Get a real price before anyone knocks on your door.</h2>
   <p>In-person repair and data recovery across {C['area']}. Flat rates, published upfront.</p>
   <div class="ctas">
@@ -665,15 +673,16 @@ def home():
                 'SGT Ecosystems, Ltd.: SGT Tech-Hub in-home tech support, the Saturn Gold Tycoon streaming channel, free games and SGT merch.',
                 b, 'home', [ORG], sec='hub')
 
-QUOTE_FORM = '''<form id="quoteForm" class="form" data-to="{email}" novalidate>
-  <div class="row"><label>Name<input id="qName" autocomplete="name" required></label><label>Phone<input id="qPhone" type="tel" autocomplete="tel"></label></div>
+QUOTE_FORM = '''<form id="quoteForm" class="form" data-email="{email}" data-phone="{tel}" novalidate>
+  <div class="row"><label>Name<input id="qName" autocomplete="name" required></label><label>Phone<input id="qPhone" type="tel" autocomplete="tel" required></label></div>
   <div class="row"><label>Town or ZIP<input id="qZip" autocomplete="postal-code"></label><label>Device<input id="qDevice" placeholder="e.g. Dell laptop, Windows 11"></label></div>
   <div class="row"><label>What's going on?<select id="qIssue">
     <option>Not sure / diagnostic</option><option>Won't Turn On</option><option>Running Slow</option><option>Error / Blue Screen</option><option>Virus / Malware</option><option>Data Recovery</option><option>Network / Wi-Fi</option><option>Multi-device / business</option></select></label>
   <label>Best time to reach you<input id="qTime" placeholder="e.g. weekdays after 5"></label></div>
   <label>Details<textarea id="qDetails" placeholder="What happened, any error messages, and whether files need saving"></textarea></label>
-  <button class="btn btn-gold" type="submit">{mail}Send quote request</button>
-  <p id="quoteOk" class="fine" hidden>Your email app should have opened with everything filled in. Just hit send. Nothing opened? Email <a href="mailto:{email}">{email}</a> or call <a href="tel:{tel}">{ph}</a>.</p>
+  <p id="quoteNote" class="form-problem" role="alert" hidden></p>
+  <div class="form-buttons"><button class="btn btn-gold" type="submit">{mail}Send by email</button><button class="btn btn-glass" type="button" id="quoteText">Send by text</button></div>
+  <p id="quoteOk" class="fine" hidden>Your message is written and waiting in your email or text app. Press send there and it's on its way. Nothing opened? Call or text <a href="tel:{tel}">{ph}</a>.</p>
 </form>'''.format(email=C['email'], mail=I('mail'), tel=C['phone_tel'], ph=C['phone_display'])
 
 ESTIMATOR = [('Not sure / diagnostic', 'Not sure', PR['diag'], False),
@@ -845,7 +854,7 @@ def book():
   <div class="crumbs"><a href="index.html">Tech-Hub</a> / Book</div>
   <span class="eyebrow">Book now</span>
   <h1>Book your visit</h1>
-  <p>Pick a time below and you'll get a confirmation automatically. Rather talk it through first? Call or text {C['phone_display']}, or send a quote request.</p>
+  <p>Pick a time for a quick 15-minute call. We'll talk about the problem and set up your visit. In a hurry? Call or text {C['phone_display']}, or send a quote request.</p>
 </div></div>
 <section style="padding-top:20px"><div class="wrap split" style="align-items:start">
   <div class="reveal">
@@ -918,9 +927,9 @@ def game():
 '''
     gs = {"@context": "https://schema.org", "@type": "VideoGame", "name": "Orbit Suck", "isAccessibleForFree": True,
           "publisher": {"@type": "Organization", "name": C['company']}, "gamePlatform": "Web browser",
-          "description": "A free planet-matching game from SGT Ecosystems. Go head-to-head with Raphael, Gabriel or Michael."}
+          "description": "A free planet-matching game from SGT Ecosystems."}
     return page('game/index.html', 'Orbit Suck | Free Planet-Matching Game by SGT Ecosystems',
-                'Play Orbit Suck free: line up planets on the orbit, drop the gold Saturn, and beat the archangels. A free browser game from SGT Ecosystems.',
+                'Play Orbit Suck free: line up planets on the orbit, drop the gold Saturn, and chase your best score. A free browser game from SGT Ecosystems.',
                 b, 'game', [gs], sec='brand')
 
 def ecosystem():
@@ -972,7 +981,7 @@ def converge(top=False, games=True):
 
 def twitch():
     # Rebuilt 2026-12-29 (Ronald: priority is "the stream"; follow, subscribe, share; merch is not the priority here).
-    soc = ''.join(f'<a class="st-chip" href="{u}" rel="noopener">{n}</a>' for n, u in socials() if n != 'Twitch')
+    soc = social_chips(skip=['Twitch'])
     ch = C['twitch'].rstrip('/').split('/')[-1]
     b = f'''
 <section class="st-hero"><div class="wrap">
@@ -1019,7 +1028,7 @@ def twitch():
 </div></section>
 '''
     return page('twitch.html', 'Saturn Gold Tycoon | Live on Twitch',
-                'Watch Saturn Gold Tycoon live on Twitch. Follow, share, and find the crew on YouTube, TikTok, Instagram and Discord.',
+                'Watch Saturn Gold Tycoon live on Twitch. Follow, share, and find the crew on YouTube, TikTok and Instagram.',
                 b, 'watch', [BRAND], sec='brand')
 
 def about():
@@ -1201,7 +1210,7 @@ def games():
 <section style="padding-top:6px"><div class="wrap"><div class="feature-game reveal">
   {art(GAMES[0]['art'], '', 'Orbit Suck key art', w=1680, h=720, lazy=False)}
   <div class="feature-game-copy"><span class="kicker-pill">Featured · Free</span><h2>Orbit Suck</h2>
-  <p>Match the planets. Drop the gold Saturn. Beat an archangel.</p>
+  <p>Match the planets. Drop the gold Saturn. Chase your best score.</p>
   <div class="ctas">{(f'<a class="btn btn-gold btn-lg" href="{C["game_url"]}" target="_blank" rel="noopener">{I("play")}Play free</a>' if C['game_url'] else '<a class="btn btn-gold btn-lg" href="games/orbit-suck/index.html">Play free</a>')}<a class="btn btn-glass" href="game/index.html">How to play</a></div></div>
 </div></div></section>
 <section style="padding-top:10px"><div class="wrap arcade-grid">{cards}
@@ -1377,18 +1386,8 @@ def help_page():
                 'Frequently asked questions and a feedback form for SGT Ecosystems, its free games and SGT Tech-Hub.',
                 b, '', [ORG, faq_schema], sec='hub')
 
-def notfound():
-    b = f'''<div class="page-hero"><div class="wrap" style="text-align:center">
-  <picture><source srcset="assets/images/sgt-logo-320.webp" type="image/webp"><img src="assets/images/sgt-logo-320.png" width="320" height="186" alt="SGT logo" style="margin:0 auto 26px;width:120px;filter:drop-shadow(0 0 40px rgba(212,175,55,.35))"></picture>
-  <span class="eyebrow">404</span><h1 style="margin-left:auto;margin-right:auto">Lost in orbit.</h1>
-  <p style="margin:0 auto">That page drifted off. Pick a door.</p>
-  <p style="margin:8px auto 0">The page you're looking for was last seen set in <a class="papyrus-word" href="{C['papyrus_video']}" target="_blank" rel="noopener">papyrus</a>.</p>
-  <div class="ctas" style="justify-content:center"><a class="btn btn-gold" href="/">Home</a></div>
-</div></div>'''
-    # Web addresses here care about capital letters, but phones often type everything
-    # small. This little script sends wrong spellings of the acting page to the real one.
-    # The r in front of the text tells Python to leave the backslashes alone.
-    acting_page_finder = r'''<script>
+# Runs on the 404 page only. r''' keeps the backslashes exactly as written.
+ACTING_ADDRESS_FIX = r'''<script>
   // Web addresses here care about capital letters, but phones often type
   // everything small. If someone asked for the acting page with the wrong
   // capitals, or a slash at the end, take them to the real page.
@@ -1399,13 +1398,23 @@ def notfound():
   }
 </script>
 '''
+
+def notfound():
+    b = f'''<div class="page-hero"><div class="wrap" style="text-align:center">
+  <picture><source srcset="assets/images/sgt-logo-320.webp" type="image/webp"><img src="assets/images/sgt-logo-320.png" width="320" height="186" alt="SGT logo" style="margin:0 auto 26px;width:120px;filter:drop-shadow(0 0 40px rgba(212,175,55,.35))"></picture>
+  <span class="eyebrow">404</span><h1 style="margin-left:auto;margin-right:auto">Lost in orbit.</h1>
+  <p style="margin:0 auto">That page drifted off. Pick a door.</p>
+  <p style="margin:8px auto 0">The page you're looking for was last seen set in <a class="papyrus-word" href="{C['papyrus_video']}" target="_blank" rel="noopener">papyrus</a>.</p>
+  <div class="ctas" style="justify-content:center"><a class="btn btn-gold" href="/">Home</a></div>
+</div></div>'''
     out = page('404.html', 'Page not found | SGT Ecosystems', 'Page not found.', b, sec='hub')
-    out = out.replace('</head>', acting_page_finder + '</head>')
+    out = out.replace('</head>', ACTING_ADDRESS_FIX + '</head>')
     # 404 is served from any path depth on GitHub Pages: make links root-absolute.
     return out.replace('href="index.html', 'href="/index.html').replace('href="tech-hub/', 'href="/tech-hub/') \
               .replace('href="game/', 'href="/game/').replace('href="ecosystem', 'href="/ecosystem').replace('href="twitch.html', 'href="/twitch.html') \
-              .replace('href="about', 'href="/about').replace('href="media', 'href="/media').replace('href="merch', 'href="/merch').replace('href="news', 'href="/news').replace('href="help', 'href="/help') \
+              .replace('href="about', 'href="/about').replace('href="media', 'href="/media').replace('href="merch', 'href="/merch').replace('href="news', 'href="/news') \
               .replace('href="acting', 'href="/acting').replace('href="games', 'href="/games') \
+              .replace('href="help', 'href="/help').replace('href="RonaldYoung', 'href="/RonaldYoung') \
               .replace('href="style.css', 'href="/style.css').replace('src="script.js', 'src="/script.js').replace('"assets/', '"/assets/')
 
 def build():

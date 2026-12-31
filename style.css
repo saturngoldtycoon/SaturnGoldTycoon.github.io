@@ -972,3 +972,26 @@ section.latest{padding-top:80px}
 .fb-form label{display:grid;gap:6px;font-weight:600}
 .fb-form input,.fb-form select,.fb-form textarea{font:inherit;font-weight:400;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel,rgba(255,255,255,.04));color:inherit;width:100%;box-sizing:border-box}
 .fb-form button{justify-self:start}
+
+/* ---------- Fixes, Dec 30 2026 ---------- */
+/* Phones: the menu button always sits at the right edge */
+@media (max-width:980px){.header-cta{margin-left:auto}.header-cta .menu-btn{margin-left:0}}
+/* Drop-down boxes: draw our own arrow, so every browser keeps the dark look */
+select{appearance:none;-webkit-appearance:none;padding-right:40px;background:rgba(0,0,0,.35) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23d4af37' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 15px center/12px 8px}
+/* The quote form: a second way to send, and what is missing */
+.form-buttons{display:flex;gap:10px;flex-wrap:wrap}.form-buttons .btn{flex:1 1 200px}
+.form-problem{margin:0;color:#ffb4a4;font-weight:600}
+.form [aria-invalid="true"]{border-color:#ff8f78}
+/* The joke chat's button: the Acting page has no Agent 44-C picture, so it says AI */
+@media (max-width:760px){.hd-bubble:not(:has(.hd-face))::after{content:"AI";margin:0}}
+/* Very small phones: the booking calendar shrinks to fit */
+.split>*{min-width:0}
+.calendly-inline-widget{min-width:0!important}
+/* Boxes you jump to stop below the sticky header, not under it */
+.form input,.form select,.form textarea,section[id]{scroll-margin-top:140px}
+.contact-list a{overflow-wrap:anywhere}
+/* Social links in the footer of every SGT Ecosystems page */
+.foot-social{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:34px}
+.foot-social b{flex:0 0 auto;margin-right:6px;font-size:.92rem;font-weight:600;color:var(--ink-2)}
+.foot-social .st-chip{min-height:44px;display:inline-flex;align-items:center}
+@media (max-width:560px){.foot-social b{flex-basis:100%}}

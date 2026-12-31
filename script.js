@@ -1,237 +1,253 @@
-// SGT ECOSYSTEMS — shared site script (no frameworks, no trackers)
-(function () {
-  var d = document;
-  d.documentElement.classList.remove('no-js');
+// =====================================================================
+// SGT ECOSYSTEMS — the one script every page shares
+// =====================================================================
+// Each feature is one function. It looks for its own part of the page and
+// quietly does nothing if that part isn't there. The list at the bottom
+// turns them all on. No trackers, and nothing here saves or sends anything
+// by itself.
 
-  // Mobile menu
-  var btn = d.querySelector('.menu-btn'), nav = d.querySelector('.nav');
-  if (btn && nav) {
-    btn.addEventListener('click', function () {
-      var open = nav.classList.toggle('open');
-      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-  }
+const find = (selector, inside = document) => inside.querySelector(selector);
+const findAll = (selector, inside = document) => [...inside.querySelectorAll(selector)];
 
-  // Footer year
-  d.querySelectorAll('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
-
-  // Reveal on scroll
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, { threshold: 0.12 });
-    d.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
-  } else {
-    d.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in'); });
-  }
-
-  // Price estimator (Tech-Hub)
-  var est = d.getElementById('estimate');
-  var TRAVEL = est ? parseInt(est.dataset.travel, 10) || 0 : 0; // travel fee comes from PRICES in build.py
-  var opts = d.querySelectorAll('.opt[data-price]');
-  var totalEl = d.getElementById('estTotal'), nameEl = d.getElementById('estName');
-  opts.forEach(function (o) {
-    o.addEventListener('click', function () {
-      opts.forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
-      o.classList.add('on'); o.setAttribute('aria-pressed', 'true');
-      var p = parseInt(o.dataset.price, 10);
-      if (totalEl) totalEl.textContent = (o.dataset.from ? 'from $' : '$') + (p + TRAVEL);
-      if (nameEl) nameEl.textContent = o.dataset.label + ' + $' + TRAVEL + ' travel';
-      var sel = d.getElementById('qIssue'); if (sel) sel.value = o.dataset.label;
-    });
-  });
-
-  // Quote request → opens the customer's email app with everything filled in.
-  // Works on a static host with no third-party form service.
-  var form = d.getElementById('quoteForm');
-  if (form) {
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var f = function (id) { var el = d.getElementById(id); return el ? el.value.trim() : ''; };
-      var to = form.dataset.to;
-      var body = [
-        'Name: ' + f('qName'),
-        'Phone: ' + f('qPhone'),
-        'Town / ZIP: ' + f('qZip'),
-        'Device: ' + f('qDevice'),
-        'Issue: ' + f('qIssue'),
-        'Best time to reach me: ' + f('qTime'),
-        '',
-        'Details:',
-        f('qDetails')
-      ].join('\n');
-      var subject = 'Repair quote request — ' + (f('qIssue') || 'computer help') + ' (' + (f('qZip') || 'NE Ohio') + ')';
-      window.location.href = 'mailto:' + to + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-      var ok = d.getElementById('quoteOk'); if (ok) ok.hidden = false;
-    });
-  }
-
-  // Orbit Suck embed: set data-game-url on #gameSlot once the public link exists.
-  var slot = d.getElementById('gameSlot');
-  if (slot && slot.dataset.gameUrl) {
-    var url = slot.dataset.gameUrl;
-    slot.innerHTML = '<iframe src="' + url + '" title="Orbit Suck — free game" allow="fullscreen; autoplay" loading="lazy"></iframe>';
-    d.querySelectorAll('[data-game-link]').forEach(function (a) { a.href = url; a.removeAttribute('aria-disabled'); a.target = '_blank'; a.rel = 'noopener'; });
-  }
-
-  // Music players: click to play, one at a time, never autoplay.
-  var players = d.querySelectorAll('[data-track]');
-  players.forEach(function (p) {
-    var a = p.querySelector('audio'), btn = p.querySelector('.track-btn'), bar = p.querySelector('.track-bar i');
-    btn.addEventListener('click', function () {
-      if (a.paused) {
-        players.forEach(function (o) { if (o !== p) { o.querySelector('audio').pause(); } });
-        a.play();
-      } else { a.pause(); }
-    });
-    a.addEventListener('play', function () { p.classList.add('playing'); });
-    a.addEventListener('pause', function () { p.classList.remove('playing'); });
-    a.addEventListener('ended', function () { p.classList.remove('playing'); bar.style.width = '0'; });
-    a.addEventListener('timeupdate', function () { if (a.duration) bar.style.width = (a.currentTime / a.duration * 100) + '%'; });
-  });
-
-  // Silent looping clips: load + play only while on screen. Skipped for reduced motion / data saver.
-  var vids = d.querySelectorAll('video.loop-vid[data-src]');
-  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var save = navigator.connection && navigator.connection.saveData;
-  if (vids.length && !calm && !save && 'IntersectionObserver' in window) {
-    var vio = new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        var v = e.target;
-        if (e.isIntersecting) {
-          if (!v.src) { v.src = v.dataset.src; }
-          var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
-        } else if (!v.paused) { v.pause(); }
-      });
-    }, { threshold: 0.2 });
-    vids.forEach(function (v) {
-      if (v.classList.contains('bg') && window.innerWidth < 760) return; // phones keep the still frame
-      vio.observe(v);
-    });
-  }
-})();
-
-/* AI Helpdesk 2.0: a parody chat. Pure client-side: no network calls, nothing stored or sent. */
-(function () {
-  var d = document, root = d.querySelector('[data-hd]');
-  if (!root) return;
-  var btn = root.querySelector('.hd-bubble'), panel = root.querySelector('.hd-panel'),
-      log = root.querySelector('.hd-log'), input = root.querySelector('#hdText'),
-      send = root.querySelector('.hd-send'), close = root.querySelector('.hd-close');
-  var LINES = [
-    'Have you tried turning the universe off and on again?',
-    'Your ticket has been escalated to a different ticket.',
-    'Estimated wait: 3 business light-years.',
-    'I understand your frustration. I have been trained to understand it. I have not been trained to fix it.',
-    'Please describe your problem using only interpretive dance.',
-    'Great news! Your issue has been marked "Resolved." The issue has not been informed.',
-    'Your call is important to us. That is why we are keeping it.',
-    'Did you know? Most problems go away if you close your eyes long enough.',
-    'I have forwarded your request to Agent 44-C. He is also waiting.',
-    'Our records show you are using a computer. That is likely the problem.',
-    'Have you checked under the couch? That is where we lost our last agent.',
-    'For faster service, please hold for slower service.',
-    'Please rate this conversation from 1 to 5 stars before it begins.',
-    'Rebooting empathy module... 3%... 2%... please hold.',
-    'Your problem is now in a queue behind your other problem.',
-    'You have been upgraded to Priority Hold. It is the same hold, but gold.'
-  ];
-  var CHIP = {
-    'Talk to a human': 'A human? Bold request. The last human we had is still on lunch break from 2019.',
-    'My thing is broken': 'Is it plugged in? Is it plugged into the right universe? Please confirm both.',
-    "Where's Agent 44-C?": 'Agent 44-C is somewhere near "the couch sector." Battery at 18%. We have filed a strongly worded memo.'
+// ----- MENU BUTTON (phones) -----
+function setUpMenu() {
+  const button = find('.menu-btn'), menu = find('.nav');
+  if (!button || !menu) return;
+  const show = (isOpen) => {
+    menu.classList.toggle('open', isOpen);
+    button.setAttribute('aria-expanded', isOpen);
   };
-  var i = 0, last = null, caller = 4812;
-  function say(text, cls) {
-    var p = d.createElement('p'); p.className = 'hd-msg ' + (cls || 'bot'); p.textContent = text;
-    log.appendChild(p); log.scrollTop = log.scrollHeight;
+  button.addEventListener('click', () => show(!menu.classList.contains('open')));
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') show(false); });
+}
+
+// ----- THE YEAR in the footer -----
+function setUpYear() {
+  findAll('[data-year]').forEach((spot) => { spot.textContent = new Date().getFullYear(); });
+}
+
+// ----- FADE IN as you scroll -----
+function setUpFadeIn() {
+  const parts = findAll('.reveal');
+  if (!('IntersectionObserver' in window)) return parts.forEach((part) => part.classList.add('in'));
+  const watcher = new IntersectionObserver((sightings) => {
+    sightings.filter((sighting) => sighting.isIntersecting).forEach(({ target }) => {
+      target.classList.add('in');
+      watcher.unobserve(target);
+    });
+  }, { threshold: 0.05 });
+  parts.forEach((part) => watcher.observe(part));
+}
+
+// ----- PRICE ESTIMATE (Tech-Hub) -----
+// Remembers the problem you picked and takes it to the booking page.
+function setUpEstimate() {
+  const box = find('#estimate');
+  if (!box) return;
+  const travelFee = Number(box.dataset.travel), choices = findAll('.opt[data-price]', box);
+  const bookingLink = find('a[href^="book.html"]', box);
+  choices.forEach((choice) => choice.addEventListener('click', () => {
+    choices.forEach((other) => {
+      other.classList.toggle('on', other === choice);
+      other.setAttribute('aria-pressed', other === choice);
+    });
+    const { price, label, from } = choice.dataset;
+    find('#estTotal').textContent = (from ? 'from $' : '$') + (Number(price) + travelFee);
+    find('#estName').textContent = `${label} + $${travelFee} travel`;
+    bookingLink.href = 'book.html?issue=' + encodeURIComponent(label);
+  }));
+}
+
+// ----- FREE QUOTE FORM (Tech-Hub) -----
+// This site has no server, so the form writes the message and hands it to
+// the customer's own email app or text messages. They press send there.
+function setUpQuoteForm() {
+  const form = find('#quoteForm');
+  if (!form) return;
+  const box = (name) => find('#q' + name, form), answer = (name) => box(name).value.trim();
+  const note = find('#quoteNote', form), afterwards = find('#quoteOk', form);
+
+  // Came from the price estimate? Then we already know what is wrong.
+  const issue = new URLSearchParams(location.search).get('issue');
+  if ([...box('Issue').options].some((option) => option.value === issue)) box('Issue').value = issue;
+
+  const message = () => [
+    'Name: ' + answer('Name'),
+    'Phone: ' + answer('Phone'),
+    'Town / ZIP: ' + answer('Zip'),
+    'Device: ' + answer('Device'),
+    'Issue: ' + answer('Issue'),
+    'Best time to reach me: ' + answer('Time'),
+    '',
+    answer('Details'),
+  ].join('\n').trim();
+
+  // We can't call back without a name and a number.
+  function isReady() {
+    const phoneDigits = answer('Phone').replace(/\D/g, '');
+    const missing = !answer('Name') ? ['Name', 'Please add your name.']
+      : phoneDigits.length < 10 ? ['Phone', 'Please add a phone number with the area code.'] : null;
+    ['Name', 'Phone'].forEach((name) => box(name).setAttribute('aria-invalid', missing?.[0] === name));
+    note.textContent = missing ? missing[1] : '';
+    note.hidden = !missing;
+    if (missing) box(missing[0]).focus();
+    return !missing;
   }
-  function reply(text) {
-    say(text, 'me');
-    var answer = CHIP[text] || LINES[i++ % LINES.length];
-    caller += 1 + Math.floor(Math.random() * 40);
-    setTimeout(function () { say(answer); if (i % 3 === 0) say('Your new place in line: #' + caller.toLocaleString('en-US') + '.', 'note'); }, 500);
+
+  function handOver(address) {
+    if (!isReady()) return;
+    location.href = address;
+    afterwards.hidden = false;
   }
-  function focusables() { return panel.querySelectorAll('button, input, a[href]'); }
-  function open() {
-    last = d.activeElement; panel.hidden = false; btn.setAttribute('aria-expanded', 'true');
-    setTimeout(function () { input.focus(); }, 30);
-  }
-  function shut() {
-    panel.hidden = true; btn.setAttribute('aria-expanded', 'false');
-    (last && last.focus ? last : btn).focus();
-  }
-  btn.addEventListener('click', function () { panel.hidden ? open() : shut(); });
-  close.addEventListener('click', shut);
-  root.querySelectorAll('.hd-chip').forEach(function (c) { c.addEventListener('click', function () { reply(c.textContent); }); });
-  function submit() { var t = input.value.trim(); if (!t) return; input.value = ''; reply(t); }
-  send.addEventListener('click', submit);
-  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
-  panel.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { e.preventDefault(); shut(); return; }
-    if (e.key !== 'Tab') return;
-    var f = focusables(), a = f[0], z = f[f.length - 1];
-    if (e.shiftKey && d.activeElement === a) { e.preventDefault(); z.focus(); }
-    else if (!e.shiftKey && d.activeElement === z) { e.preventDefault(); a.focus(); }
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const subject = `Repair quote request: ${answer('Issue')} (${answer('Zip') || 'NE Ohio'})`;
+    handOver(`mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message())}`);
   });
-})();
-// emote poke (Saturn Gold Tycoon page)
-document.querySelectorAll('.emote-poke').forEach(function(b){b.addEventListener('click',function(){b.classList.remove('poked');void b.offsetWidth;b.classList.add('poked');});});
-// streaming page: Twitch embed parent = current host; share button (Web Share API, copy-link fallback)
-(function(){var p=document.querySelector('.st-player iframe');if(p){var h=location.hostname;if(h&&p.src.indexOf('parent='+h)<0){p.src=p.src+'&parent='+encodeURIComponent(h);}}
-document.querySelectorAll('[data-share]').forEach(function(b){b.addEventListener('click',function(){var u=location.href.split('#')[0],t=document.title,s=document.querySelector('.st-copied');
-if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
-var done=function(){if(s){s.textContent='Link copied. Send it to a friend.';}};
-if(navigator.clipboard){navigator.clipboard.writeText(u).then(done,function(){if(s)s.textContent=u;});}else if(s){s.textContent=u;}});});})();
+  find('#quoteText', form).addEventListener('click', () => handOver(`sms:${form.dataset.phone}?&body=${encodeURIComponent('Repair quote request\n' + message())}`));
+}
 
-/* EASTER EGG: the secret keyboard code (Home page only).
-   Press: up up down down left right left right B A
-   Every word on the page turns to the Papyrus font for 30 seconds. */
-(function () {
-  // Only the Home page carries this marker, so other pages stop here.
-  if (!document.querySelector('[data-papyrus-code]')) return;
+// ----- MUSIC: press play, one song at a time, never by itself -----
+function setUpMusic() {
+  const songs = findAll('[data-track]').map((card) => ({ card, audio: find('audio', card), button: find('.track-btn', card), bar: find('.track-bar i', card) }));
+  songs.forEach(({ card, audio, button, bar }) => {
+    button.addEventListener('click', () => {
+      if (!audio.paused) return audio.pause();
+      songs.forEach((other) => { if (other.audio !== audio) other.audio.pause(); });
+      audio.play().catch(() => {}); // the phone said no. Pressing again tries again.
+    });
+    audio.addEventListener('play', () => card.classList.add('playing'));
+    audio.addEventListener('pause', () => card.classList.remove('playing'));
+    audio.addEventListener('ended', () => { card.classList.remove('playing'); bar.style.width = '0'; });
+    audio.addEventListener('timeupdate', () => { if (audio.duration) bar.style.width = (audio.currentTime / audio.duration) * 100 + '%'; });
+  });
+}
 
-  var secretCode = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown',
-                    'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
-  var lastKeys = [];   // the last ten keys the visitor pressed
-  var timer = null;    // counts down the 30 seconds
-
-  document.addEventListener('keydown', function (event) {
-    if (!event.key) return;
-    lastKeys.push(event.key.toLowerCase());
-    if (lastKeys.length > secretCode.length) lastKeys.shift(); // forget the oldest key
-
-    if (lastKeys.join(' ') === secretCode.join(' ')) {
-      document.body.classList.add('papyrus-mode');
-      clearTimeout(timer);
-      timer = setTimeout(function () {
-        document.body.classList.remove('papyrus-mode');
-      }, 30000); // 30000 thousandths of a second = 30 seconds
+// ----- SHARE BUTTON (Saturn Gold Tycoon page) -----
+function setUpShare() {
+  const tell = (words) => { const spot = find('.st-copied'); if (spot) spot.textContent = words; };
+  findAll('[data-share]').forEach((button) => button.addEventListener('click', async () => {
+    const link = location.href.split('#')[0];
+    if (navigator.share) return navigator.share({ title: document.title, url: link }).catch(() => {}); // they changed their mind
+    try {
+      await navigator.clipboard.writeText(link);
+      tell('Link copied. Send it to a friend.');
+    } catch {
+      tell(link); // can't copy here, so show it instead
     }
+  }));
+}
+
+// ----- AI HELPDESK 2.0: a joke chat. It never contacts anybody. -----
+const HELPDESK_ANSWERS = [
+  'Have you tried turning the universe off and on again?',
+  'Your ticket has been escalated to a different ticket.',
+  'Estimated wait: 3 business light-years.',
+  'I understand your frustration. I have been trained to understand it. I have not been trained to fix it.',
+  'Please describe your problem using only interpretive dance.',
+  'Great news! Your issue has been marked "Resolved." The issue has not been informed.',
+  'Your call is important to us. That is why we are keeping it.',
+  'Did you know? Most problems go away if you close your eyes long enough.',
+  'I have forwarded your request to Agent 44-C. He is also waiting.',
+  'Our records show you are using a computer. That is likely the problem.',
+  'Have you checked under the couch? That is where we lost our last agent.',
+  'For faster service, please hold for slower service.',
+  'Please rate this conversation from 1 to 5 stars before it begins.',
+  'Rebooting empathy module... 3%... 2%... please hold.',
+  'Your problem is now in a queue behind your other problem.',
+  'You have been upgraded to Priority Hold. It is the same hold, but gold.',
+];
+const HELPDESK_BUTTON_ANSWERS = {
+  'Talk to a human': 'A human? Bold request. The last human we had is still on lunch break from 2019.',
+  'My thing is broken': 'Is it plugged in? Is it plugged into the right universe? Please confirm both.',
+  "Where's Agent 44-C?": 'Agent 44-C is somewhere near "the couch sector." Battery at 18%. We have filed a strongly worded memo.',
+};
+function setUpHelpdesk() {
+  const desk = find('[data-hd]');
+  if (!desk) return;
+  const bubble = find('.hd-bubble', desk), panel = find('.hd-panel', desk), chat = find('.hd-log', desk), typing = find('#hdText', desk);
+  let replies = 0, placeInLine = 4812;
+
+  function say(words, who = 'bot') {
+    const line = document.createElement('p');
+    line.className = 'hd-msg ' + who;
+    line.textContent = words;
+    chat.append(line);
+    chat.scrollTop = chat.scrollHeight;
+  }
+  function answer(question) {
+    if (!question) return;
+    say(question, 'me');
+    const words = HELPDESK_BUTTON_ANSWERS[question] ?? HELPDESK_ANSWERS[replies % HELPDESK_ANSWERS.length];
+    replies++;
+    placeInLine += 1 + Math.floor(Math.random() * 40);
+    setTimeout(() => {
+      say(words);
+      if (replies % 3 === 0) say(`Your new place in line: #${placeInLine.toLocaleString('en-US')}.`, 'note');
+    }, 500);
+  }
+  function sendTyped() { answer(typing.value.trim()); typing.value = ''; }
+  function show(isOpen) {
+    panel.hidden = !isOpen;
+    bubble.setAttribute('aria-expanded', isOpen);
+    (isOpen ? typing : bubble).focus();
+  }
+
+  bubble.addEventListener('click', () => show(panel.hidden));
+  find('.hd-close', desk).addEventListener('click', () => show(false));
+  find('.hd-send', desk).addEventListener('click', sendTyped);
+  typing.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); sendTyped(); } });
+  findAll('.hd-chip', desk).forEach((chip) => chip.addEventListener('click', () => answer(chip.textContent.trim())));
+  // Keyboard: Escape closes it, and Tab stays inside while it is open.
+  panel.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') return show(false);
+    if (event.key !== 'Tab') return;
+    const stops = findAll('button, input, a[href]', panel), first = stops[0], last = stops.at(-1);
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
-})();
+}
 
-/* EASTER EGG: the copyright line in the main footer.
-   Click it and the words change. Click again and they change back. */
-(function () {
-  var line = document.querySelector('[data-copyright-flip]');
-  if (!line) return; // this page has a different footer
+// ----- EASTER EGG: the secret keyboard code (Home page only) -----
+// Press: up up down down left right left right B A
+// Every word on the page turns to the Papyrus font for 30 seconds.
+// (Gamers call this "the Konami code".)
+function setUpSecretCode() {
+  if (!find('[data-papyrus-code]')) return; // only the Home page has this marker
+  const secretCode = 'arrowup arrowup arrowdown arrowdown arrowleft arrowright arrowleft arrowright b a';
+  let lastKeys = [], timer;
+  document.addEventListener('keydown', (event) => {
+    if (!event.key) return;
+    lastKeys = [...lastKeys, event.key.toLowerCase()].slice(-10); // remember only the last ten keys
+    if (lastKeys.join(' ') !== secretCode) return;
+    document.body.classList.add('papyrus-mode');
+    clearTimeout(timer);
+    timer = setTimeout(() => document.body.classList.remove('papyrus-mode'), 30000); // 30 seconds
+  });
+}
 
-  var normalWords = line.innerHTML;
-  var jokeWords = '\u00A9 3000 BC - forever. All rights reserved. Especially the gold ones.';
-  var showingJoke = false;
-
-  function flip() {
+// ----- EASTER EGG: the copyright line in the main footer -----
+// Click it and the words change. Click again and they change back.
+function setUpCopyrightFlip() {
+  const line = find('[data-copyright-flip]');
+  if (!line) return;
+  const normalWords = line.innerHTML;
+  const jokeWords = '\u00A9 3000 BC - forever. All rights reserved. Especially the gold ones.';
+  let showingJoke = false;
+  const flip = () => {
     showingJoke = !showingJoke;
     line.innerHTML = showingJoke ? jokeWords : normalWords;
-  }
-
+  };
   line.addEventListener('click', flip);
-  // People who use a keyboard instead of a mouse can press Enter or Space.
-  line.addEventListener('keydown', function (event) {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault(); // stop Space from scrolling the page
-      flip();
-    }
+  // People who use a keyboard can press Enter or Space.
+  line.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault(); // stops Space from scrolling the page
+    flip();
   });
-})();
+}
+
+// ----- TURN EVERYTHING ON -----
+document.documentElement.classList.remove('no-js');
+[setUpMenu, setUpYear, setUpFadeIn, setUpEstimate, setUpQuoteForm, setUpMusic, setUpShare, setUpHelpdesk,
+  setUpSecretCode, setUpCopyrightFlip].forEach((setUp) => setUp());
