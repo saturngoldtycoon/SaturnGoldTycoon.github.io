@@ -1101,7 +1101,7 @@ def about():
 
 # ------------------------------------------------------------------ MERCH (shared across the ecosystem)
 # Prices = suggested retail from ../merch-plan.md (Fourthwall, late-2026 base costs). Change here only.
-MERCH_PRICES = {'sticker': 7, 'stickerpack': 18, 'hat': 30, 'tee': 28, 'hoodie': 50, 'mug': 18}
+MERCH_PRICES = {'sticker': 7, 'stickerpack': 18, 'hat': 30, 'tee': 28, 'hoodie': 50, 'mug': 18, 'heavytee': 25}
 # (category, product name, kind, image, image-type)  image-type: 'mock' = photo mockup, 'd' = design file, 's' = sticker file
 MERCH = [
   ('Hats', 'Gold Mark Dad Hat', 'hat', 'mock-hat-symbol', 'mock', 'Black dad hat, the Saturn Gold Tycoon mark in gold thread'),
@@ -1110,14 +1110,24 @@ MERCH = [
   ('Tees & Hoodies', 'Headset Mascot Tee', 'tee', 'd-mascot-ring', 'd', 'Black tee, the headset mascot with the gold ring'),
   ('Tees & Hoodies', 'Gold Mark Tee', 'tee', 'mock-tee-symbol', 'mock', 'Black tee, the gold Saturn, Au and monocle mark printed across the chest'),
   ('Tees & Hoodies', 'SGT Planet Hoodie', 'hoodie', 'mock-hoodie-sgt', 'mock', 'Black hoodie, the gold SGT ringed-planet logo'),
-  ('Stickers', 'Sticker Pack: The Crew', 'stickerpack', 'mock-stickers-laptop', 'mock', 'Die-cut vinyl stickers on a laptop lid'),
-  ('Stickers', 'Hype Sticker', 'sticker', 's-emote-hype', 's', 'Die-cut hype emote sticker'),
-  ('Stickers', 'Gamer Sticker', 'sticker', 's-emote-gamer', 's', 'Die-cut gamer emote sticker'),
-  ('Stickers', 'Astro Pup Sticker', 'sticker', 's-astro-pup', 's', 'Astro pup sticker'),
+  # The catchphrase stickers Ronald approved on Dec 31, 2026. The Crew pack is the three dogs.
+  ('Stickers', 'Sticker Pack: The Crew', 'stickerpack', 'sticker-pack-the-crew', 'mock', 'Three dog stickers: Harrison, CEO, Dusty the astronaut pup, and Cody the halo pup with popcorn'),
+  ('Stickers', 'Per My Last Bark', 'sticker', 'sticker-per-my-last-bark', 's', 'Round blue sticker: Harrison the dog in a suit, with the words Per my last bark, Harrison, CEO'),
+  ('Stickers', 'Harrison, CFO', 'sticker', 'sticker-harrison-cfo', 's', 'Round cream sticker: Harrison the dog in a suit with a profits chart, Harrison, CFO in red on top, and Chief Food Officer stamped in red below'),
+  ('Stickers', 'Houston, We Have Treats', 'sticker', 'sticker-houston-we-have-treats', 's', 'Round orange sticker: Dusty the astronaut pup at the controls, with the words Houston, we have treats. Dusty, mission control'),
+  ('Stickers', 'Good Boy, Allegedly', 'sticker', 'sticker-good-boy-allegedly', 's', 'Purple sticker: Cody the halo pup with popcorn and the words Good boy. Allegedly.'),
+  ('Stickers', 'Let’s Get Dazzled', 'sticker', 'sticker-lets-get-dazzled', 's', 'Purple and pink burst sticker: the hype face with the words Let’s get dazzled'),
+  ('Stickers', 'Well, Damn', 'sticker', 'sticker-well-damn', 's', 'Teal and yellow sticker: the dizzy face with the words Well, damn.'),
+  ('Stickers', 'Frrr Fu** Sake!', 'sticker', 'sticker-frrr-sake', 's', 'Red burst sticker: the angry face with the words Frrr fu** sake!'),
+  ('Stickers', 'Be Golden', 'sticker', 'sticker-be-golden', 's', 'Orange sunrise sticker: the smug face with the words Be golden.'),
+  ('Stickers', 'Nature’s First Green', 'sticker', 'sticker-natures-first-green', 's', 'Round green sticker: the gold SGT planet with the words Nature’s first green is gold'),
+  ('Stickers', 'One More Game', 'sticker', 'sticker-one-more-game', 's', 'Navy and pink sticker: the gamer face with the words One more game'),
   ('More', 'Halo Pup Mug', 'mug', 'd-halo-pup', 'd', '11oz mug, the halo pup with popcorn'),
   ('More', 'Dizzy Morning Mug', 'mug', 'd-emote-dizzy', 'd', '11oz mug, the dizzy Saturn-eyes emote'),
+  # A real product, not an easter egg (Ronald, Dec 31, 2026). It sits next to the sold-out autograph.
+  ('More', 'The Papyrus Tee', 'heavytee', 'papyrus-tee', 'mock', 'Washed black tee with Papyrus! -Steven in blue, in the Papyrus font'),
 ]
-KIND_LABEL = {'sticker': '3" die-cut vinyl', 'stickerpack': '3-pack, 3" die-cut vinyl', 'hat': 'Embroidered dad hat', 'tee': 'Unisex premium tee', 'hoodie': 'Pullover hoodie', 'mug': '11oz ceramic mug'}
+KIND_LABEL = {'sticker': '3" die-cut vinyl', 'stickerpack': '3-pack, 3" die-cut vinyl', 'hat': 'Embroidered dad hat', 'tee': 'Unisex premium tee', 'hoodie': 'Pullover hoodie', 'mug': '11oz ceramic mug', 'heavytee': 'Heavyweight tee'}
 MERCH_CAST = [('d-mascot-ring', 'Headset mascot'), ('d-emote-hype', 'Hype'), ('d-emote-gamer', 'Gamer'),
               ('d-emote-smug', 'Smug'), ('d-emote-dizzy', 'Dizzy'), ('d-emote-angry', 'Angry'),
               ('d-thor-chibi', 'The viking'), ('d-astro-pup', 'Astro pup'), ('d-halo-pup', 'Halo pup'),
@@ -1230,7 +1240,7 @@ def acting():
     <span class="eyebrow">Watch</span>
     <h2 style="margin:12px 0 16px">The florist, in <em>fingerplant.</em></h2>
     <p>A lonely florist, a customer, and one small plant. The whole scene plays without a word.</p>
-    <p class="fine">Student film, 2006 · 58 seconds · No sound</p>
+    <p class="fine">Student film, 2006 · 58 seconds · New jazz soundtrack</p>
   </div>
 </div></section>
 <section style="padding-top:0" id="comedy"><div class="wrap"><div class="glass comedy-band reveal">
