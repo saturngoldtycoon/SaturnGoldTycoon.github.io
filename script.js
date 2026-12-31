@@ -162,11 +162,17 @@ const HELPDESK_BUTTON_ANSWERS = {
   'My thing is broken': 'Is it plugged in? Is it plugged into the right universe? Please confirm both.',
   "Where's Agent 44-C?": 'Agent 44-C is somewhere near "the couch sector." Battery at 18%. We have filed a strongly worded memo.',
 };
+// Everybody starts at number 4,812. You can only move one way.
+let placeInLine = 4812;
+function moveBackInLine(places) {
+  placeInLine += places;
+  return placeInLine.toLocaleString('en-US');
+}
 function setUpHelpdesk() {
   const desk = find('[data-hd]');
   if (!desk) return;
   const bubble = find('.hd-bubble', desk), panel = find('.hd-panel', desk), chat = find('.hd-log', desk), typing = find('#hdText', desk);
-  let replies = 0, placeInLine = 4812;
+  let replies = 0;
 
   function say(words, who = 'bot') {
     const line = document.createElement('p');
@@ -180,10 +186,10 @@ function setUpHelpdesk() {
     say(question, 'me');
     const words = HELPDESK_BUTTON_ANSWERS[question] ?? HELPDESK_ANSWERS[replies % HELPDESK_ANSWERS.length];
     replies++;
-    placeInLine += 1 + Math.floor(Math.random() * 40);
+    const newPlace = moveBackInLine(1 + Math.floor(Math.random() * 40));
     setTimeout(() => {
       say(words);
-      if (replies % 3 === 0) say(`Your new place in line: #${placeInLine.toLocaleString('en-US')}.`, 'note');
+      if (replies % 3 === 0) say(`Your new place in line: #${newPlace}.`, 'note');
     }, 500);
   }
   function sendTyped() { answer(typing.value.trim()); typing.value = ''; }
@@ -208,6 +214,28 @@ function setUpHelpdesk() {
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
+}
+
+// ----- AI HELPDESK PAGE: the queue board and the survey -----
+function setUpQueueBoard() {
+  const board = find('[data-queue]');
+  if (!board) return;
+  const place = find('[data-queue-place]', board), skip = find('[data-queue-skip]', board);
+  const replies = ['Skip it again', 'It moved. Try again', 'So close', 'We admire you', 'Skip the line'];
+  let presses = 0;
+  skip.addEventListener('click', () => {
+    place.textContent = moveBackInLine(1000);
+    skip.textContent = replies[presses++ % replies.length];
+  });
+}
+function setUpSurvey() {
+  const survey = find('[data-survey]');
+  if (!survey) return;
+  const stars = findAll('.desk-stars button', survey), thanks = find('[data-survey-thanks]', survey);
+  stars.forEach((star, i) => star.addEventListener('click', () => {
+    stars.forEach((one) => one.classList.add('on')); // whatever you pick, you picked five
+    thanks.textContent = i === 4 ? 'Five stars. We knew it.' : `You picked ${i + 1}. We rounded up to five.`;
+  }));
 }
 
 // ----- EASTER EGG: the secret keyboard code (Home page only) -----
@@ -299,4 +327,5 @@ function setUpPapyrusPopUp() {
 // ----- TURN EVERYTHING ON -----
 document.documentElement.classList.remove('no-js');
 [setUpMenu, setUpYear, setUpFadeIn, setUpEstimate, setUpQuoteForm, setUpMusic, setUpShare, setUpHelpdesk,
+  setUpQueueBoard, setUpSurvey,
   setUpSecretCode, setUpRareEgg, setUpCopyrightFlip, setUpPapyrusPopUp].forEach((setUp) => setUp());

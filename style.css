@@ -577,7 +577,7 @@ section[id]{scroll-margin-top:84px}
 .slot-ph{aspect-ratio:4/3;border:1px dashed var(--line-gold);border-radius:14px;display:grid;place-content:center;text-align:center;gap:4px;
   background:linear-gradient(180deg,rgba(212,175,55,.05),transparent)}
 .slot-ph span{font-family:var(--display);font-size:1.1rem}.slot-ph small{color:var(--ink-3);letter-spacing:.14em;text-transform:uppercase;font-size:.7rem}
-@media (max-width:640px){.acting-slots{grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px}.slot-ph span{font-size:.85rem}.slot-ph small{font-size:.6rem}}
+@media (max-width:640px){.acting-slots{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.slot-ph span{font-size:.85rem}.slot-ph small{font-size:.6rem}}
 
 /* ---------- Free Games arcade ---------- */
 .arcade-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
@@ -1037,3 +1037,52 @@ select{appearance:none;-webkit-appearance:none;padding-right:40px;background:rgb
 .coffee-sign{font-family:Papyrus,Fondamento,fantasy;color:var(--gold-2)}
 span.coffee-sign{font-weight:400;font-size:1.35em;line-height:1.2}
 .btn.coffee-sign{font-size:1.05rem}
+
+/* ---------- AI Helpdesk 2.0 page: cool screen-blue, like its pop-up ---------- */
+.desk-hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:48px;align-items:center}
+.desk-board{padding:10px 24px 24px;border-radius:var(--radius);border:1px solid rgba(120,200,255,.28);background:#060910}
+.desk-board dl div{display:flex;justify-content:space-between;align-items:baseline;gap:18px;padding:15px 0;border-bottom:1px solid rgba(120,200,255,.14)}
+.desk-board dt{color:#8fa5bb;font-size:.92rem}
+.desk-board dd{font-family:var(--mark);font-weight:700;font-size:1.02rem;text-align:right;color:#cfe8ff}
+.desk-board [data-queue-place]{font-size:1.9rem;line-height:1;color:#ffb020}
+.desk-skip{width:100%;min-height:48px;margin-top:20px;border:0;border-radius:12px;background:#78c8ff;color:#06101c;font:700 .95rem/1 var(--body);cursor:pointer}
+.desk-skip:hover{background:#9bd7ff}
+section.desk-first{padding:44px 0 0}
+section.desk-next{padding:84px 0 0}
+section.desk-next:last-of-type{padding-bottom:84px}
+.desk-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:48px;align-items:start}
+.desk-split .head{margin:0}
+.desk-split .head p{margin-top:12px}
+.desk-no{display:block;margin-bottom:3px;color:#8fa5bb;font:500 .82rem/1.4 var(--body);letter-spacing:0}
+/* Long email addresses wrap instead of running off small phones */
+.svc .go{overflow-wrap:anywhere}
+/* A worry is a paper ticket: the straight answer is below the tear line */
+.ticket{margin-bottom:12px;padding:18px 22px;border:1px solid var(--line);border-radius:14px;background:var(--glass)}
+.ticket[open]{border-color:rgba(120,200,255,.35)}
+.ticket summary{align-items:center}
+.ticket summary::after{color:#78c8ff}
+.ticket b{display:block;margin-bottom:3px;font-size:.84rem;font-weight:600}
+.ticket-joke{color:#d8ecff}.ticket-joke b{color:#78c8ff}
+.ticket .ticket-true{margin-top:18px;padding-top:16px;border-top:2px dashed var(--line);color:var(--ink)}.ticket-true b{color:var(--gold-2)}
+.desk-review{padding:8px 24px 22px}
+.desk-review table{width:100%;border-collapse:collapse;text-align:left}
+.desk-review thead th{padding:14px 0;color:var(--ink-2);font-size:.84rem;font-weight:500}
+.desk-review tbody tr{border-top:1px solid var(--line)}
+.desk-review tbody th{padding:14px 16px 14px 0;font-weight:500}
+.desk-review small{display:block;color:var(--ink-2);font-size:.88rem;font-weight:400}
+.desk-review th:last-child,.desk-review td{text-align:right;white-space:nowrap}
+.desk-review td{font-weight:700}
+.desk-review .you{color:var(--gold-2)}.desk-review .robot{color:#78c8ff}
+.desk-review>p{margin-top:16px;padding-top:18px;border-top:1px solid var(--line)}.desk-review>p b{color:var(--ink)}
+.desk-case{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:48px;align-items:center}
+.desk-case figure{margin:0;overflow:hidden;border:1px solid var(--line);border-radius:14px}
+.desk-case p{margin:14px 0 0}.desk-case .btn{margin-top:22px}
+.desk-log li{padding:15px 0;border-top:1px solid var(--line);color:var(--ink)}
+.desk-log li>span:last-child{display:block;color:var(--ink-2)}
+.desk-stars{display:flex;justify-content:center;gap:4px}
+.desk-stars button{width:52px;height:52px;border:0;background:none;color:#77747f;font-size:2.1rem;line-height:1;cursor:pointer}
+.desk-stars button.on,.desk-stars:hover button:hover{color:var(--gold)}
+[data-survey] .fine{color:var(--ink-2)}
+.comedy-band .desk-thanks{min-height:1.65em;margin:8px auto 0;color:var(--gold-2)}
+@media (max-width:860px){.desk-hero,.desk-split,.desk-case{grid-template-columns:minmax(0,1fr);gap:26px}section.desk-next{padding-top:64px}}
+@media (max-width:640px){.ticket{padding:16px 18px}.desk-review{padding:6px 18px 20px}}
