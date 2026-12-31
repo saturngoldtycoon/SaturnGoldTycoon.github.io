@@ -183,3 +183,55 @@ document.querySelectorAll('[data-share]').forEach(function(b){b.addEventListener
 if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return;}
 var done=function(){if(s){s.textContent='Link copied. Send it to a friend.';}};
 if(navigator.clipboard){navigator.clipboard.writeText(u).then(done,function(){if(s)s.textContent=u;});}else if(s){s.textContent=u;}});});})();
+
+/* EASTER EGG: the secret keyboard code (Home page only).
+   Press: up up down down left right left right B A
+   Every word on the page turns to the Papyrus font for 30 seconds. */
+(function () {
+  // Only the Home page carries this marker, so other pages stop here.
+  if (!document.querySelector('[data-papyrus-code]')) return;
+
+  var secretCode = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown',
+                    'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
+  var lastKeys = [];   // the last ten keys the visitor pressed
+  var timer = null;    // counts down the 30 seconds
+
+  document.addEventListener('keydown', function (event) {
+    if (!event.key) return;
+    lastKeys.push(event.key.toLowerCase());
+    if (lastKeys.length > secretCode.length) lastKeys.shift(); // forget the oldest key
+
+    if (lastKeys.join(' ') === secretCode.join(' ')) {
+      document.body.classList.add('papyrus-mode');
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        document.body.classList.remove('papyrus-mode');
+      }, 30000); // 30000 thousandths of a second = 30 seconds
+    }
+  });
+})();
+
+/* EASTER EGG: the copyright line in the main footer.
+   Click it and the words change. Click again and they change back. */
+(function () {
+  var line = document.querySelector('[data-copyright-flip]');
+  if (!line) return; // this page has a different footer
+
+  var normalWords = line.innerHTML;
+  var jokeWords = '\u00A9 3000 BC - forever. All rights reserved. Especially the gold ones.';
+  var showingJoke = false;
+
+  function flip() {
+    showingJoke = !showingJoke;
+    line.innerHTML = showingJoke ? jokeWords : normalWords;
+  }
+
+  line.addEventListener('click', flip);
+  // People who use a keyboard instead of a mouse can press Enter or Space.
+  line.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault(); // stop Space from scrolling the page
+      flip();
+    }
+  });
+})();

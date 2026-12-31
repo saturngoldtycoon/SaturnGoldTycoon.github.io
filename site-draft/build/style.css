@@ -941,11 +941,31 @@ section.latest{padding-top:80px}
 /* The fake pop-up ad version of the egg (Tech-Hub home page, Ronald's pick):
    a small cheesy ad in the bottom corner that just says "papyrus!".
    The X button really closes it. */
-.papyrus-ad{position:fixed;right:14px;bottom:14px;z-index:60;width:190px;padding:20px 14px 14px;text-align:center;background:linear-gradient(160deg,#fdf6d8,#f3df9e);color:#4a3205;border:2px dashed #b8860b;border-radius:10px;box-shadow:0 18px 40px -12px rgba(0,0,0,.65)}
+/* The ad sits above the AI Helpdesk bubble, so the bubble never covers the X. */
+.papyrus-ad{position:fixed;right:14px;bottom:70px;z-index:60;width:236px;padding:16px 14px 14px;text-align:center;background:linear-gradient(160deg,#fdf6d8,#f3df9e);color:#4a3205;border:2px dashed #b8860b;border-radius:10px;box-shadow:0 18px 40px -12px rgba(0,0,0,.65)}
 .papyrus-ad-word{display:block;font-family:Papyrus,fantasy;font-size:1.7rem;line-height:1.1;color:#4a3205;text-decoration:none}
 .papyrus-ad-word:hover{text-decoration:underline}
 .papyrus-ad-sub{display:block;margin-top:6px;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:#7a5a10}
-.papyrus-ad-x{position:absolute;top:2px;right:6px;background:none;border:0;font-size:1.05rem;line-height:1;color:#7a5a10;cursor:pointer;padding:4px}
+.papyrus-ad-x{position:absolute;top:2px;right:6px;background:none;border:0;font-size:1.05rem;line-height:1;color:#7a5a10;cursor:pointer;padding:8px 10px}
+/* On phones the ad moves to the left corner, just above the Call / Free quote bar.
+   There it covers neither that bar nor the AI Helpdesk bubble on the right. */
+@media (max-width:760px){
+  .papyrus-ad{left:14px;right:auto;bottom:calc(80px + env(safe-area-inset-bottom))}
+}
+
+/* ---- The newer easter eggs ---- */
+/* Free Games: the fake game's "cover art" is only its name. */
+.papyrus-arcade-art{font-family:Papyrus,fantasy;font-size:2.4rem;letter-spacing:.08em;color:var(--gold-2)}
+/* Merch: the tee's "photo" is a plain black square with the word on it. */
+.papyrus-tee-art{display:grid;place-content:center;font-family:Papyrus,fantasy;font-size:clamp(1.6rem,5vw,2.4rem);color:#f3df9e}
+/* 404 page: the one word set in Papyrus. */
+.papyrus-word{font-family:Papyrus,fantasy;color:var(--gold-2)}
+/* About: the brass plaque under the dog in the suit. */
+.dog-plaque{padding:12px 16px;text-align:center;font-size:.85rem;font-weight:600;line-height:1.4;color:#3a2a08;background:linear-gradient(160deg,#f3df9e,#d4af37)}
+/* Main footer: the copyright line can be clicked, but does not look like it. */
+.copyright-flip{cursor:default}
+/* Home: the secret code adds this class to the page for 30 seconds. */
+.papyrus-mode *{font-family:Papyrus,fantasy!important}
 
 /* Feedback form (help page). Plain stacked fields, gold submit button. */
 .fb-form{display:grid;gap:14px;margin-top:18px;max-width:640px}

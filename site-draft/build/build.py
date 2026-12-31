@@ -14,7 +14,7 @@ CONFIG = {
     'facebook': '',        # FACEBOOK_URL for the Saturn Gold Tycoon Facebook page
     'store_url': '',       # STORE_URL: the Fourthwall shop link once Ronald signs up (see merch-plan.md)
     'helpdesk_fb': '',     # HELPDESK_FB_URL: AI Helpdesk 2.0 Facebook page
-    'acting_email': 'ronyoung85@yahoo.com',  # ACTING_EMAIL: Ronald confirmed Dec 30, 2026 - acting mail goes to his Yahoo
+    'acting_email': 'ronyoung85@yahoo.com',  # ACTING_EMAIL: casting/booking contact (confirm with Ronald)
     'domain': 'https://saturngoldtycoon.com',
     # Home's tiny all-links row (Ronald 21:21: "links to everything at the bottom before disclaimers but very tiny").
     # Acting stays search-only (Ronald 21:19) EXCEPT one link in this tiny row (Ronald 21:22: "Include Acting in the tiny links").
@@ -32,12 +32,14 @@ CONFIG = {
     'game_url': '',           # GAME_URL: paste Orbit Suck's public Share link here (one line) -> arcade + game page go live
     'immortal_portal_url': '',  # IMMORTAL_PORTAL_URL (was ENDLESS_ROOMS_URL): paste Immortal Portal's public link here when it's playable
     'twitch': 'https://twitch.tv/saturngoldtycoon',
-    # Easter egg (Ronald, 2026-12-30): a hidden link that just says "papyrus" in the Papyrus font.
-    # It hides in a random spot on the Acting and Streaming pages only, and opens SNL's Papyrus sketch.
+    # The video every Papyrus easter egg opens: SNL's "Papyrus" sketch (see EASTER EGGS below).
     'papyrus_video': 'https://www.youtube.com/watch?v=jVhlJNJopOQ',
     # Feedback form: paste a form-service endpoint here (e.g. Formspree) once Ronald
     # creates it. While blank, the help page's form opens the visitor's email app instead.
     'feedback_form_url': '',
+    # Is the Help & feedback page ready for visitors? While this is False, the page is not
+    # built and nothing links to it. Change it to True once Ronald approves the page.
+    'help_page_ready': False,
     'youtube': 'https://youtube.com/@saturngoldtycoon',
     'tiktok': 'https://tiktok.com/@saturngoldtycoon',
     'instagram': 'https://instagram.com/saturngoldtycoon',
@@ -319,6 +321,8 @@ def footer(sec, r, path=''):
     # hub / games / merch: neutral directory. Never Acting (search-only).
     # Tech-Hub is listed only on Free Games (shared connector); Home carries one Tech-Hub door in its body.
     tech_li = f'<li><a href="{r}tech-hub/index.html">SGT Tech-Hub</a></li>' if sec == 'games' else ''
+    # The Help link only shows once the help page is switched on in CONFIG.
+    help_link = f'<li><a href="{r}help.html">Help &amp; feedback</a></li>' if C['help_page_ready'] else ''
     return f'''<footer class="foot-hub">
   <div class="wrap">
     <div class="foot">
@@ -340,12 +344,12 @@ def footer(sec, r, path=''):
         <li><a href="{r}about.html">About</a></li>
         <li><a href="{r}ecosystem.html">All ventures</a></li>
         <li><a href="{r}news.html">Updates</a></li>
-        <li><a href="{r}help.html">Help &amp; feedback</a></li>
+        {help_link}
       </ul></div>
     </div>
     {home_index_row(r) if path == "index.html" else ""}
     <div class="foot-bottom">
-      <span>© <span data-year>2026</span> {C['company']} All rights reserved.</span>
+      <span class="copyright-flip" role="button" tabindex="0" data-copyright-flip>© <span data-year>2026</span> {C['company']} All rights reserved.</span>
     </div>
   </div>
 </footer>'''
@@ -363,9 +367,16 @@ def footer(sec, r, path=''):
 #                     captioned like a real piece: "Untitled (font study)".
 #   Tech-Hub home  -> the fake pop-up ad (Ronald's pick: "Definitely use the
 #                     pop up on the tech hub page"). Services/book stay clean.
-def papyrus_link(extra_class=''):
-    cls = ('papyrus-egg ' + extra_class).strip()
-    return f'<a class="{cls}" href="{C['papyrus_video']}" target="_blank" rel="noopener">papyrus</a>'
+#   Home           -> a secret keyboard code turns the page Papyrus (script.js).
+#   Free Games     -> a fake arcade card for a game called PAPYRUS.
+#   Merch          -> a fake tee that is sold out forever.
+#   Updates        -> a fake breaking-news card.
+#   Tech-Hub prices-> a joke row for removing Papyrus from a document.
+#   404 page       -> one extra line that says where the page was last seen.
+# Five more jokes have nothing to do with Papyrus and do not open the video:
+# the plaque under the dog (About), the gold patch note (Updates), the Naps
+# Division (Ecosystem), the "off and on again" row (Tech-Hub prices) and the
+# copyright line that changes when you click it (main footer, script.js).
 
 # The fake pop-up ad version of the egg: a cheesy little corner ad that just
 # says "papyrus!". The X button really closes it (one tiny inline script).
@@ -393,6 +404,21 @@ def papyrus_vod_row():
 # captioned like the real artwork around it.
 def papyrus_tile():
     return f'''<figure class="gal-item papyrus-tile reveal"><a href="{C['papyrus_video']}" target="_blank" rel="noopener" aria-label="papyrus">papyrus</a><figcaption>Untitled (font study)</figcaption></figure>'''
+
+# The Free Games disguise: an arcade card for a game that does not exist.
+def papyrus_arcade_card():
+    return f'''<article class="glass arcade-card reveal"><div class="arcade-art empty papyrus-arcade-art" aria-hidden="true">PAPYRUS</div>
+      <div class="arcade-body"><span class="kicker">Free - In development since 3000 BC</span><h3>PAPYRUS</h3>
+      <div class="ctas"><a class="btn btn-gold btn-sm" href="{C['papyrus_video']}" target="_blank" rel="noopener">{I("play")}Play free</a></div></div></article>'''
+
+# The Merch disguise: a tee nobody can ever buy. The picture and the name open
+# the video. The "sold out" badge is only a label, not a link.
+def papyrus_tee():
+    return f'''<article class="glass product reveal">
+      <a class="product-img papyrus-tee-art" href="{C['papyrus_video']}" target="_blank" rel="noopener" aria-label="The Papyrus Tee">papyrus</a>
+      <div class="product-body"><span class="kicker">{KIND_LABEL['tee']}</span><h3><a href="{C['papyrus_video']}" target="_blank" rel="noopener">The Papyrus Tee</a></h3>
+      <div class="product-buy"><b class="product-price">$0.00</b><span class="btn btn-glass btn-sm is-soon">SOLD OUT FOREVER</span></div></div>
+    </article>'''
 
 def page(path, title, desc, body, active='', schema=None, og_title=None, sec='hub'):
     depth = path.count('/')
@@ -567,6 +593,8 @@ def home():
         <figure>{art(img, '', alt, w=w, h=h)}<span class="pill latest-tag">{tag}</span></figure>
         <h3>{title}</h3><p>{text}</p></a>'''
     b = f'''
+<!-- Tells script.js that the secret Papyrus code works on this page. -->
+<span data-papyrus-code hidden></span>
 <section class="hero home-hero hub-hero">
   <div class="hero-bg" aria-hidden="true"></div>
   <div class="wm wm-hero" aria-hidden="true"></div>
@@ -779,7 +807,10 @@ def services():
              ('Data rescue', 'Deleted or formatted files recovered, then backed up safely. Bigger jobs (failing or damaged drives) are quoted after the diagnostic', 'from ' + usd(PR['data'])),
              ('Travel fee', 'Flat fee on every in-person visit', '+' + usd(PR['travel']))]
     rows2 = [('Network support', 'Wi-Fi and router setup, troubleshooting, small-office configuration', usd(PR['network']) + '/hr'),
-             ('Multi-device / business virus sweep', 'Full scan, removal and hardening, priced per device (less than a single-computer visit)', usd(PR['multi']) + '/device')]
+             ('Multi-device / business virus sweep', 'Full scan, removal and hardening, priced per device (less than a single-computer visit)', usd(PR['multi']) + '/device'),
+             # Easter eggs: two joke rows hiding among the real prices.
+             (f'''<a class="papyrus-row" href="{C['papyrus_video']}" target="_blank" rel="noopener">Papyrus removal (per document)</a>''', 'Found hiding in a logo since 2009. Carefully extracted and destroyed.', 'Free'),
+             ('Turning it off and back on again', "You already tried this. It worked, didn't it?", 'Respect')]
     t = lambda rows: '<div class="glass reveal" style="overflow:hidden"><table class="table"><thead><tr><th>Service</th><th>What\'s included</th><th style="text-align:right">Price</th></tr></thead><tbody>' + ''.join(f'<tr><td>{a}</td><td>{b_}</td><td class="amt">{c}</td></tr>' for a, b_, c in rows) + '</tbody></table></div>'
     b = f'''
 <div class="page-hero"><div class="wrap reveal">
@@ -915,6 +946,7 @@ def ecosystem():
   </div>
   {item('tractatus','book','Create','The Logosentinel Tractatus','An original philosophical and theological work blending Stoic and Christian thought, refined across many drafts.', '<span class="pill">In progress</span>')}
   {item('merch','bag','Shop','SGT Merch','Stickers, hats, tees and hoodies starring the characters and gold logos.', '<a href="merch.html" class="btn btn-glass btn-sm">Shop merch</a>')}
+  {item('naps','medal','Rest','SGT Naps Division','Est. 3 PM daily. Naps are taken seriously here. Productivity resumes eventually.', '<span class="pill">Currently napping</span>')}
 </div></section>
 '''
     return page('ecosystem.html', 'The Ventures | SGT Ecosystems',
@@ -1019,7 +1051,7 @@ def about():
     <p>Every venture is expected to pay its own way: a real product, a real audience or a real service, with nothing hidden in the fine print.</p>
     <div class="ctas"><a class="btn btn-glass" href="ecosystem.html">See every venture {I('arrow')}</a></div>
   </div>
-  <figure class="glass dog-panel reveal">{art('profits-dog', '', 'A dog in a suit and tie holding a clipboard chart that reads PROFITS', w=512, h=512)}</figure>
+  <figure class="glass dog-panel reveal">{art('profits-dog', '', 'A dog in a suit and tie holding a clipboard chart that reads PROFITS', w=512, h=512)}<figcaption class="dog-plaque">Employee of the Month: Harrison, CEO. Every month since the company started.</figcaption></figure>
 </div></section>
 '''
     return page('about.html', 'About | SGT Ecosystems', 'SGT Ecosystems is the parent company of a family of independent ventures: tech services, games, entertainment, creative projects and merch.', b, 'about', [ORG], sec='hub')
@@ -1066,6 +1098,7 @@ def merch():
     groups = ''
     for cat in ['Hats', 'Tees & Hoodies', 'Stickers', 'More']:
         items = ''.join(card(*m) for m in MERCH if m[0] == cat)
+        if cat == 'More': items += papyrus_tee()  # easter egg: the tee nobody can buy
         groups += f'''<section style="padding-top:0" id="{cat.split()[0].lower()}"><div class="wrap">
   <div class="head reveal"><span class="eyebrow">{cat.replace('&', '&amp;')}</span></div>
   <div class="product-grid">{items}</div>
@@ -1172,6 +1205,7 @@ def games():
   <div class="ctas">{(f'<a class="btn btn-gold btn-lg" href="{C["game_url"]}" target="_blank" rel="noopener">{I("play")}Play free</a>' if C['game_url'] else '<a class="btn btn-gold btn-lg" href="games/orbit-suck/index.html">Play free</a>')}<a class="btn btn-glass" href="game/index.html">How to play</a></div></div>
 </div></div></section>
 <section style="padding-top:10px"><div class="wrap arcade-grid">{cards}
+  {papyrus_arcade_card()}
   <article class="glass arcade-card more reveal"><div class="arcade-art empty">{I('bolt')}</div><div class="arcade-body"><span class="kicker">Next</span><h3>More games coming</h3><p>The next game is already in the works.</p></div></article>
 </div></section>
 <section style="padding-top:0"><div class="wrap"><div class="glass merch-band reveal">
@@ -1202,6 +1236,8 @@ def news():
   {card('Play now','Orbit Suck, a free game','A planet-matching game with an original soundtrack, “Bombs Over Saturn.”','<a class="go gold-text" href="game/index.html">See the game →</a>')}
   {card('Site','Every venture, one address','A new directory lists every SGT venture in one place, each with its own page.','<a class="go gold-text" href="ecosystem.html">See the ventures →</a>')}
   {card('Ongoing','Logosentinel Tractatus','A new draft of the philosophy project, blending Stoic and Christian thought, is in progress.','<a class="go gold-text" href="ecosystem.html#tractatus">Read more →</a>')}
+  {card('Patch notes','Gold polish pass',"Fixed a bug where the gold wasn't golden enough. It is now.",'')}
+  <article class="glass svc reveal"><span class="eyebrow" style="font-size:.66rem">Developing story</span><h3>Local man still thinking about a font choice from 2017</h3><a class="go gold-text" href="{C['papyrus_video']}" target="_blank" rel="noopener">Read more →</a></article>
 </div></section>
 '''
     return page('news.html', 'Updates | SGT Ecosystems', 'News and launches from across SGT Ecosystems.', b, '', [ORG], sec='hub')
@@ -1273,11 +1309,12 @@ def media():
 # ------------------------------------------------------------------ HELP & FEEDBACK
 # One page (Ronald, 2026-12-30): FAQs on top, feedback form below. Section 'hub'
 # (neutral), so it never sits in a Tech-Hub or brand footer - brand separation holds.
+# Acting is never mentioned here (Ronald, 2026-12-30: "Keep them apart").
 # The form posts to CONFIG['feedback_form_url'] once Ronald creates a form-service
 # account; while that is blank it falls back to the visitor's email app.
 FAQS = [
     ("What is SGT Ecosystems?",
-     "SGT Ecosystems, Ltd. is the company behind everything on this site: SGT Tech-Hub (in-home tech support), the Saturn Gold Tycoon stream, free games, a merch store on the way, and Ronald Young's acting and voice work. One company, several ventures, one address."),
+     "SGT Ecosystems, Ltd. is the company behind everything on this site: SGT Tech-Hub (in-home tech support), the Saturn Gold Tycoon stream, free games, and a merch store on the way. One company, several ventures, one address."),
     ("Are the games really free?",
      "Yes. Every game here is free to play in your browser - no download, no account, no ads. Start on the <a href=\"{R}games.html\">Free Games</a> page."),
     ("How do I play Orbit Suck?",
@@ -1294,8 +1331,6 @@ FAQS = [
      "On the <a href=\"{R}tech-hub/book.html\">booking page</a>, or by phone at (216) 971-THOR. The diagnostic is $50, credited toward your repair, and there is a $25 travel fee."),
     ("When is Immortal Portal coming?",
      "It is in development. It goes on this site only when it is finished and approved - no date is promised. Orbit Suck is the game to play meanwhile."),
-    ("Can I hire Ronald for acting or voice work?",
-     "Yes - Ronald Young is a trained professional actor and voice talent in Northeast Ohio. His page is <a href=\"{R}RonaldYoung-acting.html\">here</a>; reach out through the form below."),
     ("Are there secrets hidden on this site?",
      "Maybe. Keep your eyes open."),
 ]
@@ -1310,7 +1345,7 @@ def help_page():
         form_note = 'The button opens your email app with your message addressed to us. We read everything.'
     faq_schema = {"@context": "https://schema.org", "@type": "FAQPage",
                   "mainEntity": [{"@type": "Question", "name": q,
-                                  "acceptedAnswer": {"@type": "Answer", "text": a.replace('<a href=\"{R}games.html\">Free Games</a>', 'Free Games').replace('<a href=\"{R}news.html\">Updates</a>', 'Updates').replace('<a href=\"{R}tech-hub/services.html\">services page</a>', 'services page').replace('<a href=\"{R}tech-hub/book.html\">booking page</a>', 'booking page').replace('<a href=\"{R}RonaldYoung-acting.html\">here</a>', 'acting page')}}
+                                  "acceptedAnswer": {"@type": "Answer", "text": a.replace('<a href=\"{R}games.html\">Free Games</a>', 'Free Games').replace('<a href=\"{R}news.html\">Updates</a>', 'Updates').replace('<a href=\"{R}tech-hub/services.html\">services page</a>', 'services page').replace('<a href=\"{R}tech-hub/book.html\">booking page</a>', 'booking page')}}
                                  for q, a in FAQS]}
     b = f'''
 <div class="page-hero"><div class="wrap reveal">
@@ -1331,7 +1366,7 @@ def help_page():
     <label>What's it about?
       <select name="topic">
         <option>A game</option><option>Tech-Hub</option><option>The store</option>
-        <option>The stream</option><option>Acting &amp; voice work</option><option>Something else</option>
+        <option>The stream</option><option>Something else</option>
       </select></label>
     <label>Your message <textarea name="message" rows="6" required></textarea></label>
     <button class="btn btn-gold" type="submit">Send feedback</button>
@@ -1347,13 +1382,29 @@ def notfound():
   <picture><source srcset="assets/images/sgt-logo-320.webp" type="image/webp"><img src="assets/images/sgt-logo-320.png" width="320" height="186" alt="SGT logo" style="margin:0 auto 26px;width:120px;filter:drop-shadow(0 0 40px rgba(212,175,55,.35))"></picture>
   <span class="eyebrow">404</span><h1 style="margin-left:auto;margin-right:auto">Lost in orbit.</h1>
   <p style="margin:0 auto">That page drifted off. Pick a door.</p>
+  <p style="margin:8px auto 0">The page you're looking for was last seen set in <a class="papyrus-word" href="{C['papyrus_video']}" target="_blank" rel="noopener">papyrus</a>.</p>
   <div class="ctas" style="justify-content:center"><a class="btn btn-gold" href="/">Home</a></div>
 </div></div>'''
+    # Web addresses here care about capital letters, but phones often type everything
+    # small. This little script sends wrong spellings of the acting page to the real one.
+    # The r in front of the text tells Python to leave the backslashes alone.
+    acting_page_finder = r'''<script>
+  // Web addresses here care about capital letters, but phones often type
+  // everything small. If someone asked for the acting page with the wrong
+  // capitals, or a slash at the end, take them to the real page.
+  var realPage = '/RonaldYoung-acting';
+  var asked = location.pathname.toLowerCase().replace(/\/+$/, '').replace(/\.html$/, '');
+  if (asked === realPage.toLowerCase() && location.pathname !== realPage) {
+    location.replace(realPage);
+  }
+</script>
+'''
     out = page('404.html', 'Page not found | SGT Ecosystems', 'Page not found.', b, sec='hub')
+    out = out.replace('</head>', acting_page_finder + '</head>')
     # 404 is served from any path depth on GitHub Pages: make links root-absolute.
     return out.replace('href="index.html', 'href="/index.html').replace('href="tech-hub/', 'href="/tech-hub/') \
               .replace('href="game/', 'href="/game/').replace('href="ecosystem', 'href="/ecosystem').replace('href="twitch.html', 'href="/twitch.html') \
-              .replace('href="about', 'href="/about').replace('href="media', 'href="/media').replace('href="merch', 'href="/merch').replace('href="news', 'href="/news') \
+              .replace('href="about', 'href="/about').replace('href="media', 'href="/media').replace('href="merch', 'href="/merch').replace('href="news', 'href="/news').replace('href="help', 'href="/help') \
               .replace('href="acting', 'href="/acting').replace('href="games', 'href="/games') \
               .replace('href="style.css', 'href="/style.css').replace('src="script.js', 'src="/script.js').replace('"assets/', '"/assets/')
 
@@ -1361,7 +1412,9 @@ def build():
     pages = {'index.html': home(), 'tech-hub/index.html': tech_index(), 'tech-hub/services.html': services(),
              'tech-hub/book.html': book(), 'game/index.html': game(), 'ecosystem.html': ecosystem(),
              'twitch.html': twitch(), 'about.html': about(), 'merch.html': merch(), 'news.html': news(), 'media.html': media(), '404.html': notfound(),
-             'RonaldYoung-acting.html': acting(), 'games.html': games(), 'help.html': help_page()}
+             'RonaldYoung-acting.html': acting(), 'games.html': games()}
+    if C['help_page_ready']:
+        pages['help.html'] = help_page()
     for p, c in pages.items():
         write(p, c)
     shutil.copy(os.path.join(HERE, 'style.css'), os.path.join(OUT, 'style.css'))
@@ -1377,7 +1430,9 @@ def build():
     shutil.copytree(os.path.join(HERE,'brand','audio'), os.path.join(OUT,'assets/audio'))
     for fn in os.listdir(os.path.join(HERE,'fonts')): shutil.copy(os.path.join(HERE,'fonts',fn), os.path.join(OUT,'assets/fonts',fn))
     write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {C["domain"]}/sitemap.xml\n')
-    urls = ['', 'tech-hub/', 'tech-hub/services.html', 'tech-hub/book.html', 'game/', 'ecosystem.html', 'twitch.html', 'about.html', 'merch.html', 'news.html', 'media.html', 'RonaldYoung-acting.html', 'games.html', 'help.html']
+    urls = ['', 'tech-hub/', 'tech-hub/services.html', 'tech-hub/book.html', 'game/', 'ecosystem.html', 'twitch.html', 'about.html', 'merch.html', 'news.html', 'media.html', 'RonaldYoung-acting.html', 'games.html']
+    if C['help_page_ready']:
+        urls.append('help.html')
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
           ''.join(f'  <url><loc>{C["domain"]}/{u}</loc></url>\n' for u in urls) + '</urlset>\n')
     shutil.copy(os.path.join(HERE, 'CNAME.orig'), os.path.join(OUT, 'CNAME'))  # byte-for-byte copy of the repo's CNAME

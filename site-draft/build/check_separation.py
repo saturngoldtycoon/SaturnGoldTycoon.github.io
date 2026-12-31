@@ -32,7 +32,13 @@ for group, pats in ((TECH, tech_bad), (BRAND, brand_bad), (HUB, hub_bad), (MERCH
             for m in re.finditer(pat, t):
                 s = t[max(0, m.start()-60):m.end()+60].replace('\n', ' ')
                 print(f'{p}: /{pat}/ -> ...{s}...'); bad += 1
-ALL = TECH + BRAND + HUB + MERCH + ACTING + GAMES
+# Help page (Ronald, 2026-12-30: "Keep them apart"): it may talk about Tech-Hub,
+# but never about acting. It is only checked when the page has been built.
+HELP = ['help.html'] if os.path.exists(os.path.join(S, 'help.html')) else []
+for p in HELP:
+    for m in re.finditer(r'(?i)\bacting\b|\bactor\b|voice (work|talent)', body(p)):
+        print(f'{p}: mentions acting -> {m.group(0)}'); bad += 1
+ALL = TECH + BRAND + HUB + MERCH + ACTING + GAMES + HELP
 for p in ALL:
     w = widget(p)
     if w is None:
@@ -98,7 +104,7 @@ for p in ALL:
             lfail(f'{p} (Tech-Hub) links to {q}; allowed: Tech-Hub pages, Merch, Free Games')
         if p in ACTING and q not in ALLOWED_ACTING_OUT:
             lfail(f'{p} (Acting) links to {q}; allowed: Saturn Gold Tycoon, Free Games, Merch')
-        if p not in TECH and p not in GAMES and p != 'index.html' and is_tech(q):
+        if p not in TECH and p not in GAMES and p not in HELP and p != 'index.html' and is_tech(q):
             lfail(f'{p} links to Tech-Hub ({q}); only Home (one door) and Free Games may')
     if p == 'index.html':
         n = sum(1 for q in ts if is_tech(q))

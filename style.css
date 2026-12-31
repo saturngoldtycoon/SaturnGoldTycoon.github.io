@@ -919,3 +919,56 @@ section.latest{padding-top:80px}
 .st-link svg{width:22px;height:22px;flex:none;color:var(--gold-2)}
 .st-link span{flex:1;display:flex;flex-direction:column}.st-link small{color:var(--muted,#a9a6b8)}
 @media (max-width:720px){.st-grid,.st-strip{grid-template-columns:1fr}.st-hero{padding-top:40px}.st-player{border-radius:12px}.st-cta .btn{width:100%}}
+
+/* ---- Easter eggs: the hidden Papyrus links (Ronald's jokes, 2026-12-30) ---- */
+/* Master level: no idea is reused. Each page's egg wears the disguise of
+   something that already belongs on that page (see build.py's EASTER EGGS note).
+   Below: the Acting type-specimen card, the Streaming broadcast row, the Media
+   gallery tile. The Tech-Hub pop-up ad styles follow after these. */
+.papyrus-specimen{background:linear-gradient(160deg,#fdf6d8,#f3df9e);border:2px dashed #b8860b;text-decoration:none}
+.papyrus-specimen span{font-family:Papyrus,fantasy;color:#4a3205;font-size:1.5rem}
+.papyrus-specimen small{color:#7a5a10}
+.st-vods-title{margin:20px 0 6px;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.st-vods{list-style:none;margin:0;padding:0}
+.st-vods li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:.92rem}
+.st-vods li b{font-weight:600;color:var(--ink)}
+.st-vods li span{color:var(--ink-3);white-space:nowrap}
+.st-vods a.papyrus-vod{display:flex;justify-content:space-between;gap:12px;width:100%;color:inherit;text-decoration:none}
+.st-vods a.papyrus-vod b{font-family:Papyrus,fantasy;letter-spacing:.05em}
+.st-vods a.papyrus-vod:hover b{text-decoration:underline}
+.papyrus-tile{background:linear-gradient(160deg,#fdf6d8,#f3df9e)}
+.papyrus-tile a{display:grid;place-content:center;aspect-ratio:4/5;font-family:Papyrus,fantasy;font-size:2.6rem;color:#4a3205;text-decoration:none}
+/* The fake pop-up ad version of the egg (Tech-Hub home page, Ronald's pick):
+   a small cheesy ad in the bottom corner that just says "papyrus!".
+   The X button really closes it. */
+/* The ad sits above the AI Helpdesk bubble, so the bubble never covers the X. */
+.papyrus-ad{position:fixed;right:14px;bottom:70px;z-index:60;width:236px;padding:16px 14px 14px;text-align:center;background:linear-gradient(160deg,#fdf6d8,#f3df9e);color:#4a3205;border:2px dashed #b8860b;border-radius:10px;box-shadow:0 18px 40px -12px rgba(0,0,0,.65)}
+.papyrus-ad-word{display:block;font-family:Papyrus,fantasy;font-size:1.7rem;line-height:1.1;color:#4a3205;text-decoration:none}
+.papyrus-ad-word:hover{text-decoration:underline}
+.papyrus-ad-sub{display:block;margin-top:6px;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:#7a5a10}
+.papyrus-ad-x{position:absolute;top:2px;right:6px;background:none;border:0;font-size:1.05rem;line-height:1;color:#7a5a10;cursor:pointer;padding:8px 10px}
+/* On phones the ad moves to the left corner, just above the Call / Free quote bar.
+   There it covers neither that bar nor the AI Helpdesk bubble on the right. */
+@media (max-width:760px){
+  .papyrus-ad{left:14px;right:auto;bottom:calc(80px + env(safe-area-inset-bottom))}
+}
+
+/* ---- The newer easter eggs ---- */
+/* Free Games: the fake game's "cover art" is only its name. */
+.papyrus-arcade-art{font-family:Papyrus,fantasy;font-size:2.4rem;letter-spacing:.08em;color:var(--gold-2)}
+/* Merch: the tee's "photo" is a plain black square with the word on it. */
+.papyrus-tee-art{display:grid;place-content:center;font-family:Papyrus,fantasy;font-size:clamp(1.6rem,5vw,2.4rem);color:#f3df9e}
+/* 404 page: the one word set in Papyrus. */
+.papyrus-word{font-family:Papyrus,fantasy;color:var(--gold-2)}
+/* About: the brass plaque under the dog in the suit. */
+.dog-plaque{padding:12px 16px;text-align:center;font-size:.85rem;font-weight:600;line-height:1.4;color:#3a2a08;background:linear-gradient(160deg,#f3df9e,#d4af37)}
+/* Main footer: the copyright line can be clicked, but does not look like it. */
+.copyright-flip{cursor:default}
+/* Home: the secret code adds this class to the page for 30 seconds. */
+.papyrus-mode *{font-family:Papyrus,fantasy!important}
+
+/* Feedback form (help page). Plain stacked fields, gold submit button. */
+.fb-form{display:grid;gap:14px;margin-top:18px;max-width:640px}
+.fb-form label{display:grid;gap:6px;font-weight:600}
+.fb-form input,.fb-form select,.fb-form textarea{font:inherit;font-weight:400;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel,rgba(255,255,255,.04));color:inherit;width:100%;box-sizing:border-box}
+.fb-form button{justify-self:start}
