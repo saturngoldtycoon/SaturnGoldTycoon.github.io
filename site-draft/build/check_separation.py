@@ -3,7 +3,7 @@ S = os.path.expanduser('~/workspace/sgt-site-overhaul/site')
 TECH = ['tech-hub/index.html', 'tech-hub/services.html', 'tech-hub/book.html']
 BRAND = ['twitch.html', 'media.html', 'game/index.html']
 MERCH = ['merch.html']
-ACTING = ['RonaldYoung-acting.html']
+ACTING = ['RonaldScott-acting.html']
 GAMES = ['games.html']
 HUB = ['index.html', 'ecosystem.html', 'about.html', 'news.html', '404.html']
 tech_bad = [r'Saturn Gold Tycoon', r'(?i)twitch', r'Thor\b', r'thor-', r'(?i)\bstream', r'mascot', r'emote', r'creator-', r'portrait-dnd',
@@ -80,7 +80,7 @@ def targets(p, text=None, strip_index=False):
     return out
 is_tech = lambda q: q.startswith('tech-hub/')
 SHARED = {'games.html', 'merch.html'}
-ALLOWED_ACTING_OUT = {'RonaldYoung-acting.html', 'twitch.html'} | SHARED
+ALLOWED_ACTING_OUT = {'RonaldScott-acting.html', 'twitch.html'} | SHARED
 lbad = 0
 def lfail(msg):
     global lbad; print('LINK:', msg); lbad += 1
@@ -89,7 +89,7 @@ def lfail(msg):
 row = home_index_row()
 if not row: lfail('index.html: tiny all-links row (.foot-index) missing')
 row_ts = targets('index.html', text=row)
-n_act = row_ts.count('RonaldYoung-acting.html')
+n_act = row_ts.count('RonaldScott-acting.html')
 if HOME_ACTING and n_act != 1: lfail(f'index.html tiny row has {n_act} Acting links (flag on: need exactly 1)')
 if not HOME_ACTING and n_act: lfail('index.html tiny row links Acting but home_footer_include_acting is False')
 for p in ALL:
@@ -98,8 +98,8 @@ for p in ALL:
 for p in ALL:
     ts = targets(p, strip_index=(p == 'index.html'))
     for q in ts:
-        if q == 'RonaldYoung-acting.html' and p != 'RonaldYoung-acting.html':
-            lfail(f'{p} links to RonaldYoung-acting.html (Acting is search-only)')
+        if q == 'RonaldScott-acting.html' and p != 'RonaldScott-acting.html':
+            lfail(f'{p} links to RonaldScott-acting.html (Acting is search-only)')
         if p in TECH and not (is_tech(q) or q in SHARED):
             lfail(f'{p} (Tech-Hub) links to {q}; allowed: Tech-Hub pages, Merch, Free Games')
         if p in ACTING and q not in ALLOWED_ACTING_OUT:
@@ -119,9 +119,9 @@ for p in ALL:
         if b.rstrip('/').split('/')[-1] != 'index.html' or b.startswith('../index'):
             lfail(f'{p}: Tech-Hub brand link goes to {b}, should be Tech-Hub home')
 # Acting must stay findable: in sitemap, no noindex, robots allows it
-a = open(os.path.join(S, 'RonaldYoung-acting.html')).read()
-if 'noindex' in a: lfail('RonaldYoung-acting.html has noindex')
-if '/RonaldYoung-acting.html' not in open(os.path.join(S, 'sitemap.xml')).read(): lfail('RonaldYoung-acting.html missing from sitemap.xml')
+a = open(os.path.join(S, 'RonaldScott-acting.html')).read()
+if 'noindex' in a: lfail('RonaldScott-acting.html has noindex')
+if '/RonaldScott-acting.html' not in open(os.path.join(S, 'sitemap.xml')).read(): lfail('RonaldScott-acting.html missing from sitemap.xml')
 rb = open(os.path.join(S, 'robots.txt')).read()
 if re.search(r'Disallow:\s*/acting', rb): lfail('robots.txt blocks acting')
 print('link-graph violations:', lbad)

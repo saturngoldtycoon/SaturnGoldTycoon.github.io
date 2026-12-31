@@ -158,11 +158,18 @@
   </div>
 </div></div></section>
 
-<aside class="papyrus-ad" id="papyrus-ad" aria-label="Advertisement">
-  <button type="button" class="papyrus-ad-x" aria-label="Close ad" onclick="document.getElementById('papyrus-ad').style.display='none'">&times;</button>
-  <a class="papyrus-ad-word" href="https://www.youtube.com/watch?v=jVhlJNJopOQ" target="_blank" rel="noopener">papyrus!</a>
-  <span class="papyrus-ad-sub">the font your site deserves</span>
-</aside>
+<dialog class="pop-ad" id="papyrusPopUp" autofocus tabindex="-1" aria-label="Joke advertisement for the Papyrus font">
+  <div class="pop-ad-bar"><span>Special Offer (1)</span><button type="button" data-close-pop-ad aria-label="Close this ad">&times;</button></div>
+  <div class="pop-ad-body">
+    <span class="pop-ad-badge">100%<br>free!</span>
+    <p class="pop-ad-lead">Congratulations, business owner!</p>
+    <p class="pop-ad-word">papyrus!</p>
+    <p class="pop-ad-pitch">The only font you will ever need.<br>Please stop looking at the others.</p>
+    <a class="pop-ad-yes" href="https://www.youtube.com/watch?v=jVhlJNJopOQ" target="_blank" rel="noopener" data-close-pop-ad>YES! I want it on everything</a>
+    <p class="pop-ad-clock">Offer ends in <b data-pop-ad-seconds>15</b> seconds</p>
+    <button type="button" class="pop-ad-no" data-close-pop-ad>No thanks, I hired a designer</button>
+  </div>
+</dialog>
 
 </main>
 <footer class="foot-tech">
@@ -188,6 +195,7 @@
       <div><h4>Contact</h4><ul>
         <li><a href="tel:+12169718467">(216) 971-THOR</a></li>
         <li><a href="mailto:saturn@saturngoldtycoon.com">saturn@saturngoldtycoon.com</a></li>
+        <li><a href="https://www.facebook.com/profile.php?id=61589671227824" rel="noopener">Tech-Hub on Facebook</a></li>
       </ul></div>
     </div>
     <div class="foot-bottom">

@@ -194,6 +194,8 @@ function setUpHelpdesk() {
   }
 
   bubble.addEventListener('click', () => show(panel.hidden));
+  // Any other button on the page can open the chat too (the Acting page has one).
+  findAll('[data-open-helpdesk]').forEach((button) => button.addEventListener('click', () => show(true)));
   find('.hd-close', desk).addEventListener('click', () => show(false));
   find('.hd-send', desk).addEventListener('click', sendTyped);
   typing.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); sendTyped(); } });
@@ -247,7 +249,46 @@ function setUpCopyrightFlip() {
   });
 }
 
+// ----- EASTER EGG: the loud pop-up ad (Tech-Hub front page only) -----
+// Loud, but polite: it waits until the visitor has looked around, closes by
+// itself, and then leaves that visitor alone for 30 days.
+function setUpPapyrusPopUp() {
+  const ad = find('#papyrusPopUp');
+  if (!ad || !ad.showModal) return; // very old browsers just skip the joke
+  const WAIT_SECONDS = 20, QUIET_DAYS = 30, COUNTDOWN = 15;
+  const oneDay = 24 * 60 * 60 * 1000;
+
+  // The browser remembers when this visitor last saw the ad.
+  function sawItLately() {
+    try { return Date.now() - Number(localStorage.getItem('sawPopAd')) < QUIET_DAYS * oneDay; }
+    catch { return true; } // the browser won't let us remember, so don't risk nagging
+  }
+  function rememberIt() { try { localStorage.setItem('sawPopAd', Date.now()); } catch { /* nothing to do */ } }
+
+  let clock;
+  function open() {
+    // Never interrupt someone who is typing or already using the joke chat.
+    const busy = document.activeElement?.matches('input, textarea, select') || !find('.hd-panel')?.hidden;
+    if (busy) return setTimeout(open, 10000);
+    rememberIt();
+    ad.showModal();
+    const number = find('[data-pop-ad-seconds]', ad);
+    let seconds = COUNTDOWN;
+    number.textContent = seconds;
+    clock = setInterval(() => {
+      seconds -= 1;
+      number.textContent = Math.max(seconds, 0);
+      if (seconds === 0) find('.pop-ad-clock', ad).textContent = 'Offer expired. You are free to go.';
+      if (seconds < -2) ad.close(); // it leaves on its own
+    }, 1000);
+  }
+  findAll('[data-close-pop-ad]', ad).forEach((button) => button.addEventListener('click', () => ad.close()));
+  ad.addEventListener('click', (event) => { if (event.target === ad) ad.close(); }); // tapped outside the box
+  ad.addEventListener('close', () => clearInterval(clock));
+  if (!sawItLately()) setTimeout(open, WAIT_SECONDS * 1000);
+}
+
 // ----- TURN EVERYTHING ON -----
 document.documentElement.classList.remove('no-js');
 [setUpMenu, setUpYear, setUpFadeIn, setUpEstimate, setUpQuoteForm, setUpMusic, setUpShare, setUpHelpdesk,
-  setUpSecretCode, setUpCopyrightFlip].forEach((setUp) => setUp());
+  setUpSecretCode, setUpCopyrightFlip, setUpPapyrusPopUp].forEach((setUp) => setUp());

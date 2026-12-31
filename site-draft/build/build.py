@@ -11,10 +11,13 @@ OUT = os.path.join(HERE, '..', 'site')
 CONFIG = {
     'company': 'SGT Ecosystems, Ltd.',      # Ronald 2026-12-28: "My llc is SGT Ecosystems, limited" (exact punctuation to confirm)
     # ---- blanks Ronald fills in (each item stays hidden or shows "coming soon" while blank) ----
-    'facebook': '',        # FACEBOOK_URL for the Saturn Gold Tycoon Facebook page
+    'facebook': 'https://www.facebook.com/share/1FV5PKtXhZ/',  # the Saturn Gold Tycoon Facebook page (Ronald sent this link Dec 31, 2026)
     'store_url': '',       # STORE_URL: the Fourthwall shop link once Ronald signs up (see merch-plan.md)
-    'helpdesk_fb': '',     # HELPDESK_FB_URL: AI Helpdesk 2.0 Facebook page
+    'helpdesk_fb': 'https://www.facebook.com/profile.php?id=61591772857043',  # AI Helpdesk 2.0 Facebook page (Ronald, Dec 31, 2026)
+    'tech_fb': 'https://www.facebook.com/profile.php?id=61589671227824',      # SGT Tech-Hub Facebook page (Ronald, Dec 31, 2026)
     'acting_email': 'ronyoung85@yahoo.com',  # ACTING_EMAIL: casting/booking contact (Ronald confirmed Dec 30, 2026: his Yahoo)
+    # Ronald's acting name (Dec 31, 2026: "We're Ronald Scott now."). Used on the Acting page only.
+    'acting_name': 'Ronald Scott',
     'domain': 'https://saturngoldtycoon.com',
     # Home's tiny all-links row (Ronald 21:21: "links to everything at the bottom before disclaimers but very tiny").
     # Acting stays search-only (Ronald 21:19) EXCEPT one link in this tiny row (Ronald 21:22: "Include Acting in the tiny links").
@@ -43,7 +46,8 @@ CONFIG = {
     'youtube': 'https://youtube.com/@saturngoldtycoon',
     'tiktok': 'https://tiktok.com/@saturngoldtycoon',
     'instagram': 'https://instagram.com/saturngoldtycoon',
-    'discord': '',  # the old invite stopped working. Paste a new one (set to never expire) and it shows up everywhere.
+    'snapchat': 'https://snapchat.com/t/IVWx4I7a',  # Ronald sent this link Dec 31, 2026
+    'discord': 'https://discord.gg/nBhwZ4Ms7G',  # Ronald sent this invite Dec 31, 2026. If it ever stops working, paste a new one here.
     'x': 'https://twitter.com/saturngoldtycoon',
     'github': 'https://github.com/saturngoldtycoon',
     # Brand art slots (files live in build/brand/, copied to assets/images/brand/).
@@ -170,7 +174,7 @@ NAVS = {
               ('twitch.html', 'Saturn Gold Tycoon', 'watch'), ('games.html', 'Free Games', 'games'), ('merch.html', 'Merch', 'merch')],
   'tech':    [('tech-hub/index.html', 'Tech-Hub', 'tech'), ('tech-hub/services.html', 'Services &amp; pricing', 'pricing'),
               ('tech-hub/book.html', 'Book a visit', 'book'), ('games.html', 'Free Games', 'games'), ('merch.html', 'Merch', 'merch')],
-  'acting':  [('RonaldYoung-acting.html', 'Acting', 'acting'), ('twitch.html', 'Saturn Gold Tycoon', 'watch'),
+  'acting':  [('RonaldScott-acting.html', 'Acting', 'acting'), ('twitch.html', 'Saturn Gold Tycoon', 'watch'),
               ('games.html', 'Free Games', 'games'), ('merch.html', 'Merch', 'merch')],
 }
 def nav_for(sec): return NAVS[sec] if sec in NAVS else NAVS['persona']
@@ -219,7 +223,7 @@ TECH_SUB = [('tech-hub/index.html', 'Overview', 'tech'), ('tech-hub/services.htm
 
 def socials():
     L = [('Twitch', C['twitch']), ('YouTube', C['youtube']), ('TikTok', C['tiktok']), ('Instagram', C['instagram']),
-         ('Facebook', C['facebook']), ('X / Twitter', C['x']), ('Discord', C['discord'])]
+         ('Facebook', C['facebook']), ('Snapchat', C['snapchat']), ('X / Twitter', C['x']), ('Discord', C['discord'])]
     return [(n, u) for n, u in L if u]
 
 def social_chips(skip=()):
@@ -234,7 +238,7 @@ def home_index_row(r):
     Ronald 21:24: "You don't need every link just the important ones and more organized"."""
     L = [('tech-hub/index.html', 'Tech-Hub'), ('twitch.html', 'Saturn Gold Tycoon')]
     if C.get('home_footer_include_acting'):
-        L.append(('RonaldYoung-acting.html', 'Acting'))
+        L.append(('RonaldScott-acting.html', 'Acting'))
     L += [('games.html', 'Free Games'), ('merch.html', 'Merch'), ('about.html', 'About')]
     items = ''.join(f'<li><a href="{r}{h}">{t}</a></li>' for h, t in L)
     return f'<nav class="foot-index" aria-label="SGT Ecosystems quick links"><ul>{items}</ul></nav>'
@@ -264,6 +268,7 @@ def footer(sec, r, path=''):
       <div><h4>Contact</h4><ul>
         <li><a href="tel:{C['phone_tel']}">{C['phone_display']}</a></li>
         <li><a href="mailto:{C['email']}">{C['email']}</a></li>
+        <li><a href="{C['tech_fb']}" rel="noopener">Tech-Hub on Facebook</a></li>
       </ul></div>
     </div>
     <div class="foot-bottom">
@@ -311,7 +316,7 @@ def footer(sec, r, path=''):
   <div class="wrap">
     <div class="foot">
       <div>
-        <a href="{r}RonaldYoung-acting.html" class="brand"><img src="{r}assets/images/sgt-logo-96.webp" width="48" height="33" alt=""><span class="brand-name">RONALD YOUNG<small>Actor · Voice talent</small></span></a>
+        <a href="{r}RonaldScott-acting.html" class="brand"><img src="{r}assets/images/sgt-logo-96.webp" width="48" height="33" alt=""><span class="brand-name">{C['acting_name'].upper()}<small>Actor · Voice talent</small></span></a>
         <p>Trained professional actor and voice talent, Northeast Ohio.</p>
       </div>
       <div><h4>Also by Ronald</h4><ul>
@@ -321,7 +326,7 @@ def footer(sec, r, path=''):
       </ul></div>
     </div>
     <div class="foot-bottom">
-      <span>© <span data-year>2026</span> Ronald Young</span>
+      <span>© <span data-year>2026</span> {C['acting_name']}</span>
     </div>
   </div>
 </footer>'''
@@ -334,7 +339,7 @@ def footer(sec, r, path=''):
   <div class="wrap">
     <div class="foot">
       <div>
-        <a href="{r}index.html" class="brand"><img src="{r}assets/images/sgt-logo-96.webp" width="48" height="33" alt=""><span class="brand-name">SGT ECOSYSTEMS<small>Tech · Play · Create</small></span></a>
+        <div class="brand"><a href="{r}index.html"><img src="{r}assets/images/sgt-logo-96.webp" width="48" height="33" alt="SGT Ecosystems home"></a><span class="brand-name"><a href="{r}index.html">SGT ECOSYSTEMS</a><small>Tech · Play · {papyrus_font_menu()}</small></span></div>
         <p>Every SGT enterprise, in one place.</p>
       </div>
       <div><h4>Enterprises</h4><ul>
@@ -351,6 +356,7 @@ def footer(sec, r, path=''):
         <li><a href="{r}about.html">About</a></li>
         <li><a href="{r}ecosystem.html">All ventures</a></li>
         <li><a href="{r}news.html">Updates</a></li>
+        {papyrus_complaints()}
         {help_link}
       </ul></div>
     </div>
@@ -358,6 +364,7 @@ def footer(sec, r, path=''):
     {home_index_row(r) if path == "index.html" else ""}
     <div class="foot-bottom">
       <span class="copyright-flip" role="button" tabindex="0" data-copyright-flip>© <span data-year>2026</span> {C['company']} All rights reserved.</span>
+      {papyrus_type_credit()}
     </div>
   </div>
 </footer>'''
@@ -366,35 +373,44 @@ def footer(sec, r, path=''):
 # Ronald's Papyrus jokes (2026-12-30). MASTER LEVEL (his words): never reuse an
 # idea. Every page hides its egg a different way, and each egg wears the disguise
 # of something that already belongs on that page. All of them open SNL's Papyrus
-# sketch (link lives in CONFIG above). Plain baked-in HTML, no scripts.
+# sketch (link lives in CONFIG above). Most are plain HTML with no script.
 #   Acting page    -> a fourth materials card: a "Type specimen" whose specimen
 #                     word is papyrus, set in Papyrus.
 #   Streaming page -> a fake past broadcast in a "Recent broadcasts" list; the
 #                     VOD titled "papyrus" is the egg.
 #   Media page     -> a gallery "artwork" tile that is just the word papyrus,
 #                     captioned like a real piece: "Untitled (font study)".
-#   Tech-Hub home  -> the fake pop-up ad (Ronald's pick: "Definitely use the
-#                     pop up on the tech hub page"). Services/book stay clean.
+#   Tech-Hub home  -> a loud fake pop-up ad that shows once and then leaves you alone.
 #   Home           -> a secret keyboard code turns the page Papyrus (script.js).
 #   Free Games     -> a fake arcade card for a game called PAPYRUS.
-#   Merch          -> a fake tee that is sold out forever.
+#   Merch          -> a sold out autograph, signed on a sheet of papyrus.
 #   Updates        -> a fake breaking-news card.
 #   Tech-Hub prices-> a joke row for removing Papyrus from a document.
 #   404 page       -> one extra line that says where the page was last seen.
+#   Main footer    -> three: a font menu, a complaints link and a type credit.
 # Five more jokes have nothing to do with Papyrus and do not open the video:
 # the plaque under the dog (About), the gold patch note (Updates), the Naps
 # Division (Ecosystem), the "off and on again" row (Tech-Hub prices) and the
 # copyright line that changes when you click it (main footer, script.js).
 
-# The fake pop-up ad version of the egg: a cheesy little corner ad that just
-# says "papyrus!". The X button really closes it (one tiny inline script).
-def papyrus_ad():
+# The Tech-Hub disguise: a loud pop-up ad like the ones everybody closes. It opens
+# by itself after 20 seconds, closes by itself, and stays away for 30 days (script.js). The big
+# button opens the video. The X, the "no thanks" line, the Escape key and a tap
+# outside the box all close it.
+def papyrus_popup():
     return f'''
-<aside class="papyrus-ad" id="papyrus-ad" aria-label="Advertisement">
-  <button type="button" class="papyrus-ad-x" aria-label="Close ad" onclick="document.getElementById('papyrus-ad').style.display='none'">&times;</button>
-  <a class="papyrus-ad-word" href="{C['papyrus_video']}" target="_blank" rel="noopener">papyrus!</a>
-  <span class="papyrus-ad-sub">the font your site deserves</span>
-</aside>
+<dialog class="pop-ad" id="papyrusPopUp" autofocus tabindex="-1" aria-label="Joke advertisement for the Papyrus font">
+  <div class="pop-ad-bar"><span>Special Offer (1)</span><button type="button" data-close-pop-ad aria-label="Close this ad">&times;</button></div>
+  <div class="pop-ad-body">
+    <span class="pop-ad-badge">100%<br>free!</span>
+    <p class="pop-ad-lead">Congratulations, business owner!</p>
+    <p class="pop-ad-word">papyrus!</p>
+    <p class="pop-ad-pitch">The only font you will ever need.<br>Please stop looking at the others.</p>
+    <a class="pop-ad-yes" href="{C['papyrus_video']}" target="_blank" rel="noopener" data-close-pop-ad>YES! I want it on everything</a>
+    <p class="pop-ad-clock">Offer ends in <b data-pop-ad-seconds>15</b> seconds</p>
+    <button type="button" class="pop-ad-no" data-close-pop-ad>No thanks, I hired a designer</button>
+  </div>
+</dialog>
 '''
 
 # The Acting page disguise: a type specimen card, same shape as the other
@@ -419,14 +435,32 @@ def papyrus_arcade_card():
       <div class="arcade-body"><span class="kicker">Free - In development since 3000 BC</span><h3>PAPYRUS</h3>
       <div class="ctas"><a class="btn btn-gold btn-sm" href="{C['papyrus_video']}" target="_blank" rel="noopener">{I("play")}Play free</a></div></div></article>'''
 
-# The Merch disguise: a tee nobody can ever buy. The picture and the name open
-# the video. The "sold out" badge is only a label, not a link.
-def papyrus_tee():
+# The Merch disguise: a signed autograph nobody can buy. The joke is what it is
+# signed on: real-looking papyrus, the paper. The picture and the name open the
+# video. The "sold out" badge is only a label, not a link.
+def papyrus_autograph():
+    video = f'href="{C['papyrus_video']}" target="_blank" rel="noopener"'
+    picture = art('merch/autograph-on-papyrus', '', f"{C['acting_name']}'s autograph in ink on a torn sheet of papyrus", w=900, h=900)
     return f'''<article class="glass product reveal">
-      <a class="product-img papyrus-tee-art" href="{C['papyrus_video']}" target="_blank" rel="noopener" aria-label="The Papyrus Tee">papyrus</a>
-      <div class="product-body"><span class="kicker">{KIND_LABEL['tee']}</span><h3><a href="{C['papyrus_video']}" target="_blank" rel="noopener">The Papyrus Tee</a></h3>
-      <div class="product-buy"><b class="product-price">$0.00</b><span class="btn btn-glass btn-sm is-soon">SOLD OUT FOREVER</span></div></div>
+      <a class="product-img" {video}>{picture}</a>
+      <div class="product-body"><span class="kicker">Ink on papyrus</span><h3><a {video}>{C['acting_name']} Autograph</a></h3>
+      <div class="product-buy"><b class="product-price">$0.00</b><span class="btn btn-glass btn-sm is-soon">SOLD OUT</span></div></div>
     </article>'''
+
+# The main footer hides three more (Ronald picked the spots, 2026-12-31).
+# 1. The word "Create" opens a font menu where every choice is Papyrus.
+def papyrus_font_menu():
+    choices = ''.join(f'<a href="{C['papyrus_video']}" target="_blank" rel="noopener">{name}</a>'
+                      for name in ('Papyrus', 'Papyrus, but bold', 'Papyrus (recommended)'))
+    return f'''<details class="font-menu"><summary>Create</summary><span class="font-menu-list">{choices}</span></details>'''
+
+# 2. A link that looks like all the others in its column, until you read it.
+def papyrus_complaints():
+    return f'''<li><a href="{C['papyrus_video']}" target="_blank" rel="noopener">Font complaints (1)</a></li>'''
+
+# 3. A small credit for the site's lettering. The first three fonts are real.
+def papyrus_type_credit():
+    return f'''<span>Set in Sora, Inter, Orbitron and <a href="{C['papyrus_video']}" target="_blank" rel="noopener">one we don't talk about</a>.</span>'''
 
 def page(path, title, desc, body, active='', schema=None, og_title=None, sec='hub'):
     depth = path.count('/')
@@ -437,7 +471,7 @@ def page(path, title, desc, body, active='', schema=None, og_title=None, sec='hu
     if sec == 'tech':
         brand_href, brand_label, brand_name = 'tech-hub/index.html', 'SGT Tech-Hub home', 'SGT TECH-HUB<small>In-home tech support</small>'
     elif sec == 'acting':
-        brand_href, brand_label, brand_name = 'RonaldYoung-acting.html', 'Ronald Young, actor', 'RONALD YOUNG<small>Actor · Voice talent</small>'
+        brand_href, brand_label, brand_name = 'RonaldScott-acting.html', C['acting_name'] + ', actor', C['acting_name'].upper() + '<small>Actor · Voice talent</small>'
     else:
         brand_href, brand_label, brand_name = 'index.html', C['company'] + ' home', 'SGT ECOSYSTEMS<small>Tech · Play · Create</small>'
     # Prominent Free Games button in every header (stays visible on phones, icon + short label)
@@ -529,11 +563,11 @@ def cta_band(r='{R}'):
 def merch_band(r='{R}'):
     """Shared merch teaser for brand/hub pages (characters only, no prices)."""
     return f'''<section style="padding-top:0"><div class="wrap"><div class="glass merch-band reveal">
-  <figure class="merch-band-photo">{art('merch/mock-hat-symbol', r, 'Black dad hat with the gold Saturn Gold Tycoon mark embroidered', w=900, h=900)}</figure>
+  <figure class="merch-band-photo">{art('merch/drop-well-damn-hat', r, 'Washed black dad hat with well, damn. stitched in gold script', w=832, h=1040)}</figure>
   <div>
     <span class="eyebrow">SGT Merch</span>
     <h2 style="margin:10px 0 10px">Wear the crew.</h2>
-    <p>Stickers, hats, tees and hoodies starring the characters you see here.</p>
+    <p>Stitched logos, big back prints and very committed socks. The first drop is here to look at.</p>
     <div class="ctas"><a class="btn btn-glass" href="{r}merch.html">See the merch {I('arrow')}</a></div>
   </div>
 </div></div></section>'''
@@ -663,7 +697,7 @@ def home():
     </div>
     <div class="latest-rail">
       {latest('games.html', 'keyart-orbit-suck', 'Orbit Suck key art: a gold ringed planet', 'Play now', 'Orbit Suck', 'Match the planets, drop the gold Saturn, chase the high score.', 1680, 720)}
-      {latest('merch.html', 'merch/mock-hat-symbol', 'Black dad hat with the gold symbol embroidered', 'First drop', 'The Gold Mark', 'The first hat, tee and hoodie are set for the store.', 900, 900)}
+      {latest('merch.html', 'merch/drop-everyone-is-watching-tee', 'Washed black tee with the grinning gold Saturn on the back', 'First drop', 'Six new pieces', 'Tees, a crewneck, a hat, a beanie and socks are set for the store.', 832, 1040)}
       {latest('twitch.html', 'scene-ending', 'Stream ending screen in black and gold', 'Revamp', 'The new show', 'The channel is reloading. Follow to catch the return.', 960, 540)}
     </div>
   </div>
@@ -802,7 +836,7 @@ def tech_index():
 </section>
 {cta_band()}
 '''
-    b += papyrus_ad()
+    b += papyrus_popup()
     return page('tech-hub/index.html', 'SGT Tech-Hub | Computer Repair & Data Recovery in Cleveland, OH',
                 'In-home tech support from SGT Tech-Hub, an enterprise of SGT Ecosystems, Ltd.: computer repair, virus removal and data recovery at your home or office across Cleveland & Northeast Ohio. Flat-rate pricing, upfront.',
                 b, 'tech', [BIZ], sec='tech')
@@ -1028,7 +1062,7 @@ def twitch():
 </div></section>
 '''
     return page('twitch.html', 'Saturn Gold Tycoon | Live on Twitch',
-                'Watch Saturn Gold Tycoon live on Twitch. Follow, share, and find the crew on YouTube, TikTok and Instagram.',
+                'Watch Saturn Gold Tycoon live on Twitch. Follow, share, and find the crew on YouTube, TikTok, Instagram and Discord.',
                 b, 'watch', [BRAND], sec='brand')
 
 def about():
@@ -1089,6 +1123,17 @@ MERCH_CAST = [('d-mascot-ring', 'Headset mascot'), ('d-emote-hype', 'Hype'), ('d
               ('d-thor-chibi', 'The viking'), ('d-astro-pup', 'Astro pup'), ('d-halo-pup', 'Halo pup'),
               ('d-sgt-logo', 'SGT planet')]
 
+# THE FIRST DROP: the six pieces Ronald approved on Dec 31, 2026. They sit at the top of the page.
+# Each line is: (name, small label, price in dollars, picture name, what the picture shows)
+FIRST_DROP = [
+  ('Everyone Is Watching Tee', 'Heavyweight tee, back print', 25, 'drop-everyone-is-watching-tee', 'Washed black tee seen from behind: the grinning gold Saturn in a top hat and monocle, with the words Everyone is watching, except you'),
+  ('Orbit Crewneck', 'Stitched crewneck', 38, 'drop-orbit-crewneck', 'Forest green crewneck with a small gold SGT planet stitched on the chest'),
+  ('Well, Damn Hat', 'Stitched dad hat', 28, 'drop-well-damn-hat', 'Washed black dad hat with well, damn. stitched in gold script'),
+  ('Employee of the Month Tee', 'Heavyweight tee, back print', 25, 'drop-employee-of-the-month-tee', 'Ivory tee seen from behind: Harrison the dog in a suit holding a profits chart, with the words Employee of the month, Harrison, CEO'),
+  ('Orbit Beanie', 'Stitched cuffed beanie', 24, 'drop-orbit-beanie', 'Black cuffed beanie with the gold SGT planet stitched on the front'),
+  ('Orbit Socks', 'Crew socks', 16, 'drop-orbit-socks', 'Purple crew socks covered in small gold ringed planets and stars'),
+]
+
 def merch_img(img, typ, alt):
     if typ == 'mock':
         return art('merch/' + img, '', alt, w=900, h=900)
@@ -1104,10 +1149,18 @@ def merch():
       <div class="product-body"><span class="kicker">{KIND_LABEL[kind]}</span><h3>{name}</h3>
       <div class="product-buy"><b class="product-price">${MERCH_PRICES[kind]}</b>{btn}</div></div>
     </article>'''
+    # The big cards for the first drop. They reuse the same button as every other product.
+    soon = (f'<a class="btn btn-gold btn-sm" href="{url}" rel="noopener">{I("bag")}Shop</a>' if url
+            else '<span class="btn btn-glass btn-sm is-soon" aria-disabled="true">Store opening soon</span>')
+    drop_cards = ''.join(f'''<article class="glass product drop-card reveal">
+      <figure class="product-img">{art('merch/' + picture, '', alt, w=832, h=1040)}</figure>
+      <div class="product-body"><span class="kicker">{label}</span><h3>{name}</h3>
+      <div class="product-buy"><b class="product-price">${price}</b>{soon}</div></div>
+    </article>''' for name, label, price, picture, alt in FIRST_DROP)
     groups = ''
     for cat in ['Hats', 'Tees & Hoodies', 'Stickers', 'More']:
         items = ''.join(card(*m) for m in MERCH if m[0] == cat)
-        if cat == 'More': items += papyrus_tee()  # easter egg: the tee nobody can buy
+        if cat == 'More': items += papyrus_autograph()  # easter egg: the autograph nobody can buy
         groups += f'''<section style="padding-top:0" id="{cat.split()[0].lower()}"><div class="wrap">
   <div class="head reveal"><span class="eyebrow">{cat.replace('&', '&amp;')}</span></div>
   <div class="product-grid">{items}</div>
@@ -1119,30 +1172,27 @@ def merch():
 <div class="page-hero merch-hero"><div class="wrap split page-split">
   <div class="reveal">
     <span class="eyebrow">SGT Merch{' · Store opening soon' if not url else ''}</span>
-    <h1>Wear the <span class="gold-text">crew.</span></h1>
-    <p>Stickers, hats, tees and hoodies starring the SGT characters and gold logos. Printed to order, shipped to your door.</p>
-    <div class="ctas">{notify}</div>
-    <div class="pill-row" style="margin-top:22px"><span class="pill">Stickers from ${MERCH_PRICES['sticker']}</span><span class="pill">Hats ${MERCH_PRICES['hat']}</span><span class="pill">Tees ${MERCH_PRICES['tee']}</span><span class="pill">Hoodies ${MERCH_PRICES['hoodie']}</span></div>
+    <h1>Wear the <span class="gold-text">orbit.</span></h1>
+    <p>Clothes first, merch second. Small stitched logos, big back prints and very committed socks. Made when you order, shipped to your door.</p>
+    <div class="ctas"><a class="btn btn-gold" href="#drop">See the first drop {I('arrow')}</a>{notify}</div>
   </div>
-  <figure class="merch-hero-img reveal">{art('merch/mock-hoodie-sgt', '', 'Black hoodie with the gold SGT ringed-planet logo', w=900, h=900, lazy=False)}</figure>
+  <figure class="merch-hero-img reveal">{art('merch/drop-everyone-is-watching-tee', '', FIRST_DROP[0][4], w=832, h=1040, lazy=False)}</figure>
 </div></div>
-<section style="padding-top:10px"><div class="wrap"><div class="glass feature-drop reveal">
-  <div class="feature-drop-copy"><span class="eyebrow">Featured collection</span><h2>The Gold Mark.</h2>
-  <p>The gold Saturn, Au and monocle mark on a black dad hat and tee. The question-starter of the lineup.</p>
-  <div class="pill-row"><span class="pill">Dad hat ${MERCH_PRICES['hat']}</span><span class="pill">Tee ${MERCH_PRICES['tee']}</span></div></div>
-  <figure>{art('merch/mock-hat-symbol', '', 'Gold Mark dad hat', w=900, h=900)}</figure>
-  <figure>{art('merch/mock-tee-symbol', '', 'Gold Mark tee', w=900, h=900)}</figure>
-</div></div></section>
+<section style="padding-top:10px" id="drop"><div class="wrap">
+  <div class="head reveal"><span class="eyebrow">The first drop</span><h2>Six pieces. One orbit.</h2></div>
+  <div class="product-grid drop-grid">{drop_cards}</div>
+</div></section>
+<section style="padding-top:0"><div class="wrap"><div class="head reveal" style="margin-bottom:0"><span class="eyebrow">The classics</span><h2>The gold mark and the crew.</h2></div></div></section>
 <nav class="cat-nav wrap reveal" aria-label="Merch categories"><a href="#hats">Hats</a><a href="#tees">Tees &amp; Hoodies</a><a href="#stickers">Stickers</a><a href="#more">More</a></nav>
 {groups}
 <section style="padding-top:0"><div class="wrap"><div class="glass cta-band reveal">
   <span class="eyebrow">Printed to order</span>
   <h2>No warehouse. No leftovers. Just your order.</h2>
-  <p>Every item is made when you order it and shipped straight to you. Product photos are previews; final colors can vary slightly.</p>
+  <p>Every item is made when you order it and shipped straight to you. The pictures here are previews, not photos of finished items. Final colors and stitching can look a little different.</p>
 </div></div></section>
 '''
     return page('merch.html', 'SGT Merch | Stickers, Hats, Tees & Hoodies',
-                'SGT merch: die-cut stickers, embroidered hats, tees, hoodies and mugs starring the SGT characters and gold logos.',
+                'SGT merch: stitched crewnecks, hats and beanies, big back-print tees, socks, stickers and mugs with the gold SGT planet and the crew.',
                 b, 'merch', [ORG], sec='merch')
 
 # ------------------------------------------------------------------ ACTING
@@ -1150,16 +1200,18 @@ def acting():
     b = f'''
 <div class="page-hero acting-hero"><div class="wrap reveal">
   <span class="eyebrow">Acting · On camera &amp; voice</span>
-  <h1>Ronald Young</h1>
+  <h1>{C['acting_name']}</h1>
   <p class="acting-sub">Trained professional actor · Voice talent · Northeast Ohio</p>
   <p>Available for on-camera roles and voice work: characters, narration and commercial reads. Based in Northeast Ohio.</p>
-  <div class="ctas"><a class="btn btn-gold" href="mailto:{C['acting_email']}?subject=Casting%20inquiry%20for%20Ronald%20Young">{I('mail')}Casting &amp; booking</a><a class="btn btn-glass" href="#credits">Credits</a></div>
+  <div class="ctas"><a class="btn btn-gold" href="mailto:{C['acting_email']}?subject=Casting%20inquiry%20for%20{C['acting_name'].replace(' ', '%20')}">{I('mail')}Casting &amp; booking</a><a class="btn btn-glass" href="#credits">Credits</a></div>
 </div></div>
 <section style="padding-top:10px" id="credits"><div class="wrap split" style="align-items:start">
   <div class="reveal">
     <span class="eyebrow">Credits</span>
     <h2 style="margin:12px 0 18px">Television</h2>
     <div class="glass credit-row"><div><b>Tecumseh</b><span>PBS · Episode 1</span></div><span class="credit-role">Soldier</span></div>
+    <h2 style="margin:28px 0 18px">Film</h2>
+    <div class="glass credit-row"><div><b>fingerplant</b><span>Student film · 2006</span></div><span class="credit-role">The florist</span></div>
     <p class="fine" style="margin-top:14px">More credits will be listed here as new work is booked.</p>
   </div>
   <div class="reveal">
@@ -1168,10 +1220,29 @@ def acting():
     <p>Taking on new on-camera and voice projects.</p>
   </div>
 </div></section>
+<section style="padding-top:0" id="watch"><div class="wrap split acting-watch">
+  <figure class="glass clip-frame reveal">
+    <video controls playsinline preload="none" poster="assets/video/fingerplant-2006.jpg" width="640" height="426" aria-label="A 58-second scene from the student film fingerplant. A florist meets a customer among his plants.">
+      <source src="assets/video/fingerplant-2006.mp4" type="video/mp4">
+    </video>
+  </figure>
+  <div class="reveal">
+    <span class="eyebrow">Watch</span>
+    <h2 style="margin:12px 0 16px">The florist, in <em>fingerplant.</em></h2>
+    <p>A lonely florist, a customer, and one small plant. The whole scene plays without a word.</p>
+    <p class="fine">Student film, 2006 · 58 seconds · No sound</p>
+  </div>
+</div></section>
+<section style="padding-top:0" id="comedy"><div class="wrap"><div class="glass comedy-band reveal">
+  <span class="eyebrow">Comedy</span>
+  <h2>Serious training. Unserious results.</h2>
+  <p>Deadpan, parody and characters who are completely sure they're helping. Meet one now: AI Helpdesk 2.0 has never solved a single problem, and it's very proud of its work.</p>
+  <button class="btn btn-gold" type="button" data-open-helpdesk>Ask it for help</button>
+</div></div></section>
 <section style="padding-top:0"><div class="wrap grid g3">
   <div class="glass svc reveal">{ico('play')}<h3>Voice work</h3><p>Character voices, narration, audiobooks and commercial reads. A voice reel is on the way.</p><span class="pill">Reel coming soon</span></div>
   <div class="glass svc reveal">{ico('star')}<h3>On camera</h3><p>Film, television, commercials and web series in Northeast Ohio and the surrounding region.</p><span class="pill">Headshots coming soon</span></div>
-  <div class="glass svc reveal">{ico('mail')}<h3>Booking</h3><p>Casting directors and producers: send the role, dates and location and you'll get a fast reply.</p><a class="go gold-text" href="mailto:{C['acting_email']}?subject=Casting%20inquiry%20for%20Ronald%20Young">{C['acting_email']}</a></div>
+  <div class="glass svc reveal">{ico('mail')}<h3>Booking</h3><p>Casting directors and producers: send the role, dates and location and you'll get a fast reply.</p><a class="go gold-text" href="mailto:{C['acting_email']}?subject=Casting%20inquiry%20for%20{C['acting_name'].replace(' ', '%20')}">{C['acting_email']}</a></div>
 </div></section>
 <section style="padding-top:0"><div class="wrap"><div class="glass acting-slots reveal">
   <div class="slot-ph"><span>Headshots</span><small>Coming soon</small></div>
@@ -1180,10 +1251,10 @@ def acting():
   {papyrus_specimen()}
 </div></div></section>
 '''
-    person = {"@context": "https://schema.org", "@type": "Person", "name": "Ronald Young", "jobTitle": "Actor and voice talent",
-              "url": C['domain'] + "/RonaldYoung-acting.html", "worksFor": {"@type": "Organization", "name": C['company']}}
-    return page('RonaldYoung-acting.html', 'Ronald Young — Actor & Voice Talent, Northeast Ohio',
-                'Ronald Young: trained professional actor and voice talent based in Northeast Ohio. Credits include PBS\'s Tecumseh. Casting and booking inquiries welcome.',
+    person = {"@context": "https://schema.org", "@type": "Person", "name": C['acting_name'], "jobTitle": "Actor and voice talent",
+              "url": C['domain'] + "/RonaldScott-acting.html", "worksFor": {"@type": "Organization", "name": C['company']}}
+    return page('RonaldScott-acting.html', C['acting_name'] + ' — Actor & Voice Talent, Northeast Ohio',
+                C['acting_name'] + ': trained professional actor and voice talent based in Northeast Ohio. Credits include PBS\'s Tecumseh. Casting and booking inquiries welcome.',
                 b, 'acting', [person], sec='acting')
 
 # ------------------------------------------------------------------ FREE GAMES (arcade)
@@ -1391,9 +1462,10 @@ ACTING_ADDRESS_FIX = r'''<script>
   // Web addresses here care about capital letters, but phones often type
   // everything small. If someone asked for the acting page with the wrong
   // capitals, or a slash at the end, take them to the real page.
-  var realPage = '/RonaldYoung-acting';
+  // The page's older name works too.
+  var realPage = '/RonaldScott-acting';
   var asked = location.pathname.toLowerCase().replace(/\/+$/, '').replace(/\.html$/, '');
-  if (asked === realPage.toLowerCase() && location.pathname !== realPage) {
+  if (asked === '/ronaldscott-acting' || asked === '/ronaldyoung-acting') {
     location.replace(realPage);
   }
 </script>
@@ -1414,14 +1486,14 @@ def notfound():
               .replace('href="game/', 'href="/game/').replace('href="ecosystem', 'href="/ecosystem').replace('href="twitch.html', 'href="/twitch.html') \
               .replace('href="about', 'href="/about').replace('href="media', 'href="/media').replace('href="merch', 'href="/merch').replace('href="news', 'href="/news') \
               .replace('href="acting', 'href="/acting').replace('href="games', 'href="/games') \
-              .replace('href="help', 'href="/help').replace('href="RonaldYoung', 'href="/RonaldYoung') \
+              .replace('href="help', 'href="/help').replace('href="RonaldScott', 'href="/RonaldScott') \
               .replace('href="style.css', 'href="/style.css').replace('src="script.js', 'src="/script.js').replace('"assets/', '"/assets/')
 
 def build():
     pages = {'index.html': home(), 'tech-hub/index.html': tech_index(), 'tech-hub/services.html': services(),
              'tech-hub/book.html': book(), 'game/index.html': game(), 'ecosystem.html': ecosystem(),
              'twitch.html': twitch(), 'about.html': about(), 'merch.html': merch(), 'news.html': news(), 'media.html': media(), '404.html': notfound(),
-             'RonaldYoung-acting.html': acting(), 'games.html': games()}
+             'RonaldScott-acting.html': acting(), 'games.html': games()}
     if C['help_page_ready']:
         pages['help.html'] = help_page()
     for p, c in pages.items():
@@ -1439,7 +1511,7 @@ def build():
     shutil.copytree(os.path.join(HERE,'brand','audio'), os.path.join(OUT,'assets/audio'))
     for fn in os.listdir(os.path.join(HERE,'fonts')): shutil.copy(os.path.join(HERE,'fonts',fn), os.path.join(OUT,'assets/fonts',fn))
     write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {C["domain"]}/sitemap.xml\n')
-    urls = ['', 'tech-hub/', 'tech-hub/services.html', 'tech-hub/book.html', 'game/', 'ecosystem.html', 'twitch.html', 'about.html', 'merch.html', 'news.html', 'media.html', 'RonaldYoung-acting.html', 'games.html']
+    urls = ['', 'tech-hub/', 'tech-hub/services.html', 'tech-hub/book.html', 'game/', 'ecosystem.html', 'twitch.html', 'about.html', 'merch.html', 'news.html', 'media.html', 'RonaldScott-acting.html', 'games.html']
     if C['help_page_ready']:
         urls.append('help.html')
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
