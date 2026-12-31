@@ -5,7 +5,7 @@ BRAND = ['twitch.html', 'media.html', 'game/index.html']
 MERCH = ['merch.html']
 ACTING = ['RonaldScott-acting.html']
 GAMES = ['games.html']
-HUB = ['index.html', 'ecosystem.html', 'about.html', 'news.html', '404.html']
+HUB = ['index.html', 'ecosystem.html', 'about.html', 'news.html', '404.html', 'helpdesk.html']
 tech_bad = [r'Saturn Gold Tycoon', r'(?i)twitch', r'Thor\b', r'thor-', r'(?i)\bstream', r'mascot', r'emote', r'creator-', r'portrait-dnd',
             r'tech-difficulties', r'twitch-qr', r'symbol-mark', r'symbol-epic', r'gallery/', r'(?i)\bSaturn\b(?!\s*symbol)']
 brand_bad = [r'971', r'12169718467', r'(?i)tech-hub', r'(?i)repair', r'\$\d', r'saturn@', r'(?i)book a', r'(?i)quote']
@@ -34,7 +34,7 @@ for group, pats in ((TECH, tech_bad), (BRAND, brand_bad), (HUB, hub_bad), (MERCH
                 print(f'{p}: /{pat}/ -> ...{s}...'); bad += 1
 # Help page (Ronald, 2026-12-30: "Keep them apart"): it may talk about Tech-Hub,
 # but never about acting. It is only checked when the page has been built.
-HELP = ['help.html'] if os.path.exists(os.path.join(S, 'help.html')) else []
+HELP = ['help.html', 'thanks.html'] if os.path.exists(os.path.join(S, 'help.html')) else []
 for p in HELP:
     for m in re.finditer(r'(?i)\bacting\b|\bactor\b|voice (work|talent)', body(p)):
         print(f'{p}: mentions acting -> {m.group(0)}'); bad += 1

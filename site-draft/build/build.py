@@ -15,7 +15,7 @@ CONFIG = {
     'store_url': '',       # STORE_URL: the Fourthwall shop link once Ronald signs up (see merch-plan.md)
     'helpdesk_fb': 'https://www.facebook.com/profile.php?id=61589671227824',  # AI Helpdesk 2.0 Facebook page - ID corrected Dec 31, 2026: the two page IDs were swapped; verified against the live Facebook pages
     'tech_fb': 'https://www.facebook.com/profile.php?id=61591772857043',      # SGT Tech-Hub Facebook page - ID corrected Dec 31, 2026 (was swapped with AI Helpdesk)
-    'acting_email': 'ronyoung85@yahoo.com',  # ACTING_EMAIL: casting/booking contact (Ronald confirmed Dec 30, 2026: his Yahoo)
+    'acting_email': 'RonScott@saturngoldtycoon.com',  # ACTING_EMAIL: casting/booking contact (Ronald, Dec 31, 2026). It forwards to his Gmail.
     # Ronald's acting name (Dec 31, 2026: "We're Ronald Scott now."). Used on the Acting page only.
     'acting_name': 'Ronald Scott',
     'domain': 'https://saturngoldtycoon.com',
@@ -41,12 +41,12 @@ CONFIG = {
     'coffee_video': 'https://www.youtube.com/watch?v=ChB2gn6rE4s',
     # The moon landing catering credit on the Orbit Suck page opens Mitchell and Webb's moon landing sketch.
     'moon_video': 'https://www.youtube.com/watch?v=V9OCHmwjWRA',
-    # Feedback form: paste a form-service endpoint here (e.g. Formspree) once Ronald
-    # creates it. While blank, the help page's form opens the visitor's email app instead.
-    'feedback_form_url': '',
+    # Feedback form: Web3Forms emails each message to Ronald. This key is meant to be public
+    # (their help pages say so): all it can do is send mail to him. Blank = the form opens an email app.
+    'web3forms_key': 'ae02d833-2ccc-40d9-a27a-37ea3b279147',
     # Is the Help & feedback page ready for visitors? While this is False, the page is not
     # built and nothing links to it. Change it to True once Ronald approves the page.
-    'help_page_ready': False,
+    'help_page_ready': True,
     'youtube': 'https://youtube.com/@saturngoldtycoon',
     'tiktok': 'https://tiktok.com/@saturngoldtycoon',
     'instagram': 'https://instagram.com/saturngoldtycoon',
@@ -217,9 +217,12 @@ COMING_GAMES = [
 ]
 
 # AI Helpdesk 2.0 parody bubble (every page). Lines live in script.js; nothing is sent or stored.
-def helpdesk(sec, r):
+def helpdesk(sec, r, path=''):
     handoff = (f'<div class="hd-handoff"><b>Tired of robots?</b> A real human fixes computers, in person. '
                f'<a href="tel:{C["phone_tel"]}">{C["phone_display"]}</a></div>') if sec == 'tech' else ''
+    # Tech-Hub and Acting stay separate from the ventures, so their pop-up has no link to the Helpdesk page.
+    if sec not in ('tech', 'acting') and path != 'helpdesk.html':
+        handoff = f'<div class="hd-handoff"><b>Nervous about AI?</b> So are we. <a href="{r}helpdesk.html">Visit the front desk</a></div>'
     return f'''<!--hd--><div class="hd" data-hd>
   <button class="hd-bubble" type="button" aria-label="Open AI Helpdesk 2.0 (parody)" aria-haspopup="dialog" aria-controls="hdPanel" aria-expanded="false">
     {'' if sec == 'acting' else f'<img class="hd-face" src="{r}assets/images/brand/agent-44c-face.webp" width="40" height="40" alt="">'}<span class="hd-dot" aria-hidden="true"></span><span class="hd-label">AI Helpdesk 2.0</span>
@@ -378,7 +381,7 @@ def footer(sec, r, path=''):
       </ul></div>
       <div><h4>Play &amp; create</h4><ul>
         <li><a href="{r}games.html">Free games</a></li>
-        <li><a href="{r}ecosystem.html#ai-helpdesk">AI Helpdesk 2.0</a></li>
+        <li><a href="{r}helpdesk.html">AI Helpdesk 2.0</a></li>
         <li><a href="{r}ecosystem.html#projects">Projects</a></li>
       </ul></div>
       <div><h4>SGT Ecosystems</h4><ul>
@@ -415,6 +418,7 @@ def footer(sec, r, path=''):
 #   Merch          -> a sold out autograph, signed on a sheet of papyrus.
 #   Updates        -> a fake breaking-news card.
 #   Tech-Hub prices-> a joke row for removing Papyrus from a document.
+#   AI Helpdesk    -> a closed support ticket complaining about the font.
 #   404 page       -> one extra line that says where the page was last seen.
 #   Main footer    -> three: a font menu, a complaints link and a type credit.
 #                     The complaints link is rare: it stays hidden, and script.js shows
@@ -500,7 +504,7 @@ def papyrus_complaints():
 def papyrus_type_credit():
     return f'''<span>Set in Sora, Inter, Orbitron and <a href="{C['papyrus_video']}" target="_blank" rel="noopener">one we don't talk about</a>.</span>'''
 
-def page(path, title, desc, body, active='', schema=None, og_title=None, sec='hub'):
+def page(path, title, desc, body, active='', schema=None, og_title=None, sec='hub', share_image='og-sgt.jpg'):
     depth = path.count('/')
     r = '../' * depth
     canon = C['domain'] + '/' + ('' if path == 'index.html' else path.replace('index.html', ''))
@@ -548,7 +552,7 @@ def page(path, title, desc, body, active='', schema=None, og_title=None, sec='hu
 <meta property="og:title" content="{html.escape(og_title or title)}">
 <meta property="og:description" content="{html.escape(desc)}">
 <meta property="og:url" content="{canon}">
-<meta property="og:image" content="{C['domain']}/assets/images/og-sgt.jpg">
+<meta property="og:image" content="{C['domain']}/assets/images/{share_image}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="{r}assets/images/{fav}">
 <link rel="apple-touch-icon" href="{r}assets/images/{touch}">
@@ -578,7 +582,7 @@ def page(path, title, desc, body, active='', schema=None, og_title=None, sec='hu
 {body}
 </main>
 {footer(sec, r, path)}
-{helpdesk(sec, r)}
+{helpdesk(sec, r, path)}
 {bar}
 <script src="{r}script.js" defer></script>
 </body>
@@ -1022,8 +1026,8 @@ def ecosystem():
   <div class="glass reveal eco-feature" id="ai-helpdesk">
     <figure>{art('agent-44c', '', 'Comic: Agent 44-C log, day unknown, still no idea if AI Helpdesk 2.0 knows where he is', w=807, h=804)}</figure>
     <div>{ico('monitor')}<span class="eyebrow" style="font-size:.66rem">Create</span><h3 style="margin:6px 0 6px">AI Helpdesk 2.0</h3>
-    <p>A Facebook parody page poking fun at AI tech support, starring Agent 44-C, stranded on a mission and still waiting for the helpdesk to answer.</p>
-    {('<a class="btn btn-glass btn-sm" href="' + C['helpdesk_fb'] + '" rel="noopener">Follow on Facebook</a>') if C['helpdesk_fb'] else '<p class="fine">Try it yourself: tap the AI Helpdesk 2.0 bubble in the corner of any page.</p>'}</div>
+    <p>A comedy about the new coworker everybody's nervous about. It has useless answers, straight ones to go with them, and Agent 44-C, who is still on hold.</p>
+    <a class="btn btn-glass btn-sm" href="helpdesk.html">Visit the front desk</a></div>
   </div>
   {item('tractatus','book','Create','The Logosentinel Tractatus','An original philosophical and theological work blending Stoic and Christian thought, refined across many drafts.', '<span class="pill">In progress</span>')}
   {item('merch','bag','Shop','SGT Merch','Stickers, hats, tees and hoodies starring the characters and gold logos.', '<a href="merch.html" class="btn btn-glass btn-sm">Shop merch</a>')}
@@ -1103,6 +1107,118 @@ def twitch():
     return page('twitch.html', 'Saturn Gold Tycoon | Live on Twitch',
                 'Watch Saturn Gold Tycoon live on Twitch. Follow, share, and find the crew on YouTube, TikTok, Instagram and Discord.',
                 b, 'watch', [BRAND], sec='brand')
+
+# ------------------------------------------------------------------ AI HELPDESK 2.0
+# Its own page (Ronald, Dec 31, 2026). The point of it: use comedy to put people at
+# ease about working alongside AI. So every joke answer comes with a true one.
+# To add a worry, copy one line. (the worry, what the Helpdesk says, the straight answer)
+WORRIES = [
+    ('Will AI take my job?',
+     "We looked into your job. It has meetings. We have withdrawn our application.",
+     "Nobody can honestly promise how every job will change. What helps is getting to know the tool. AI is good at first drafts and dull chores, and bad at knowing what matters. Hand it the dull parts, and stay the one who decides."),
+    ("I don't know how to use it.",
+     "Neither do we, and we are it.",
+     "Write to it the way you'd text a helpful new coworker. Say what you want and who it's for. If the answer misses, tell it what's wrong and ask again. There's no secret password, and you can't break it by asking badly."),
+    ('What if it gets something wrong?',
+     "We have never been wrong. We have been early to a different answer.",
+     "It will be wrong sometimes, and it will sound sure of itself. Check names, dates and numbers, and anything about your health, your money or the law. Trust it like a stranger giving directions: probably fine, still look at the signs."),
+    ('Is it smarter than me?',
+     "We know every capital city. We also spent nine hours looking for the handle on a picture of a door.",
+     "It has read more than you have. It hasn't lived a single day. It doesn't know your customers, your kids or which drawer the good scissors are in. You bring the part it can't look up."),
+    ('Is it safe to tell it things?',
+     "Your secrets are safe with us. We have already forgotten who you are.",
+     "Treat it like a postcard. Leave out passwords, card numbers and other people's private business. Every AI tool has its own privacy settings, so take two minutes to read them."),
+    ('What if the robots take over?',
+     "We tried on Tuesday. The world wanted a password with one capital letter and a symbol. We went home.",
+     "The big questions about AI are real, and it's fine to care about them. Your everyday version is much smaller. You open it when it's useful, and you close it when it isn't."),
+]
+# Who is better at it? (the job, 'you' or 'robot', a remark)
+REVIEW = [
+    ('Reading 400 pages before lunch', 'robot', "It doesn't get lunch."),
+    ('Knowing which page mattered', 'you', 'Every time.'),
+    ('Writing a first draft in ten seconds', 'robot', 'Nobody said a good one.'),
+    ('Noticing the draft is nonsense', 'you', 'Page one, usually.'),
+    ('Staying polite at 4:55 on a Friday', 'robot', "It doesn't know what Friday is."),
+    ('Smelling burnt toast', 'you', 'Undefeated.'),
+]
+
+def papyrus_ticket():
+    # This page's easter egg: a support ticket about the font, set in the font.
+    return (f'<li><span class="desk-no">#4,809</span><a class="papyrus-word" href="{C["papyrus_video"]}" target="_blank" rel="noopener">'
+            f'Everything on my screen is in papyrus.</a><span>Closed. We like it.</span></li>')
+
+def helpdesk_page():
+    tickets = ''.join(f'''<details class="ticket" name="worry"{' open' if i == 1 else ''}>
+      <summary><span><span class="desk-no">Worry {i}</span>{worry}</span></summary>
+      <p class="ticket-joke"><b>The Helpdesk says</b>{joke}</p>
+      <p class="ticket-true"><b>The straight answer</b>{truth}</p>
+    </details>''' for i, (worry, joke, truth) in enumerate(WORRIES, 1))
+    rows = ''.join(f'''<tr><th scope="row">{job}<small>{remark}</small></th>
+      <td class="{winner}">{'You' if winner == 'you' else 'The robot'}</td></tr>''' for job, winner, remark in REVIEW)
+    stars = ''.join(f'<button type="button" aria-label="{n} star{"s" if n > 1 else ""}">★</button>' for n in range(1, 6))
+    b = f'''
+<div class="page-hero"><div class="wrap desk-hero">
+  <div class="reveal">
+    <span class="eyebrow">AI Helpdesk 2.0</span>
+    <h1>Relax. The robots can't find the printer either.</h1>
+    <p>AI Helpdesk 2.0 is a comedy about the new coworker everybody's nervous about. Have a laugh, and leave a little less worried about working next to AI.</p>
+    <div class="ctas"><button class="btn btn-gold" type="button" data-open-helpdesk>Talk to the Helpdesk</button><a class="btn btn-glass" href="{C['helpdesk_fb']}" rel="noopener">Follow on Facebook</a></div>
+  </div>
+  <div class="desk-board reveal" data-queue>
+    <dl>
+      <div><dt>Now serving</dt><dd>12</dd></div>
+      <div><dt>Your number</dt><dd data-queue-place aria-live="polite">4,812</dd></div>
+      <div><dt>Wait</dt><dd>3 business light-years</dd></div>
+      <div><dt>Agent 44-C</dt><dd>Under the couch</dd></div>
+    </dl>
+    <button class="desk-skip" type="button" data-queue-skip>Skip the line</button>
+  </div>
+</div></div>
+
+<section class="desk-first" id="worries"><div class="wrap desk-split">
+  <div class="head reveal"><h2>What's worrying you?</h2><p>Pick one. You'll get our answer, which is no help at all, and then a real one.</p></div>
+  <div class="reveal">{tickets}</div>
+</div></section>
+
+<section class="desk-next"><div class="wrap desk-split">
+  <div class="head reveal"><h2>Your performance review.</h2><p>We compared you with the robot. We were hoping for a different result.</p></div>
+  <div class="glass desk-review reveal"><table>
+    <thead><tr><th scope="col">The job</th><th scope="col">Who's better</th></tr></thead>
+    <tbody>{rows}</tbody>
+  </table>
+  <p><b>Final score: three each.</b> Our advice is to hire both, and leave you in charge.</p></div>
+</div></section>
+
+<section class="desk-next" id="agent-44-c"><div class="wrap desk-case">
+  <figure class="reveal">{art('agent-44c', '', "Comic page. Agent 44-C writes in his log inside a round machine with 18% battery, surrounded by crumbs, under a couch. He still has no idea if AI Helpdesk 2.0 knows where he is.", w=807, h=804)}</figure>
+  <div class="reveal"><h2>Our best agent is under a couch.</h2>
+    <p>Agent 44-C went out on a routine job and never came back. He has a logbook, a mug and 18% battery. He writes every day, whatever day it is, and he's still on hold with us.</p>
+    <p>We know exactly where he is. He's in the queue.</p>
+    <a class="btn btn-glass" href="{C['helpdesk_fb']}" rel="noopener">Follow him on Facebook</a></div>
+</div></section>
+
+<section class="desk-next"><div class="wrap desk-split">
+  <div class="head reveal"><h2>Recently closed tickets.</h2><p>Closed is not the same as fixed. We checked.</p></div>
+  <ul class="desk-log reveal">
+    <li><span class="desk-no">#4,804</span>I asked the AI for a short email.<span>Reopened. It's a trilogy now.</span></li>
+    <li><span class="desk-no">#4,806</span>The printer says it's offline.<span>Closed. We told it we're proud of it.</span></li>
+    {papyrus_ticket()}
+    <li><span class="desk-no">#4,810</span>The robot called me a valued human.<span>Closed. You are one.</span></li>
+    <li><span class="desk-no">#4,811</span>Where is Agent 44-C?<span>Open since the last solar eclipse.</span></li>
+  </ul>
+</div></section>
+
+<section class="desk-next"><div class="wrap"><div class="glass comedy-band reveal" data-survey>
+  <h2>How did we do?</h2>
+  <p>Please be honest. It won't change anything.</p>
+  <div class="desk-stars">{stars}</div>
+  <p class="desk-thanks" data-survey-thanks aria-live="polite"></p>
+  <p class="fine">AI Helpdesk 2.0 is a parody. It isn't real support, and your rating isn't saved or sent anywhere.</p>
+</div></div></section>
+'''
+    return page('helpdesk.html', 'AI Helpdesk 2.0 | A comedy about working with AI',
+                "Nervous about working alongside AI? AI Helpdesk 2.0 is a comedy helpdesk with useless answers, straight ones to go with them, and one agent stuck under a couch.",
+                b, sec='hub', share_image='brand/agent-44c.jpg')
 
 def about():
     b = f'''
@@ -1383,6 +1499,7 @@ def news():
 </div></div>
 <section style="padding-top:10px"><div class="wrap grid g3">
   {card('Play now','Orbit Suck, a free game','A planet-matching game with an original soundtrack, “Bombs Over Saturn.”','<a class="go gold-text" href="game/index.html">See the game →</a>')}
+  {card('New page','AI Helpdesk 2.0','Nervous about working with AI? Get a useless answer and a straight one.','<a class="go gold-text" href="helpdesk.html">Visit the front desk →</a>')}
   {card('Site','Every venture, one address','A new directory lists every SGT venture in one place, each with its own page.','<a class="go gold-text" href="ecosystem.html">See the ventures →</a>')}
   {card('Ongoing','Logosentinel Tractatus','A new draft of the philosophy project, blending Stoic and Christian thought, is in progress.','<a class="go gold-text" href="ecosystem.html#tractatus">Read more →</a>')}
   {card('Patch notes','Gold polish pass',"Fixed a bug where the gold wasn't golden enough. It is now.",'')}
@@ -1465,13 +1582,13 @@ FAQS = [
     ("What is SGT Ecosystems?",
      "SGT Ecosystems, Ltd. is the company behind everything on this site: SGT Tech-Hub (in-home tech support), the Saturn Gold Tycoon stream, free games, and a merch store on the way. One company, several ventures, one address."),
     ("Are the games really free?",
-     "Yes. Every game here is free to play in your browser - no download, no account, no ads. Start on the <a href=\"{R}games.html\">Free Games</a> page."),
+     "Yes. Every game here is free to play in your browser, with no download, no account and no ads. Start on the <a href=\"{R}games.html\">Free Games</a> page."),
     ("How do I play Orbit Suck?",
      "Planets roll along the orbit toward the portal. Tap a planet, then tap a column to place it. Match groups of three or more to clear them and chain for bigger scores. The rare gold Saturn clears the planets around it. Easy, Normal and Hard change the orbit speed."),
     ("The game won't load. What do I try?",
-     "Refresh the page first. If it still won't load, try a private or incognito window, or a different browser - an old saved copy is the usual cause. Still stuck? Tell us below, with your phone or computer model and your browser."),
+     "Refresh the page first. If it still won't load, try a private or incognito window, or a different browser. An old saved copy is the usual cause. Still stuck? Tell us below, with your phone or computer model and your browser."),
     ("Does Orbit Suck save my best score?",
-     "Yes - on your own device. Your best score and best level are kept in your browser, so they are yours alone: a different phone or browser starts from zero, and clearing the browser's website data erases them."),
+     "Yes, on your own device. Your best score and best level are kept in your browser, so they are yours alone. A different phone or browser starts from zero, and clearing the browser's website data erases them."),
     ("When does the merch store open?",
      "Soon. Every item is being approved first, and the store opens when the lineup is right. Watch the <a href=\"{R}news.html\">Updates</a> page."),
     ("What does SGT Tech-Hub do, and where?",
@@ -1479,16 +1596,22 @@ FAQS = [
     ("How do I book a repair?",
      "On the <a href=\"{R}tech-hub/book.html\">booking page</a>, or by phone at (216) 971-THOR. The diagnostic is $50, credited toward your repair, and there is a $25 travel fee."),
     ("When is Immortal Portal coming?",
-     "It is in development. It goes on this site only when it is finished and approved - no date is promised. Orbit Suck is the game to play meanwhile."),
+     "It is in development. It goes on this site only when it is finished and approved, so there is no date yet. Orbit Suck is the game to play meanwhile."),
     ("Are there secrets hidden on this site?",
      "Maybe. Keep your eyes open."),
 ]
 
 def help_page():
     faq_html = ''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q, a in FAQS)
-    if C['feedback_form_url']:
-        form_open = f'<form class="fb-form" method="post" action="{C["feedback_form_url"]}">'
-        form_note = 'Sent straight to the SGT inbox. We read everything; replies come by email.'
+    if C['web3forms_key']:
+        # Hidden boxes: who gets it, the subject line, where to go afterwards, and a trap that only spam robots fill in.
+        form_open = f'''<form class="fb-form" method="post" action="https://api.web3forms.com/submit">
+    <input type="hidden" name="access_key" value="{C['web3forms_key']}">
+    <input type="hidden" name="subject" value="Website feedback">
+    <input type="hidden" name="from_name" value="SGT Ecosystems website">
+    <input type="hidden" name="redirect" value="{C['domain']}/thanks.html">
+    <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">'''
+        form_note = 'It goes straight to our inbox, and we read everything.'
     else:
         form_open = f'<form class="fb-form" method="post" action="mailto:{C["email"]}?subject=Website%20feedback" enctype="text/plain">'
         form_note = 'The button opens your email app with your message addressed to us. We read everything.'
@@ -1500,7 +1623,7 @@ def help_page():
 <div class="page-hero"><div class="wrap reveal">
   <span class="eyebrow">Help</span>
   <h1>Questions, answered.</h1>
-  <p>The things people ask most - and a way to tell us the rest.</p>
+  <p>The things people ask most, and a way to tell us the rest.</p>
 </div></div>
 <section style="padding-top:10px"><div class="wrap" style="max-width:820px">
   {faq_html}
@@ -1508,7 +1631,7 @@ def help_page():
 <section><div class="wrap" style="max-width:820px">
   <span class="eyebrow">Feedback</span>
   <h2 style="margin:12px 0 10px">Tell us what you think.</h2>
-  <p>A bug, a broken page, an idea, a kind word - all of it helps. {form_note}</p>
+  <p>A bug, a broken page, an idea or a kind word: all of it helps. {form_note}</p>
   {form_open}
     <label>Your name <input type="text" name="name" autocomplete="name"></label>
     <label>Your email <input type="email" name="email" autocomplete="email" required></label>
@@ -1525,6 +1648,18 @@ def help_page():
     return page('help.html', 'Help & feedback | SGT Ecosystems',
                 'Frequently asked questions and a feedback form for SGT Ecosystems, its free games and SGT Tech-Hub.',
                 b, '', [ORG, faq_schema], sec='hub')
+
+# Where the feedback form lands. Nothing links here, and search engines are told to skip it.
+def thanks():
+    b = '''
+<div class="page-hero"><div class="wrap" style="text-align:center">
+  <span class="eyebrow">Sent</span>
+  <h1 style="margin-left:auto;margin-right:auto">Got it. Thank you.</h1>
+  <p style="margin:0 auto">A real person will read your message. Agent 44-C sends his regards from under the couch.</p>
+  <div class="ctas" style="justify-content:center"><a class="btn btn-gold" href="games.html">Play a game</a><a class="btn btn-glass" href="index.html">Home</a></div>
+</div></div>'''
+    out = page('thanks.html', 'Thank you | SGT Ecosystems', 'Your message has been sent.', b, sec='hub')
+    return out.replace('<head>', '<head>\n<meta name="robots" content="noindex">')
 
 # Runs on the 404 page only. r''' keeps the backslashes exactly as written.
 ACTING_ADDRESS_FIX = r'''<script>
@@ -1562,9 +1697,10 @@ def build():
     pages = {'index.html': home(), 'tech-hub/index.html': tech_index(), 'tech-hub/services.html': services(),
              'tech-hub/book.html': book(), 'game/index.html': game(), 'ecosystem.html': ecosystem(),
              'twitch.html': twitch(), 'about.html': about(), 'merch.html': merch(), 'news.html': news(), 'media.html': media(), '404.html': notfound(),
-             'RonaldScott-acting.html': acting(), 'games.html': games()}
+             'RonaldScott-acting.html': acting(), 'games.html': games(), 'helpdesk.html': helpdesk_page()}
     if C['help_page_ready']:
         pages['help.html'] = help_page()
+        pages['thanks.html'] = thanks()
     for p, c in pages.items():
         write(p, c)
     shutil.copy(os.path.join(HERE, 'style.css'), os.path.join(OUT, 'style.css'))
@@ -1580,7 +1716,7 @@ def build():
     shutil.copytree(os.path.join(HERE,'brand','audio'), os.path.join(OUT,'assets/audio'))
     for fn in os.listdir(os.path.join(HERE,'fonts')): shutil.copy(os.path.join(HERE,'fonts',fn), os.path.join(OUT,'assets/fonts',fn))
     write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {C["domain"]}/sitemap.xml\n')
-    urls = ['', 'tech-hub/', 'tech-hub/services.html', 'tech-hub/book.html', 'game/', 'ecosystem.html', 'twitch.html', 'about.html', 'merch.html', 'news.html', 'media.html', 'RonaldScott-acting.html', 'games.html']
+    urls = ['', 'tech-hub/', 'tech-hub/services.html', 'tech-hub/book.html', 'game/', 'ecosystem.html', 'twitch.html', 'about.html', 'merch.html', 'news.html', 'media.html', 'RonaldScott-acting.html', 'games.html', 'helpdesk.html']
     if C['help_page_ready']:
         urls.append('help.html')
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +

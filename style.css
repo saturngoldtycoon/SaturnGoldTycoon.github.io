@@ -1086,3 +1086,6 @@ section.desk-next:last-of-type{padding-bottom:84px}
 .comedy-band .desk-thanks{min-height:1.65em;margin:8px auto 0;color:var(--gold-2)}
 @media (max-width:860px){.desk-hero,.desk-split,.desk-case{grid-template-columns:minmax(0,1fr);gap:26px}section.desk-next{padding-top:64px}}
 @media (max-width:640px){.ticket{padding:16px 18px}.desk-review{padding:6px 18px 20px}}
+/* Help page form: 16px text stops iPhones zooming in, and the drop-down keeps its arrow */
+.fb-form input,.fb-form select,.fb-form textarea{font-size:16px}
+.fb-form select{background-color:rgba(0,0,0,.35);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23d4af37' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 15px center;background-size:12px 8px;padding-right:40px}
