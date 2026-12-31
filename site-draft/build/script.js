@@ -228,6 +228,14 @@ function setUpSecretCode() {
   });
 }
 
+// ----- EASTER EGG: the "Font complaints (1)" link in the main footer -----
+// It is hidden almost all the time, so finding it is a surprise.
+function setUpRareEgg() {
+  const egg = find('[data-rare-egg]');
+  const ONE_VISIT_IN = 12; // a bigger number makes it harder to find
+  if (egg) egg.hidden = Math.random() >= 1 / ONE_VISIT_IN;
+}
+
 // ----- EASTER EGG: the copyright line in the main footer -----
 // Click it and the words change. Click again and they change back.
 function setUpCopyrightFlip() {
@@ -291,4 +299,4 @@ function setUpPapyrusPopUp() {
 // ----- TURN EVERYTHING ON -----
 document.documentElement.classList.remove('no-js');
 [setUpMenu, setUpYear, setUpFadeIn, setUpEstimate, setUpQuoteForm, setUpMusic, setUpShare, setUpHelpdesk,
-  setUpSecretCode, setUpCopyrightFlip, setUpPapyrusPopUp].forEach((setUp) => setUp());
+  setUpSecretCode, setUpRareEgg, setUpCopyrightFlip, setUpPapyrusPopUp].forEach((setUp) => setUp());

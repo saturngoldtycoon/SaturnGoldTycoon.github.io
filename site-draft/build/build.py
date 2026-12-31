@@ -37,6 +37,10 @@ CONFIG = {
     'twitch': 'https://twitch.tv/saturngoldtycoon',
     # The video every Papyrus easter egg opens: SNL's "Papyrus" sketch (see EASTER EGGS below).
     'papyrus_video': 'https://www.youtube.com/watch?v=jVhlJNJopOQ',
+    # The coffee shop on the Ventures page opens this: Aunty Donna's sketch about inner-city cafes (Ronald, Dec 31, 2026).
+    'coffee_video': 'https://www.youtube.com/watch?v=ChB2gn6rE4s',
+    # The moon landing catering credit on the Orbit Suck page opens Mitchell and Webb's moon landing sketch.
+    'moon_video': 'https://www.youtube.com/watch?v=V9OCHmwjWRA',
     # Feedback form: paste a form-service endpoint here (e.g. Formspree) once Ronald
     # creates it. While blank, the help page's form opens the visitor's email app instead.
     'feedback_form_url': '',
@@ -137,7 +141,8 @@ P = {
  'book': '<path d="M4 4.5A1.5 1.5 0 015.5 3H20v16H5.5A1.5 1.5 0 004 20.5v-16z"/><path d="M4 20.5A1.5 1.5 0 005.5 22H20"/>',
  'bag': '<path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/>',
  'star': '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/>',
- 'medal': '<circle cx="12" cy="15" r="5"/><path d="M8.5 11L6 3h4l2 5 2-5h4l-2.5 8"/>',
+ 'cup': '<path d="M4 9h12v6a5 5 0 01-5 5H9a5 5 0 01-5-5V9z"/><path d="M16 10h2a2.5 2.5 0 010 5h-2"/><path d="M8 3v3M12 3v3"/>',
+    'medal': '<circle cx="12" cy="15" r="5"/><path d="M8.5 11L6 3h4l2 5 2-5h4l-2.5 8"/>',
  'tool': '<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z"/>',
  'cart': '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 001 .8h9.6a1 1 0 001-.8L21 7H6"/>',
  'cash': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
@@ -185,6 +190,30 @@ GAMES = [
     {'title': 'Orbit Suck', 'href': 'games/orbit-suck/index.html', 'url_key': 'game_url', 'status': 'Play now', 'art': 'keyart-orbit-suck',
      'text': 'Planets roll in along an orbit. Place them into the lanes, match and clear chains to score, and drop the rare gold Saturn to clear the board. Solo score-chase with your best score saved. Gold wordmark title screen, the SGT mark and Mission Control pup facts built in.',
      'tags': ['Puzzle', 'Score-chase', 'Phone & desktop']},
+]
+
+# Games that are on the way (Ronald, Dec 31, 2026). Each one gets a card on the Free Games page.
+# When a game is ready, move it up into GAMES. The pictures are his own art and a photo of the real game.
+COMING_GAMES = [
+    {'title': 'Immortal Portal', 'status': 'In the works', 'art': 'game-immortal-portal',
+     'alt': 'A dark, wet room from the game: the portal at the far end and Saturn outside the windows',
+     'text': 'A 3D escape room in space. Solve the room, keep your mind, and wake the portal. Something in there is following you.',
+     'tags': ['Escape room', 'Spooky', '3D']},
+    {'title': 'Pup Quoin: Vault Patrol', 'status': 'Coming soon', 'art': 'game-vault-patrol',
+     'alt': 'Harrison in a suit, Cody with popcorn and Dusty in a space suit',
+     'text': 'Harrison, Cody and Dusty have a vault to guard. Set your traps before dark, then watch the night and hope they work.',
+     'tags': ['Strategy', 'Traps', 'Dogs']},
+    {'title': 'Saturn Tycoon', 'status': 'Coming soon', 'art': 'game-saturn-tycoon',
+     'alt': 'An astronaut on a golden throne in front of Saturn',
+     'text': 'One battered ship and a long way to go. Take the safe road or the gold road, and build a shipping empire.',
+     'tags': ['Tycoon', 'Space', 'Risky choices']},
+    {'title': 'The Gold Standard', 'status': 'Coming soon', 'art': 'game-gold-standard',
+     'alt': 'A grinning gold Saturn in a top hat and monocle',
+     'text': 'Run a vaudeville show from the wings. Line up the acts, fix what breaks, and keep the crowd on your side.',
+     'tags': ['Showbiz', 'Quick thinking', 'Comedy']},
+    {'title': 'Name coming soon', 'status': 'Coming soon', 'art': None,
+     'text': 'The ledge is crumbling and people are falling. Somebody should catch them. That somebody is you.',
+     'tags': ['Rescue', 'Quick hands']},
 ]
 
 # AI Helpdesk 2.0 parody bubble (every page). Lines live in script.js; nothing is sent or stored.
@@ -388,6 +417,12 @@ def footer(sec, r, path=''):
 #   Tech-Hub prices-> a joke row for removing Papyrus from a document.
 #   404 page       -> one extra line that says where the page was last seen.
 #   Main footer    -> three: a font menu, a complaints link and a type credit.
+#                     The complaints link is rare: it stays hidden, and script.js shows
+#                     it on about 1 page visit in 12 (Ronald, Dec 31, 2026).
+# Ventures page: a coffee shop listed like a real venture, but its sign is in Papyrus.
+# It opens an Aunty Donna sketch about cafes instead of the usual video.
+# Orbit Suck page: a catering credit right under the music credit. Its link is set in
+# Papyrus, so it looks like the usual joke. It opens Mitchell and Webb's moon landing sketch.
 # Five more jokes have nothing to do with Papyrus and do not open the video:
 # the plaque under the dog (About), the gold patch note (Updates), the Naps
 # Division (Ecosystem), the "off and on again" row (Tech-Hub prices) and the
@@ -397,6 +432,9 @@ def footer(sec, r, path=''):
 # by itself after 20 seconds, closes by itself, and stays away for 30 days (script.js). The big
 # button opens the video. The X, the "no thanks" line, the Escape key and a tap
 # outside the box all close it.
+def moon_catering():
+    return f'''Catering: the 1969 moon landing. <a class="papyrus-word" href="{C['moon_video']}" target="_blank" rel="noopener">See the menu</a>.'''
+
 def papyrus_popup():
     return f'''
 <dialog class="pop-ad" id="papyrusPopUp" autofocus tabindex="-1" aria-label="Joke advertisement for the Papyrus font">
@@ -456,7 +494,7 @@ def papyrus_font_menu():
 
 # 2. A link that looks like all the others in its column, until you read it.
 def papyrus_complaints():
-    return f'''<li><a href="{C['papyrus_video']}" target="_blank" rel="noopener">Font complaints (1)</a></li>'''
+    return f'''<li hidden data-rare-egg><a href="{C['papyrus_video']}" target="_blank" rel="noopener">Font complaints (1)</a></li>'''
 
 # 3. A small credit for the site's lettering. The first three fonts are real.
 def papyrus_type_credit():
@@ -944,7 +982,7 @@ def game():
         <li>{I('check')}<span>The orbit speeds up every level. If a planet reaches the gate, it lands on its own. Stack past the line and it's game over.</span></li>
       </ul>
       <div class="ctas"><a class="btn btn-glass" href="../games/orbit-suck/index.html" target="_blank" rel="noopener">Open full screen</a></div>
-      <p class="fine">Music: “Bombs Over Saturn,” an SGT Ecosystems original. <a class="gold-text" href="../media.html">Hear it</a>.</p>
+      <p class="fine">Music: “Bombs Over Saturn,” an SGT Ecosystems original. <a class="gold-text" href="../media.html">Hear it</a>.<br>{moon_catering()}</p>
     </div>
     <div class="glass rage-card" style="padding:26px;margin-top:18px">
       {emote('emote-dizzy', '../', 'Dizzy Saturn-eyes emote')}
@@ -990,6 +1028,7 @@ def ecosystem():
   {item('tractatus','book','Create','The Logosentinel Tractatus','An original philosophical and theological work blending Stoic and Christian thought, refined across many drafts.', '<span class="pill">In progress</span>')}
   {item('merch','bag','Shop','SGT Merch','Stickers, hats, tees and hoodies starring the characters and gold logos.', '<a href="merch.html" class="btn btn-glass btn-sm">Shop merch</a>')}
   {item('naps','medal','Rest','SGT Naps Division','Est. 3 PM daily. Naps are taken seriously here. Productivity resumes eventually.', '<span class="pill">Currently napping</span>')}
+  {item('coffee','cup','Sip','<span class="coffee-sign">SGT Coffee Shop</span>','Small batches, dark roasts and regular customers. Come for the coffee, stay for the lettering.', f'<a class="btn btn-glass btn-sm coffee-sign" href="{C["coffee_video"]}" target="_blank" rel="noopener">Today&#8217;s special</a>')}
 </div></section>
 '''
     return page('ecosystem.html', 'The Ventures | SGT Ecosystems',
@@ -1094,7 +1133,7 @@ def about():
     <p>Every venture is expected to pay its own way: a real product, a real audience or a real service, with nothing hidden in the fine print.</p>
     <div class="ctas"><a class="btn btn-glass" href="ecosystem.html">See every venture {I('arrow')}</a></div>
   </div>
-  <figure class="glass dog-panel reveal">{art('profits-dog', '', 'A dog in a suit and tie holding a clipboard chart that reads PROFITS', w=512, h=512)}<figcaption class="dog-plaque">Employee of the Month: Harrison, CEO. Every month since the company started.</figcaption></figure>
+  <figure class="glass dog-panel reveal">{art('profits-dog', '', 'A dog in a suit and tie holding a clipboard chart that reads PROFITS', w=512, h=512)}<figcaption class="dog-plaque">Employee of the Month: Harrison, CFO. Every month since the company started.</figcaption></figure>
 </div></section>
 '''
     return page('about.html', 'About | SGT Ecosystems', 'SGT Ecosystems is the parent company of a family of independent ventures: tech services, games, entertainment, creative projects and merch.', b, 'about', [ORG], sec='hub')
@@ -1111,8 +1150,7 @@ MERCH = [
   ('Tees & Hoodies', 'Gold Mark Tee', 'tee', 'mock-tee-symbol', 'mock', 'Black tee, the gold Saturn, Au and monocle mark printed across the chest'),
   ('Tees & Hoodies', 'SGT Planet Hoodie', 'hoodie', 'mock-hoodie-sgt', 'mock', 'Black hoodie, the gold SGT ringed-planet logo'),
   # The catchphrase stickers Ronald approved on Dec 31, 2026. The Crew pack is the three dogs.
-  ('Stickers', 'Sticker Pack: The Crew', 'stickerpack', 'sticker-pack-the-crew', 'mock', 'Three dog stickers: Harrison, CEO, Dusty the astronaut pup, and Cody the halo pup with popcorn'),
-  ('Stickers', 'Per My Last Bark', 'sticker', 'sticker-per-my-last-bark', 's', 'Round blue sticker: Harrison the dog in a suit, with the words Per my last bark, Harrison, CEO'),
+  ('Stickers', 'Sticker Pack: The Crew', 'stickerpack', 'sticker-pack-the-crew', 'mock', 'Three dog stickers: Harrison, CFO, Dusty the astronaut pup, and Cody the halo pup with popcorn'),
   ('Stickers', 'Harrison, CFO', 'sticker', 'sticker-harrison-cfo', 's', 'Round cream sticker: Harrison the dog in a suit with a profits chart, Harrison, CFO in red on top, and Chief Food Officer stamped in red below'),
   ('Stickers', 'Houston, We Have Treats', 'sticker', 'sticker-houston-we-have-treats', 's', 'Round orange sticker: Dusty the astronaut pup at the controls, with the words Houston, we have treats. Dusty, mission control'),
   ('Stickers', 'Good Boy, Allegedly', 'sticker', 'sticker-good-boy-allegedly', 's', 'Purple sticker: Cody the halo pup with popcorn and the words Good boy. Allegedly.'),
@@ -1139,7 +1177,7 @@ FIRST_DROP = [
   ('Everyone Is Watching Tee', 'Heavyweight tee, back print', 25, 'drop-everyone-is-watching-tee', 'Washed black tee seen from behind: the grinning gold Saturn in a top hat and monocle, with the words Everyone is watching, except you'),
   ('Orbit Crewneck', 'Stitched crewneck', 38, 'drop-orbit-crewneck', 'Forest green crewneck with a small gold SGT planet stitched on the chest'),
   ('Well, Damn Hat', 'Stitched dad hat', 28, 'drop-well-damn-hat', 'Washed black dad hat with well, damn. stitched in gold script'),
-  ('Employee of the Month Tee', 'Heavyweight tee, back print', 25, 'drop-employee-of-the-month-tee', 'Ivory tee seen from behind: Harrison the dog in a suit holding a profits chart, with the words Employee of the month, Harrison, CEO'),
+  ('Employee of the Month Tee', 'Heavyweight tee, back print', 25, 'drop-employee-of-the-month-tee', 'Ivory tee seen from behind: Harrison the dog in a suit holding a profits chart, with the words Employee of the month, Harrison, CFO'),
   ('Orbit Beanie', 'Stitched cuffed beanie', 24, 'drop-orbit-beanie', 'Black cuffed beanie with the gold SGT planet stitched on the front'),
   ('Orbit Socks', 'Crew socks', 16, 'drop-orbit-socks', 'Purple crew socks covered in small gold ringed planets and stars'),
 ]
@@ -1268,6 +1306,17 @@ def acting():
                 b, 'acting', [person], sec='acting')
 
 # ------------------------------------------------------------------ FREE GAMES (arcade)
+# A small drawing for the rescue game, which has no art or name yet:
+# a crumbling ledge, somebody falling, and a blanket held out below.
+LEDGE_DRAWING = '''<svg class="ledge-drawing" viewBox="0 0 320 140" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M0 34h92l10 8-6 10 12 8-14 10-8 16-20 8-10 18-56 6"/>
+  <path d="M116 30l8 5-7 6zM128 52l6 3-5 6z"/>
+  <circle cx="176" cy="44" r="7"/><path d="M174 52l-6 20M172 58l-16-8M172 58l14-12M168 72l-14 8M168 72l4 16"/>
+  <path d="M128 112q44 22 88 0"/>
+  <circle cx="116" cy="96" r="6"/><path d="M116 102v20M116 108l12 4M116 122l-7 14M116 122l7 14"/>
+  <circle cx="228" cy="96" r="6"/><path d="M228 102v20M228 108l-12 4M228 122l-7 14M228 122l7 14"/>
+</svg>'''
+
 def games():
     def card(g):
         url = C.get(g['url_key'], '')
@@ -1275,18 +1324,27 @@ def games():
         if url:
             btn = f'<a class="btn btn-violet btn-sm" href="{url}" target="_blank" rel="noopener">{I("play")}Play free</a>'
         else:
-            btn = f'<span class="btn btn-glass btn-sm is-soon" aria-disabled="true">{g["status"]}</span>'
+            # No public link in CONFIG, so play the copy that lives on this site.
+            btn = f'<a class="btn btn-violet btn-sm" href="{g["href"]}">{I("play")}Play free</a>'
         more = ''
         tags = ''.join(f'<span class="pill">{t}</span>' for t in g['tags'])
         return f'''<article class="glass arcade-card reveal">{art_html}
       <div class="arcade-body"><span class="kicker">{'Free · ' + ('Play now' if url else g['status'])}</span><h3>{g['title']}</h3><p>{g['text']}</p>
       <div class="pill-row">{tags}</div><div class="ctas">{btn}{more}</div></div></article>'''
     cards = ''.join(card(g) for g in GAMES)
+    def coming_card(g):
+        if g['art']: picture = f'<div class="arcade-art">{art(g["art"], "", g["alt"], w=1280, h=560)}</div>'
+        else: picture = f'<div class="arcade-art empty">{LEDGE_DRAWING}</div>'
+        tags = ''.join(f'<span class="pill">{t}</span>' for t in g['tags'])
+        return f'''<article class="glass arcade-card coming reveal">{picture}
+      <div class="arcade-body"><span class="kicker">Free · {g['status']}</span><h3>{g['title']}</h3><p>{g['text']}</p>
+      <div class="pill-row">{tags}</div></div></article>'''
+    coming = [coming_card(g) for g in COMING_GAMES]
     b = f'''
 <div class="page-hero"><div class="wrap reveal">
   <span class="eyebrow">Free Games · SGT Ecosystems</span>
   <h1>The arcade is <span class="gold-text">free.</span></h1>
-  <p>Browser games from SGT Ecosystems. No downloads, no sign-ups. New games land here as they're built.</p>
+  <p>Browser games from SGT Ecosystems. No downloads, no sign-ups. Here is what's playing and what's on the way.</p>
 </div></div>
 <section style="padding-top:6px"><div class="wrap"><div class="feature-game reveal">
   {art(GAMES[0]['art'], '', 'Orbit Suck key art', w=1680, h=720, lazy=False)}
@@ -1295,8 +1353,9 @@ def games():
   <div class="ctas">{(f'<a class="btn btn-gold btn-lg" href="{C["game_url"]}" target="_blank" rel="noopener">{I("play")}Play free</a>' if C['game_url'] else '<a class="btn btn-gold btn-lg" href="games/orbit-suck/index.html">Play free</a>')}<a class="btn btn-glass" href="game/index.html">How to play</a></div></div>
 </div></div></section>
 <section style="padding-top:10px"><div class="wrap arcade-grid">{cards}
+  {''.join(coming[:3])}
   {papyrus_arcade_card()}
-  <article class="glass arcade-card more reveal"><div class="arcade-art empty">{I('bolt')}</div><div class="arcade-body"><span class="kicker">Next</span><h3>More games coming</h3><p>The next game is already in the works.</p></div></article>
+  {''.join(coming[3:])}
 </div></section>
 <section style="padding-top:0"><div class="wrap"><div class="glass merch-band reveal">
   <figure class="merch-band-photo">{art('merch/mock-tee-hype', '', 'Black tee with the hype emote', w=900, h=900)}</figure>

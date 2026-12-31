@@ -5,6 +5,8 @@
 /* Self-hosted fonts (SIL Open Font License): Inter, Sora, Orbitron — latin subset */
 @font-face{font-family:'Inter';font-style:normal;font-weight:400 600;font-display:swap;src:url('assets/fonts/inter.woff2') format('woff2')}
 @font-face{font-family:'Sora';font-style:normal;font-weight:500 700;font-display:swap;src:url('assets/fonts/sora.woff2') format('woff2')}
+/* Fondamento looks a lot like Papyrus. It stands in for the jokes on devices without Papyrus. */
+@font-face{font-family:'Fondamento';font-style:normal;font-weight:400;font-display:swap;src:url('assets/fonts/fondamento.woff2') format('woff2')}
 @font-face{font-family:'Orbitron';font-style:normal;font-weight:700;font-display:swap;src:url('assets/fonts/orbitron.woff2') format('woff2')}
 :root{
   --bg:#06060b;
@@ -588,7 +590,14 @@ section[id]{scroll-margin-top:84px}
 .arcade-body .kicker{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-2);font-weight:600}
 .arcade-body h3{margin:0;font-size:1.5rem}
 .arcade-body .ctas{margin-top:auto}
-.arcade-card.more{opacity:.8}
+/* Games on the way: the picture is a little dimmer than a game you can play. */
+.arcade-card.coming .arcade-art picture{filter:brightness(.88)}
+.arcade-card.coming .arcade-art img{object-position:50% 50%}
+.arcade-card.coming .pill-row{margin-top:auto}
+.arcade-art.empty .ledge-drawing{width:min(74%,320px);height:auto}
+/* An odd number of cards leaves a gap, so the last one stretches across. */
+@media (min-width:861px){.arcade-grid .arcade-card:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row}
+  .arcade-grid .arcade-card:last-child:nth-child(odd) .arcade-art{flex:0 0 50%;border-bottom:0}}
 
 /* ---------- AI Helpdesk 2.0 parody bubble ---------- */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -970,7 +979,7 @@ section.latest{padding-top:80px}
 /* Free Games: the fake game's "cover art" is only its name. */
 .papyrus-arcade-art{font-family:Papyrus,fantasy;font-size:2.4rem;letter-spacing:.08em;color:var(--gold-2)}
 /* 404 page: the one word set in Papyrus. */
-.papyrus-word{font-family:Papyrus,fantasy;color:var(--gold-2)}
+.papyrus-word{font-family:Papyrus,Fondamento,fantasy;color:var(--gold-2)}
 /* About: the brass plaque under the dog in the suit. */
 .dog-plaque{padding:12px 16px;text-align:center;font-size:.85rem;font-weight:600;line-height:1.4;color:#3a2a08;background:linear-gradient(160deg,#f3df9e,#d4af37)}
 /* Main footer: the copyright line can be clicked, but does not look like it. */
@@ -1022,3 +1031,9 @@ select{appearance:none;-webkit-appearance:none;padding-right:40px;background:rgb
 .font-menu-list{position:absolute;left:0;top:calc(100% + 6px);z-index:5;display:grid;width:max-content;padding:6px;border-radius:10px;border:1px solid var(--line-gold);background:#12121b;box-shadow:0 14px 34px rgba(0,0,0,.6)}
 .font-menu-list a{padding:9px 12px;border-radius:7px;font-family:Papyrus,fantasy;font-size:.95rem;letter-spacing:0;text-transform:none;color:var(--gold-2)}
 .font-menu-list a:hover{background:rgba(212,175,55,.12)}
+
+/* ---------- Ventures page: the coffee shop's sign is in Papyrus ----------
+   Phones and computers without Papyrus show Fondamento, which looks close. */
+.coffee-sign{font-family:Papyrus,Fondamento,fantasy;color:var(--gold-2)}
+span.coffee-sign{font-weight:400;font-size:1.35em;line-height:1.2}
+.btn.coffee-sign{font-size:1.05rem}
