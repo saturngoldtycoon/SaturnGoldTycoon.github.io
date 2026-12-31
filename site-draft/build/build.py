@@ -168,7 +168,7 @@ NAVS = {
               ('twitch.html', 'Saturn Gold Tycoon', 'watch'), ('games.html', 'Free Games', 'games'), ('merch.html', 'Merch', 'merch')],
   'tech':    [('tech-hub/index.html', 'Tech-Hub', 'tech'), ('tech-hub/services.html', 'Services &amp; pricing', 'pricing'),
               ('tech-hub/book.html', 'Book a visit', 'book'), ('games.html', 'Free Games', 'games'), ('merch.html', 'Merch', 'merch')],
-  'acting':  [('acting.html', 'Acting', 'acting'), ('twitch.html', 'Saturn Gold Tycoon', 'watch'),
+  'acting':  [('RonaldYoung-acting.html', 'Acting', 'acting'), ('twitch.html', 'Saturn Gold Tycoon', 'watch'),
               ('games.html', 'Free Games', 'games'), ('merch.html', 'Merch', 'merch')],
 }
 def nav_for(sec): return NAVS[sec] if sec in NAVS else NAVS['persona']
@@ -225,7 +225,7 @@ def home_index_row(r):
     Ronald 21:24: "You don't need every link just the important ones and more organized"."""
     L = [('tech-hub/index.html', 'Tech-Hub'), ('twitch.html', 'Saturn Gold Tycoon')]
     if C.get('home_footer_include_acting'):
-        L.append(('acting.html', 'Acting'))
+        L.append(('RonaldYoung-acting.html', 'Acting'))
     L += [('games.html', 'Free Games'), ('merch.html', 'Merch'), ('about.html', 'About')]
     items = ''.join(f'<li><a href="{r}{h}">{t}</a></li>' for h, t in L)
     return f'<nav class="foot-index" aria-label="SGT Ecosystems quick links"><ul>{items}</ul></nav>'
@@ -302,7 +302,7 @@ def footer(sec, r, path=''):
   <div class="wrap">
     <div class="foot">
       <div>
-        <a href="{r}acting.html" class="brand"><img src="{r}assets/images/sgt-logo-96.webp" width="48" height="33" alt=""><span class="brand-name">RONALD YOUNG<small>Actor · Voice talent</small></span></a>
+        <a href="{r}RonaldYoung-acting.html" class="brand"><img src="{r}assets/images/sgt-logo-96.webp" width="48" height="33" alt=""><span class="brand-name">RONALD YOUNG<small>Actor · Voice talent</small></span></a>
         <p>Trained professional actor and voice talent, Northeast Ohio.</p>
       </div>
       <div><h4>Also by Ronald</h4><ul>
@@ -403,7 +403,7 @@ def page(path, title, desc, body, active='', schema=None, og_title=None, sec='hu
     if sec == 'tech':
         brand_href, brand_label, brand_name = 'tech-hub/index.html', 'SGT Tech-Hub home', 'SGT TECH-HUB<small>In-home tech support</small>'
     elif sec == 'acting':
-        brand_href, brand_label, brand_name = 'acting.html', 'Ronald Young, actor', 'RONALD YOUNG<small>Actor · Voice talent</small>'
+        brand_href, brand_label, brand_name = 'RonaldYoung-acting.html', 'Ronald Young, actor', 'RONALD YOUNG<small>Actor · Voice talent</small>'
     else:
         brand_href, brand_label, brand_name = 'index.html', C['company'] + ' home', 'SGT ECOSYSTEMS<small>Tech · Play · Create</small>'
     # Prominent Free Games button in every header (stays visible on phones, icon + short label)
@@ -1139,8 +1139,8 @@ def acting():
 </div></div></section>
 '''
     person = {"@context": "https://schema.org", "@type": "Person", "name": "Ronald Young", "jobTitle": "Actor and voice talent",
-              "url": C['domain'] + "/acting.html", "worksFor": {"@type": "Organization", "name": C['company']}}
-    return page('acting.html', 'Ronald Young — Actor & Voice Talent, Northeast Ohio',
+              "url": C['domain'] + "/RonaldYoung-acting.html", "worksFor": {"@type": "Organization", "name": C['company']}}
+    return page('RonaldYoung-acting.html', 'Ronald Young — Actor & Voice Talent, Northeast Ohio',
                 'Ronald Young: trained professional actor and voice talent based in Northeast Ohio. Credits include PBS\'s Tecumseh. Casting and booking inquiries welcome.',
                 b, 'acting', [person], sec='acting')
 
@@ -1295,7 +1295,7 @@ FAQS = [
     ("When is Immortal Portal coming?",
      "It is in development. It goes on this site only when it is finished and approved - no date is promised. Orbit Suck is the game to play meanwhile."),
     ("Can I hire Ronald for acting or voice work?",
-     "Yes - Ronald Young is a trained professional actor and voice talent in Northeast Ohio. His page is <a href=\"{R}acting.html\">here</a>; reach out through the form below."),
+     "Yes - Ronald Young is a trained professional actor and voice talent in Northeast Ohio. His page is <a href=\"{R}RonaldYoung-acting.html\">here</a>; reach out through the form below."),
     ("Are there secrets hidden on this site?",
      "Maybe. Keep your eyes open."),
 ]
@@ -1310,7 +1310,7 @@ def help_page():
         form_note = 'The button opens your email app with your message addressed to us. We read everything.'
     faq_schema = {"@context": "https://schema.org", "@type": "FAQPage",
                   "mainEntity": [{"@type": "Question", "name": q,
-                                  "acceptedAnswer": {"@type": "Answer", "text": a.replace('<a href=\"{R}games.html\">Free Games</a>', 'Free Games').replace('<a href=\"{R}news.html\">Updates</a>', 'Updates').replace('<a href=\"{R}tech-hub/services.html\">services page</a>', 'services page').replace('<a href=\"{R}tech-hub/book.html\">booking page</a>', 'booking page').replace('<a href=\"{R}acting.html\">here</a>', 'acting page')}}
+                                  "acceptedAnswer": {"@type": "Answer", "text": a.replace('<a href=\"{R}games.html\">Free Games</a>', 'Free Games').replace('<a href=\"{R}news.html\">Updates</a>', 'Updates').replace('<a href=\"{R}tech-hub/services.html\">services page</a>', 'services page').replace('<a href=\"{R}tech-hub/book.html\">booking page</a>', 'booking page').replace('<a href=\"{R}RonaldYoung-acting.html\">here</a>', 'acting page')}}
                                  for q, a in FAQS]}
     b = f'''
 <div class="page-hero"><div class="wrap reveal">
@@ -1361,7 +1361,7 @@ def build():
     pages = {'index.html': home(), 'tech-hub/index.html': tech_index(), 'tech-hub/services.html': services(),
              'tech-hub/book.html': book(), 'game/index.html': game(), 'ecosystem.html': ecosystem(),
              'twitch.html': twitch(), 'about.html': about(), 'merch.html': merch(), 'news.html': news(), 'media.html': media(), '404.html': notfound(),
-             'acting.html': acting(), 'games.html': games(), 'help.html': help_page()}
+             'RonaldYoung-acting.html': acting(), 'games.html': games(), 'help.html': help_page()}
     for p, c in pages.items():
         write(p, c)
     shutil.copy(os.path.join(HERE, 'style.css'), os.path.join(OUT, 'style.css'))
@@ -1377,7 +1377,7 @@ def build():
     shutil.copytree(os.path.join(HERE,'brand','audio'), os.path.join(OUT,'assets/audio'))
     for fn in os.listdir(os.path.join(HERE,'fonts')): shutil.copy(os.path.join(HERE,'fonts',fn), os.path.join(OUT,'assets/fonts',fn))
     write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {C["domain"]}/sitemap.xml\n')
-    urls = ['', 'tech-hub/', 'tech-hub/services.html', 'tech-hub/book.html', 'game/', 'ecosystem.html', 'twitch.html', 'about.html', 'merch.html', 'news.html', 'media.html', 'acting.html', 'games.html', 'help.html']
+    urls = ['', 'tech-hub/', 'tech-hub/services.html', 'tech-hub/book.html', 'game/', 'ecosystem.html', 'twitch.html', 'about.html', 'merch.html', 'news.html', 'media.html', 'RonaldYoung-acting.html', 'games.html', 'help.html']
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
           ''.join(f'  <url><loc>{C["domain"]}/{u}</loc></url>\n' for u in urls) + '</urlset>\n')
     shutil.copy(os.path.join(HERE, 'CNAME.orig'), os.path.join(OUT, 'CNAME'))  # byte-for-byte copy of the repo's CNAME
