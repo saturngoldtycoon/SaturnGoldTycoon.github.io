@@ -14,7 +14,7 @@ CONFIG = {
     'facebook': '',        # FACEBOOK_URL for the Saturn Gold Tycoon Facebook page
     'store_url': '',       # STORE_URL: the Fourthwall shop link once Ronald signs up (see merch-plan.md)
     'helpdesk_fb': '',     # HELPDESK_FB_URL: AI Helpdesk 2.0 Facebook page
-    'acting_email': 'saturn@saturngoldtycoon.com',  # ACTING_EMAIL: casting/booking contact (confirm with Ronald)
+    'acting_email': 'ronyoung85@yahoo.com',  # ACTING_EMAIL: Ronald confirmed Dec 30, 2026 - acting mail goes to his Yahoo
     'domain': 'https://saturngoldtycoon.com',
     # Home's tiny all-links row (Ronald 21:21: "links to everything at the bottom before disclaimers but very tiny").
     # Acting stays search-only (Ronald 21:19) EXCEPT one link in this tiny row (Ronald 21:22: "Include Acting in the tiny links").
