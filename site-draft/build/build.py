@@ -1264,6 +1264,9 @@ MERCH = [
   ('Tees & Hoodies', 'Hype Tee', 'tee', 'mock-tee-hype', 'mock', 'Black tee, the hype emote across the chest'),
   ('Tees & Hoodies', 'Headset Mascot Tee', 'tee', 'd-mascot-ring', 'd', 'Black tee, the headset mascot with the gold ring'),
   ('Tees & Hoodies', 'Gold Mark Tee', 'tee', 'mock-tee-symbol', 'mock', 'Black tee, the gold Saturn, Au and monocle mark printed across the chest'),
+  # The Stay Golden tee, Ronald's direction Dec 31, 2026: little Ronald on both sleeves, Stay Golden! across the back.
+  # The card picture is Fourthwall's real product photos (back view and sleeve view side by side).
+  ('Tees & Hoodies', 'Stay Golden Sleeve Tee', 'tee', 'stay-golden-sleeve-tee', 'mock', 'Black tee: little Ronald printed on both sleeves, with the words Stay Golden! in gold and purple across the back'),
   ('Tees & Hoodies', 'SGT Planet Hoodie', 'hoodie', 'mock-hoodie-sgt', 'mock', 'Black hoodie, the gold SGT ringed-planet logo'),
   # The catchphrase stickers Ronald approved on Dec 31, 2026. The Crew pack is the three dogs.
   ('Stickers', 'Sticker Pack: The Crew', 'stickerpack', 'sticker-pack-the-crew', 'mock', 'Three dog stickers: Harrison, CFO, Dusty the astronaut pup, and Cody the halo pup with popcorn'),
