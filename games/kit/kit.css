@@ -1,4 +1,4 @@
-@import url(opening.css);
+@import url(opening.css?v=aa39b524);
 /* The look every small SGT game shares. The title page is laid out like Orbit Suck. */
 /* Each game's own game.css picks its lettering: --letters. */
 @font-face { font-family: Inter; src: url(../../assets/fonts/inter.woff2); font-display: swap; }
@@ -63,9 +63,11 @@ button:disabled { opacity: .45; cursor: default; }
 /* SIDEWAYS on a phone: the name on the left, the buttons on the right */
 @container (orientation: landscape) and (max-height: 560px) {
   #title { background: linear-gradient(90deg, rgba(6, 6, 11, 0) 30%, rgba(6, 6, 11, .9) 56%); }
-  #title > div { width: min(900px, 100%); grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; column-gap: 28px; }
+  #title > div { width: min(900px, 100%); grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr; column-gap: 28px; }
   #title .name { align-self: start; font-size: clamp(32px, 6cqw, 60px); }
   #title .foot-of-title { align-self: center; gap: 9px; }
+  #skills { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #skills .main { padding-inline: 2px; font-size: clamp(15px, 2.9cqw, 21px); }
   .middle > div { gap: 10px; }
   #bar { flex-wrap: nowrap; }
   #score { order: 0; flex-basis: auto; position: absolute; left: 50%; transform: translateX(-50%); }

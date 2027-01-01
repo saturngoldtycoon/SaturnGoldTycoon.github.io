@@ -1,237 +1,116 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<link rel="icon" href="media/sgt-symbol.png">
-<link rel="stylesheet" href="../kit/opening.css">
-<title>Immortal Portal (demo) | Saturn Gold Tycoon</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Immortal Portal | Coming Soon from SGT Ecosystems</title>
+<meta name="description" content="A 3D escape room in space. Solve the room, keep your mind, and wake the portal. Something in there only moves when you look away.">
 <link rel="canonical" href="https://saturngoldtycoon.com/games/immortal-portal/">
-<meta name="description" content="Play the free demo of Immortal Portal, a 3D escape room in space. Three rooms, three levels, and something that only moves when you look away.">
-<!-- Tells the browser where to find the 3D library the game uses. -->
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
-<style>
-@font-face{font-family:TitleLetters;src:url(media/title-letters.woff2);font-display:swap}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-html,body{margin:0;height:100%;background:#000;color:#f3e9cf;font:15px/1.4 system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none}
-/* Everything lives in this box, so it can be turned sideways (see code/screen.js) */
-#stage{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;transform-origin:0 0;container:stage/size;
-  --top:env(safe-area-inset-top,0px);--right:env(safe-area-inset-right,0px);--bottom:env(safe-area-inset-bottom,0px);--left:env(safe-area-inset-left,0px)}
-#stage.turned{--top:env(safe-area-inset-right,0px);--right:env(safe-area-inset-bottom,0px);--bottom:env(safe-area-inset-left,0px);--left:env(safe-area-inset-top,0px)}
-canvas#view{position:absolute;inset:0;width:100%;height:100%;display:block}
-[hidden]{display:none!important}
-button{touch-action:manipulation}
-button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-
-/* ----- THE TITLE, AND THE SCREENS BETWEEN ROOMS ----- */
-.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;background:#030303;z-index:20;
-  padding:max(30px,calc(var(--top) + 12px)) calc(22px + var(--right)) max(28px,calc(var(--bottom) + 14px)) calc(22px + var(--left))}
-.screen.see-through{background:rgba(0,0,0,.72);justify-content:center;gap:22px}
-/* The name is written the same way on the opening (code/opening.js) and here */
-:root{--letters:TitleLetters,Georgia,serif}
-.name{--name-in-ring:.125;margin:0;font-weight:700;line-height:.95;letter-spacing:.02em}
-.name span{background:linear-gradient(#fff6d8,#f0cf7a 45%,#a8741a);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 2px 0 #3c2606) drop-shadow(0 0 12px #000)}
-#title .name{font-size:clamp(42px,13cqw,84px)}
-/* You can see the room behind the start page */
-#title.screen{background:linear-gradient(rgba(3,3,3,.5),rgba(3,3,3,.15) 35%,rgba(3,3,3,.75))}
-h1:not(.name){font:700 clamp(38px,11.5cqw,82px)/1 TitleLetters,Georgia,serif;margin:0;color:#f0cf7a;letter-spacing:.02em}
-button.gold{font:700 20px/1 TitleLetters,Georgia,serif;color:#241503;background:linear-gradient(#ffedb0,#d9a62e 55%,#a8741a);border:0;border-radius:12px;min-height:56px;width:min(360px,84cqw);letter-spacing:.06em;cursor:pointer}
-button:disabled{filter:saturate(.3) brightness(.6)}
-.plain{min-height:48px;width:min(360px,84cqw);border-radius:12px;border:1px solid rgba(240,207,122,.6);background:none;color:#f3e2b4;font:700 16px/1 system-ui;cursor:pointer}
-#levels{display:grid;gap:10px;justify-items:center}
-#choose{display:grid;gap:10px;justify-items:center;width:100%}
-#places{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(380px,86cqw)}#places .plain{min-height:46px;font-size:16px;padding:4px 8px;width:100%}
-#record{margin:4px 0 0;font:500 14px/1.45 system-ui;color:#cfc3a6;max-width:34em;text-align:center}
-#door{gap:10px;background:#050506;justify-content:center}#doorNumber{font:600 17px/1.2 system-ui;color:#cfc3a6;margin:0}#doorName{margin:0}#doorTwists{min-height:1.5em;margin:0;font:500 17px/1.5 system-ui;color:#e9ddbf}
-#door i{display:block;width:min(240px,60cqw);height:3px;background:rgba(240,207,122,.18);border-radius:2px;overflow:hidden}#door u{display:block;height:100%;width:0;background:#f0cf7a}
-.turn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:0;background:none;color:#a99c7c;font:600 14px/1 system-ui;cursor:pointer}
-.turn svg{width:22px;height:22px}
-#title .turn{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;top:calc(max(30px,var(--top) + 12px) + 26px)}
-#help{background:rgba(3,3,5,.93);justify-content:center;gap:14px}
-#help h2{margin:0;font:700 26px/1.1 TitleLetters,Georgia,serif;color:#f0cf7a}
-#help dl{margin:0;max-width:440px;text-align:left;display:grid;grid-template-columns:26px 1fr;gap:9px 12px;font-size:15px;line-height:1.35}
-#help dt svg{width:24px;height:24px;display:block}#help dd{margin:0}
-#hintNow{margin:0;max-width:620px;color:#ffe39a;font-size:17px}
-.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-
-/* ----- PLAYING: the Ring is the only thing that stays on the screen ----- */
-#dot{position:absolute;pointer-events:none;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#f3e9cf;opacity:.4;transition:transform .15s,opacity .15s}
-#dot.near{transform:scale(2.4);opacity:.95;background:#f0c24a}
-#label{position:absolute;left:50%;top:calc(50% + 16px);transform:translateX(-50%);text-align:center;white-space:nowrap;font:600 15px/1.35 system-ui;color:#ffe9b0;text-shadow:0 0 3px #000,0 1px 6px #000,0 0 14px #000;pointer-events:none}
-#label small{display:block;font-size:13px;font-weight:500;color:#d8cba8}
-#hint{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:min(560px,86cqw);bottom:calc(var(--bottom) + 266px);text-align:center;font:500 17px/1.4 system-ui;color:#fbf3dc;text-shadow:0 0 2px #000,0 1px 4px #000,0 0 16px #000,0 0 30px #000;transition:opacity 1s;pointer-events:none;opacity:0}
-
-/* The meters: one broken circle around the Ring */
-#vitals{position:absolute;right:calc(10px + var(--right));bottom:calc(10px + var(--bottom));width:184px;height:184px;transition:opacity .8s;opacity:.62;pointer-events:none}
-#vitals.busy{opacity:1;transition:opacity .15s}
-#vitals svg{width:100%;height:100%;display:block;overflow:visible}
-#vitals path.track{fill:none;stroke:rgba(0,0,0,.42);stroke-width:8;stroke-linecap:round}
-#vitals path.fill{fill:none;stroke-width:5;stroke-linecap:round;stroke-dasharray:100 200;transition:stroke-dashoffset .25s}
-#v-sanity{stroke:#f0c24a}#v-health{stroke:#d8483a}#v-stamina{stroke:#7fc0a2}#v-magic{stroke:#b98cff}
-#vitals .sign{fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px #000)}
-#vitals .low{animation:low 1s infinite}
-@keyframes low{50%{opacity:.25}}
-#vitals .glow #v-sanity,#v-stamina.glow{stroke:#fffbe6;filter:drop-shadow(0 0 5px #ffe08a)}
-#fire{position:absolute;left:36px;top:36px;width:112px;height:112px;border-radius:50%;border:0;background:none;pointer-events:auto;touch-action:none;color:transparent;font-size:0}
-#fire:active{background:radial-gradient(rgba(255,214,120,.35),transparent 70%)}
-
-/* What is in your pockets, and what your hands can do */
-#pockets{position:absolute;right:calc(16px + var(--right));bottom:calc(196px + var(--bottom));display:flex;flex-direction:row-reverse;gap:8px}
-.round{position:relative;width:52px;height:52px;border-radius:50%;border:0;padding:0;background:rgba(6,6,8,.46);color:#f3e2b4;display:grid;place-items:center;cursor:pointer}
-.round svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.round:active{background:rgba(240,194,74,.45)}
-.round b{position:absolute;right:-1px;top:-3px;min-width:19px;height:19px;border-radius:10px;background:#f0cf7a;color:#241503;font:800 12px/19px system-ui}
-.round.need{color:#241503;background:#f0cf7a;animation:low 1.1s infinite}
-#use,#drop{position:absolute;right:calc(206px + var(--right));width:64px;height:64px;touch-action:none}
-#use{bottom:calc(34px + var(--bottom));background:rgba(240,194,74,.9);color:#241503}#drop{bottom:calc(108px + var(--bottom))}
-#use svg,#drop svg{width:32px;height:32px}
-#use.shove{right:50%;margin-right:-64px;bottom:38%;width:128px;height:128px;background:rgba(196,36,18,.82);color:#fff;font:800 27px/1 system-ui;letter-spacing:.03em}
-#use.shove svg{display:none}#use:not(.shove) span{display:none}
-#helpButton{position:absolute;right:calc(8px + var(--right));top:calc(8px + var(--top));width:44px;height:44px;border:0;background:none;color:#f3e2b4;opacity:.55;font:600 21px/1 system-ui;text-shadow:0 1px 4px #000;cursor:pointer}
-#stick{position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;border:1px solid rgba(243,233,207,.22);pointer-events:none}
-#stick i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgba(243,233,207,.26)}
-.danger{position:absolute;pointer-events:none;opacity:0;transition:opacity .15s}
-#dangerLeft{left:0;top:0;bottom:0;width:30cqw;background:linear-gradient(to right,rgba(150,8,0,.85),transparent)}
-#dangerRight{right:0;top:0;bottom:0;width:30cqw;background:linear-gradient(to left,rgba(150,8,0,.85),transparent)}
-#dangerBehind{left:0;right:0;bottom:0;height:26cqh;background:linear-gradient(to top,rgba(150,8,0,.85),transparent)}
-
-/* The machine's controls */
-#panel{position:absolute;left:50%;bottom:calc(16px + var(--bottom));transform:translateX(-50%);width:min(340px,92cqw);padding:12px 14px 14px;border-radius:14px;background:rgba(8,12,22,.92);border:1px solid rgba(240,207,122,.55);text-align:center;z-index:5}
-#panel p{margin:0 0 8px;font-size:17px;color:#cfc3a6}#panel b{display:inline-block;min-width:2.2em;font:700 36px/1 TitleLetters,Georgia,serif;color:#ffe39a}
-#panel div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}#panel div button{min-height:48px;border-radius:10px;border:1px solid rgba(240,207,122,.5);background:rgba(240,207,122,.08);color:#f3e2b4;font:700 19px/1 system-ui;cursor:pointer}
-#panel .gold{width:100%;min-height:50px}
-
-/* Pages: the paper button, and the sheet you read */
-#pagesButton{position:absolute;right:calc(52px + var(--right));top:calc(8px + var(--top));width:46px;height:44px;border:0;background:none;color:#f3e2b4;opacity:.8;padding:0;display:grid;place-items:center;cursor:pointer}
-#pagesButton svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px #000)}
-#pagesButton b{position:absolute;right:1px;top:1px;min-width:18px;height:18px;border-radius:9px;background:#f0cf7a;color:#241503;font:800 12px/18px system-ui}
-#page{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(0,0,0,.7);padding:calc(10px + var(--top)) calc(14px + var(--right)) calc(10px + var(--bottom)) calc(14px + var(--left))}
-#sheet{width:min(560px,92cqw);padding:26px 22px;text-align:center;white-space:pre-line;color:#24160a;border-radius:3px;background:radial-gradient(ellipse at 50% 45%,#dccfa8 35%,#b89f6c 88%,#8d7343);box-shadow:0 10px 50px #000,inset 0 0 46px rgba(70,38,8,.38);font:700 clamp(18px,5.1cqw,22px)/1.45 TitleLetters,Georgia,serif}
-#sheet p{margin:0}#pageNext{margin-top:14px!important;padding-top:13px;border-top:2px solid rgba(110,36,16,.32);color:#74200f}
-#pagePicture canvas{display:block;margin:auto;max-width:100%;max-height:min(64cqh,600px);border-radius:3px}
-#pageBar{display:flex;align-items:center;gap:10px}#pageBar .gold{width:170px;min-height:48px}
-.flip{width:52px;height:48px;border-radius:12px;border:1px solid rgba(240,207,122,.6);background:rgba(0,0,0,.35);color:#f3e2b4;font:700 28px/1 system-ui;cursor:pointer}.flip:disabled{opacity:.25}
-#pageCount{margin:0;font-size:14px;color:#d8cba8}
-/* The nights going by while the machine runs */
-#counter{position:absolute;left:50%;top:calc(12px + var(--top));transform:translateX(-50%);white-space:nowrap;font:600 17px/1 system-ui;color:#e9dcb8;text-shadow:0 0 3px #000,0 1px 8px #000;pointer-events:none;text-align:center}
-#counter b{display:inline-block;min-width:1.7em;font:700 38px/1 TitleLetters,Georgia,serif;color:#ffe39a}
-#counterMoons{display:flex;gap:9px;justify-content:center;margin-top:7px}#counterMoons u{width:15px;height:15px;border-radius:50%;background:var(--moon);opacity:.4;box-shadow:0 0 0 2px #000}#counterMoons .home{opacity:1;box-shadow:0 0 12px 3px var(--moon)}
-/* Looking through the telescope */
-#lens{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent calc(min(46cqw,46cqh) - 14px),rgba(0,0,0,.6) calc(min(46cqw,46cqh) - 5px),#000 min(46cqw,46cqh))}
-
-/* ----- SIDEWAYS ----- */
-@container stage (orientation:landscape) and (max-height:600px){
-  .screen{padding-top:calc(14px + var(--top));padding-bottom:calc(14px + var(--bottom));padding-left:calc(24px + var(--left));padding-right:calc(24px + var(--right))}
-  #title{display:grid;grid-template:auto 1fr/1.1fr 1fr;gap:0 26px;align-items:center;justify-items:center}
-  #title .turn{left:auto;transform:none;right:calc(10px + var(--right));top:calc(6px + var(--top))}
-  #title .presents{grid-column:1/-1;padding-top:6px}
-  #title .name{font-size:min(7.4cqw,20cqh);grid-column:1;align-self:center}  #title #levels,#title #enter{grid-column:2;width:100%}#title .gold{width:100%;max-width:380px}#title .gold{min-height:52px}
-  #help{gap:10px}#help dl{max-width:820px;grid-template-columns:24px 1fr 24px 1fr;font-size:14px;gap:8px 12px}#help h2{font-size:22px}#help .gold,#help .plain{width:min(270px,40cqw);min-height:48px;font-size:17px}
-  .screen.see-through{gap:14px}.see-through h1{font-size:54px}
-  #page{gap:8px}#sheet{width:min(600px,74cqw);padding:15px 22px;font-size:18px;line-height:1.36}#pageNext{margin-top:9px!important;padding-top:8px}#pageBar .gold,.flip{min-height:44px;height:44px}#pageCount{position:absolute;right:calc(18px + var(--right));bottom:calc(14px + var(--bottom))}
-  #use.shove{bottom:14%}
-  #hint{left:calc(50% - 44px);bottom:calc(20px + var(--bottom));max-width:calc(100cqw - 470px - var(--left) - var(--right));min-width:230px}
-  #panel{left:calc(24px + var(--left));transform:none;bottom:calc(14px + var(--bottom))}
-}
-@media (hover:hover) and (pointer:fine){#use,#drop{display:none}#fire{pointer-events:none}}
-a.plain{display:grid;place-items:center;text-decoration:none}
-</style>
+<meta name="theme-color" content="#06060b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SGT Ecosystems, Ltd.">
+<meta property="og:title" content="Immortal Portal | Coming Soon from SGT Ecosystems">
+<meta property="og:description" content="A 3D escape room in space. Solve the room, keep your mind, and wake the portal. Something in there only moves when you look away.">
+<meta property="og:url" content="https://saturngoldtycoon.com/games/immortal-portal/">
+<meta property="og:image" content="https://saturngoldtycoon.com/assets/images/og-sgt.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../../assets/images/favicon-sgt.png">
+<link rel="apple-touch-icon" href="../../assets/images/apple-touch-icon-sgt.png">
+<link rel="preload" href="../../assets/fonts/sora.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css">
 </head>
-<body>
-<!-- Small drawings used on buttons and in the help page -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <symbol id="i-sanity" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
-  <symbol id="i-health" viewBox="0 0 24 24"><path d="M12 20S3.5 15 3.5 9.2A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.5 2.4C20.500 15 12 20 12 20Z"/></symbol>
-  <symbol id="i-stamina" viewBox="0 0 24 24"><path d="M13.500 2.500 5 13.500h6l-1 8 8.500-11h-6z"/></symbol>
-  <symbol id="i-pill" viewBox="0 0 24 24"><rect x="8.500" y="5" width="7" height="14" rx="3.500"/><path d="M8.500 12h7M12 1.500v1M4.500 5l.8.8M19.500 5l-.8.8M2.500 12h1.200M20.300 12h1.200"/></symbol>
-  <symbol id="i-bandage" viewBox="0 0 24 24"><path d="M4.200 13.200 13.200 4.200a3.700 3.700 0 0 1 5.300 0l1.300 1.300a3.700 3.700 0 0 1 0 5.300l-9 9a3.700 3.700 0 0 1-5.300 0l-1.300-1.300a3.700 3.700 0 0 1 0-5.300ZM8.700 8.700l6.600 6.600M12 9.200v.1M14.800 12v.1M9.200 12v.1M12 14.800v.1"/></symbol>
-  <symbol id="i-canteen" viewBox="0 0 24 24"><circle cx="12" cy="14.500" r="7"/><path d="M10 7.600V4.500h4v3.100M9.500 2.500h5v2h-5zM8.500 14.500a3.500 3.500 0 0 1 3.500-3.500"/></symbol>
-  <symbol id="i-page" viewBox="0 0 24 24"><path d="M6 3.500h8.500L18.500 7.500v13H6zM14.500 3.500v4h4M9 11.500h6.500M9 15h6.500"/></symbol>
-  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 12.500V5.800a1.500 1.500 0 0 1 3 0V11m0-.5V4.200a1.500 1.500 0 0 1 3 0V11m0-.3V5.800a1.500 1.500 0 0 1 3 0V13m0-3.200a1.500 1.500 0 0 1 3 0v5.400a6.300 6.300 0 0 1-6.300 6.300h-1.400c-2 0-3.500-.8-4.600-2.300l-4-5.600a1.500 1.500 0 0 1 2.300-1.900L8 14"/></symbol>
-  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3.500v11M7.500 10.500l4.500 4.500 4.500-4.500M4.500 20.500h15"/></symbol>
-  <symbol id="i-ring" viewBox="0 0 24 24"><path d="M19.500 8A8.500 8.500 0 1 0 19.500 16M15.500 9.500A4.500 4.500 0 1 0 15.500 14.500"/></symbol>
-  <symbol id="i-turn" viewBox="0 0 24 24"><rect x="3" y="8.500" width="18" height="10.500" rx="2"/><path d="M8 5.500A6 6 0 0 1 14 3M14 3l-2-1.500M14 3l-2 1.800"/></symbol>
-</defs></svg>
-
-<div id="stage">
-<canvas id="view" aria-label="Immortal Portal, a first-person room"></canvas>
-
-<div id="playing" hidden>
-  <div class="danger" id="dangerLeft"></div><div class="danger" id="dangerRight"></div><div class="danger" id="dangerBehind"></div>
-  <div id="dot"></div><div id="label"></div><div id="hint" role="status"></div>
-  <div id="stick" hidden><i></i></div>
-  <!-- Health on the left, sanity on top, stamina on the right, with the Ring in the middle -->
-  <div id="vitals">
-    <svg viewBox="0 0 184 184"><g id="arcs"></g></svg>
-    <button id="fire" aria-label="Fire the Ring"></button>
-  </div>
-  <div id="pockets">
-    <button class="round" id="use-sanity" aria-label="Take a light pill" hidden><svg><use href="#i-pill"/></svg><b></b></button>
-    <button class="round" id="use-health" aria-label="Use a bandage" hidden><svg><use href="#i-bandage"/></svg><b></b></button>
-    <button class="round" id="use-stamina" aria-label="Drink from a canteen" hidden><svg><use href="#i-canteen"/></svg><b></b></button>
-  </div>
-  <button class="round press" id="use" aria-label="Use" hidden><svg><use href="#i-hand"/></svg><span>PUSH!</span></button>
-  <button class="round press" id="drop" aria-label="Put down" hidden><svg><use href="#i-down"/></svg></button>
-  <button id="pagesButton" aria-label="Look at your clues" hidden><svg><use href="#i-page"/></svg><b></b></button>
-  <div id="counter" hidden><span>Night</span> <b id="counterNumber">0</b><i id="counterMoons"><u style="--moon:#e8b13c"></u><u style="--moon:#8fc3dc"></u><u style="--moon:#d06a3c"></u><u style="--moon:#efe6cd"></u></i></div>
-  <div id="lens" hidden></div>
-  <button id="helpButton" aria-label="Help">?</button>
-</div>
-
-<div class="screen" id="title">
-  <h2 class="name"><span>Immortal</span> <span>Portal</span></h2>
-  <button class="gold" id="enter" disabled>Loading</button>
-  <div id="levels" hidden>
-    <button class="gold" id="carryOn" hidden>Continue</button>
-    <button class="plain" id="newJourney" hidden>New journey</button>
-    <div id="choose">
-      <button class="gold" data-level="simple">Simple</button>
-      <button class="gold" data-level="normal">Normal</button>
-      <button class="gold" data-level="genius">Genius</button>
+<body class="sec-games">
+<a class="skip" href="#main">Skip to content</a>
+<div class="sky" aria-hidden="true"></div>
+<header class="site-header">
+  <div class="wrap header-row">
+    <a href="../../index.html" class="brand" aria-label="SGT Ecosystems, Ltd. home">
+      <img src="../../assets/images/sgt-logo-96.webp" width="48" height="33" alt="">
+      <span class="brand-name">SGT ECOSYSTEMS<small>Tech · Play · Create</small></span>
+    </a>
+    <nav class="nav" aria-label="Main"><a href="../../index.html">Home</a><a href="../../tech-hub/index.html">Tech-Hub</a><a href="../../twitch.html">Saturn Gold Tycoon</a><a href="../../games.html" class="active" aria-current="page">Free Games</a><a href="../../merch.html">Merch</a></nav>
+    <div class="header-cta">
+      
+      
+      <button class="menu-btn" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
     </div>
-    <button class="plain" id="visitButton">Visit a room</button>
-    <div id="places" hidden></div>
-    <p id="record"></p>
-    <a class="plain" href="../../games.html">More free games</a>
-    <span data-visitors="immortal-portal"></span>
   </div>
-  <button class="turn"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-turn"/></svg><span>Play upright</span></button>
-</div>
-<div id="panel" hidden>
-  <p><span id="panelWord">Days</span> <b id="panelNumber">0</b></p>
-  <div><button id="step0"></button><button id="step1"></button><button id="step2"></button><button id="step3"></button></div>
-  <button class="gold" id="pull">Pull the lever</button>
-</div>
-<!-- A page you found. The game waits while you read. -->
-<div id="page" hidden>
-  <div id="sheet"><div id="pagePicture"></div><p id="pageText"></p><p id="pageNext"></p></div>
-  <div id="pageBar"><button class="flip" id="pageBack" aria-label="Page before">‹</button><button class="gold" id="pageClose">Keep it</button><button class="flip" id="pageForward" aria-label="Next page">›</button></div>
-  <p id="pageCount"></p>
-</div>
-<div class="screen" id="help" hidden>
-  <h2>Help</h2>
-  <dl>
-    <dt><svg fill="none" stroke="#f3e2b4" stroke-width="1.8" stroke-linecap="round"><use href="#i-ring"/></svg></dt><dd>Tap the Ring to fire it. Every shot costs sanity.</dd>
-    <dt><svg fill="none" stroke="#f0c24a" stroke-width="1.8"><use href="#i-sanity"/></svg></dt><dd>Sanity. Lamps bring it back. If it runs out, demons come and only light can save you.</dd>
-    <dt><svg fill="none" stroke="#d8483a" stroke-width="1.8"><use href="#i-health"/></svg></dt><dd>Health. The lower it is, the slower you catch your breath.</dd>
-    <dt><svg fill="none" stroke="#7fc0a2" stroke-width="1.8"><use href="#i-stamina"/></svg></dt><dd>Stamina, for running, hauling and pushing. Rest gets you halfway back.</dd>
-    <dt><svg fill="none" stroke="#f3e2b4" stroke-width="1.8" stroke-linecap="round"><use href="#i-pill"/></svg></dt><dd>A light pill keeps you sane for a minute. If you forget, it burns by itself to save you.</dd>
-    <dt><svg fill="none" stroke="#f3e2b4" stroke-width="1.8" stroke-linecap="round"><use href="#i-canteen"/></svg></dt><dd>Bandages heal you. A canteen fills your stamina. Search for them.</dd>
-  </dl>
-  <p id="hintNow" hidden></p>
-  <div class="row"><button class="plain" id="showHint">Give me a hint</button><button class="gold" id="closeHelp">Keep going</button></div>
-  <button class="turn"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-turn"/></svg><span>Play upright</span></button>
-</div>
-<!-- Between rooms: the next door, while the room behind it loads -->
-<div class="screen" id="door" hidden><p id="doorNumber"></p><h1 id="doorName"></h1><p id="doorTwists"></p><i><u id="doorBar"></u></i></div>
-<div class="screen see-through" id="ending" hidden><h1 id="endingWords"></h1><p id="endingNote"></p><button class="gold" id="again">Again</button><a class="plain" href="../../games.html">More free games</a></div>
-</div>
+</header>
 
-<script type="module" src="code/main.js"></script>
-<script type="module">
-  import { showOpening } from "../kit/opening.js";
-  showOpening({ title: ["Immortal", "Portal"], lead: "Every door is the wrong one. Except one.", enter: "Step through", way: "sideways", inside: document.getElementById("stage") });
-</script>
-<script src="../kit/counter.js" data-game="immortal-portal" defer></script>
+<main id="main">
+
+<div class="page-hero"><div class="wrap split page-split">
+  <div class="reveal">
+    <span class="eyebrow">Free game · Coming soon</span>
+    <h1>Immortal Portal</h1>
+    <p>A 3D escape room in space. Solve the room, keep your mind, and wake the portal. Something in there only moves when you look away.</p>
+    <div class="pill-row"><span class="pill">Escape room</span><span class="pill">Spooky</span><span class="pill">3D</span></div>
+    <div class="ctas"><a class="btn btn-gold" href="../../games/orbit-suck/index.html"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5v-7z"/></svg>Play Orbit Suck now</a><a class="btn btn-glass" href="../../games.html">All games</a></div>
+  </div>
+  <figure class="merch-hero-img soon-art reveal"><picture class=""><source srcset="../../assets/images/brand/game-immortal-portal.webp" type="image/webp"><img src="../../assets/images/brand/game-immortal-portal.jpg" width="1280" height="560" alt="A scene from Immortal Portal"></picture></figure>
+</div></div>
+</main>
+<footer class="foot-hub">
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <div class="brand"><a href="../../index.html"><img src="../../assets/images/sgt-logo-96.webp" width="48" height="33" alt="SGT Ecosystems home"></a><span class="brand-name"><a href="../../index.html">SGT ECOSYSTEMS</a><small>Tech · Play · <details class="font-menu"><summary>Create</summary><span class="font-menu-list"><a href="https://www.youtube.com/watch?v=jVhlJNJopOQ" target="_blank" rel="noopener">Papyrus</a><a href="https://www.youtube.com/watch?v=jVhlJNJopOQ" target="_blank" rel="noopener">Papyrus, but bold</a><a href="https://www.youtube.com/watch?v=jVhlJNJopOQ" target="_blank" rel="noopener">Papyrus (recommended)</a></span></details></small></span></div>
+        <p>Every SGT enterprise, in one place.</p>
+      </div>
+      <div><h4>Enterprises</h4><ul>
+        <li><a href="../../tech-hub/index.html">SGT Tech-Hub</a></li>
+        <li><a href="../../twitch.html">Saturn Gold Tycoon</a></li>
+        <li><a href="../../merch.html">Merch store</a></li>
+      </ul></div>
+      <div><h4>Play &amp; create</h4><ul>
+        <li><a href="../../games.html">Free games</a></li>
+        <li><a href="../../helpdesk.html">AI Helpdesk 2.0</a></li>
+        <li><a href="../../ecosystem.html#projects">Projects</a></li>
+      </ul></div>
+      <div><h4>SGT Ecosystems</h4><ul>
+        <li><a href="../../about.html">About</a></li>
+        <li><a href="../../ecosystem.html">All ventures</a></li>
+        <li><a href="../../news.html">Updates</a></li>
+        <li hidden data-rare-egg><a href="https://www.youtube.com/watch?v=jVhlJNJopOQ" target="_blank" rel="noopener">Font complaints (1)</a></li>
+        <li><a href="../../help.html">Help &amp; feedback</a></li>
+      </ul></div>
+    </div>
+    <nav class="foot-social" aria-label="Follow Saturn Gold Tycoon"><b>Follow Saturn Gold Tycoon</b><a class="st-chip" href="https://twitch.tv/saturngoldtycoon" rel="noopener">Twitch</a><a class="st-chip" href="https://youtube.com/@saturngoldtycoon" rel="noopener">YouTube</a><a class="st-chip" href="https://tiktok.com/@saturngoldtycoon" rel="noopener">TikTok</a><a class="st-chip" href="https://instagram.com/saturngoldtycoon" rel="noopener">Instagram</a><a class="st-chip" href="https://www.facebook.com/share/1FV5PKtXhZ/" rel="noopener">Facebook</a><a class="st-chip" href="https://snapchat.com/t/IVWx4I7a" rel="noopener">Snapchat</a><a class="st-chip" href="https://twitter.com/saturngoldtycoon" rel="noopener">X / Twitter</a><a class="st-chip" href="https://discord.gg/nBhwZ4Ms7G" rel="noopener">Discord</a></nav>
+    
+    <div class="foot-bottom">
+      <span class="copyright-flip" role="button" tabindex="0" data-copyright-flip>© <span data-year>2026</span> SGT Ecosystems, Ltd. All rights reserved.</span>
+      <span>Set in Sora, Inter, Orbitron and <a href="https://www.youtube.com/watch?v=jVhlJNJopOQ" target="_blank" rel="noopener">one we don't talk about</a>.</span>
+    </div>
+  </div>
+</footer>
+<!--hd--><div class="hd" data-hd>
+  <button class="hd-bubble" type="button" aria-label="Open AI Helpdesk 2.0 (parody)" aria-haspopup="dialog" aria-controls="hdPanel" aria-expanded="false">
+    <img class="hd-face" src="../../assets/images/brand/agent-44c-face.webp" width="40" height="40" alt=""><span class="hd-dot" aria-hidden="true"></span><span class="hd-label">AI Helpdesk 2.0</span>
+  </button>
+  <div class="hd-panel" id="hdPanel" role="dialog" aria-modal="true" aria-labelledby="hdTitle" hidden>
+    <div class="hd-head">
+      <img src="../../assets/images/brand/agent-44c-face.webp" width="80" height="80" alt="">
+      <div><b id="hdTitle">AI Helpdesk 2.0</b><small>A parody. Not real support. Not real anything.</small></div>
+      <button class="hd-close" type="button" aria-label="Close the AI Helpdesk parody">×</button>
+    </div>
+    <div class="hd-log" aria-live="polite">
+      <p class="hd-msg bot">Welcome to AI Helpdesk 2.0. You are caller <b>#4,812</b>.</p>
+      <p class="hd-msg note">Agent 44-C has been on hold since the last solar eclipse. You're right behind him.</p>
+    </div>
+    <div class="hd-chips">
+      <button type="button" class="hd-chip">Talk to a human</button>
+      <button type="button" class="hd-chip">My thing is broken</button>
+      <button type="button" class="hd-chip">Where's Agent 44-C?</button>
+    </div>
+    <div class="hd-input"><label class="sr" for="hdText">Type a message to the parody helpdesk</label>
+      <input id="hdText" type="text" autocomplete="off" placeholder="Describe your problem in detail. We won't read it.">
+      <button type="button" class="hd-send">Send</button></div>
+    <p class="hd-hold">Hold music: a single kazoo, looping. (Muted for your safety.)</p>
+    <div class="hd-handoff"><b>Nervous about AI?</b> So are we. <a href="../../helpdesk.html">Visit the front desk</a></div>
+  </div>
+</div><!--/hd-->
+
+<script src="../../script.js" defer></script>
 </body>
 </html>

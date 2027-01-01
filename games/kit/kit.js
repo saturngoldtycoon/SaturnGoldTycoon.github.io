@@ -74,13 +74,14 @@ export function say(words, seconds = 2.5) {
 
 // ----- THE HAND that shows you what to do -----
 // It only shows up when something is new. what is "slide", "tap" or "hold".
+// "slideUp" only draws the hand: the game moves it.
 export function drawHand(pen, x, y, what, time) {
   const beat = (time * 0.8) % 1;
   const slide = what === "slide" ? Math.sin(time * 2.4) * 60 : 0;
-  const push = what === "slide" ? 0 : Math.max(0, Math.sin(beat * Math.PI * 2)) * 10;
+  const push = what.startsWith("slide") ? 0 : Math.max(0, Math.sin(beat * Math.PI * 2)) * 10;
   pen.save();
   pen.translate(x + slide, y + 14 - push);
-  if (what !== "slide") {
+  if (!what.startsWith("slide")) {
     pen.strokeStyle = `rgba(255,255,255,${0.9 - beat * 0.9})`;
     pen.lineWidth = 3;
     pen.beginPath();

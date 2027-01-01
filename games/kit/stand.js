@@ -70,7 +70,7 @@ export function createStage() {
 
 // ----- CUTOUTS -----
 // Loads one of the crew and draws it with a white sticker edge.
-const EDGE = 11;
+const EDGE = 6;
 export function cutout(name, { edge = "#fffdf6" } = {}) {
   const paper = document.createElement("canvas");
   paper.width = paper.height = 512;
@@ -106,6 +106,7 @@ export function createStandee(name, { size = 1, foot = "#8a5a33" } = {}) {
   const looks = {};
   const skin = new THREE.MeshStandardMaterial({
     alphaTest: 0.5,
+    alphaToCoverage: true, // smooth edges
     roughness: 0.55,
     side: THREE.DoubleSide,
     emissiveIntensity: 0.42,
