@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Name Coming Soon (demo) | Saturn Gold Tycoon</title>
+<meta name="description" content="Catch people falling off a crumbling ledge and bounce them to safety. A free demo, right in your browser.">
+<link rel="canonical" href="https://saturngoldtycoon.com/games/ledge/">
+<link rel="icon" href="../../assets/images/favicon-sgt.png">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+  <canvas id="view" aria-label="Name Coming Soon"></canvas>
+  <div id="bar" hidden><span id="left"></span><span id="right"></span></div>
+  <div id="say" role="status"></div>
+  <div class="screen" id="title"><div>
+    <p class="from">Saturn Gold Tycoon presents a demo</p>
+    <h1>Name Coming Soon</h1>
+    <p>The ledge is crumbling and people are falling. Somebody should catch them. That somebody is you.</p>
+    <ul>
+      <li>Slide your finger to move the net.</li>
+      <li>Bounce people across to the roof on the right. The edge of the net throws them farther.</li>
+      <li>Rocks fall too. Let those go.</li>
+    </ul>
+    <button class="main" id="play">Play</button>
+    <a class="button quiet" href="../../games.html">More free games</a>
+    <span data-visitors="ledge"></span>
+  </div></div>
+  <div class="screen" id="end" hidden><div>
+    <h1 id="heading"></h1>
+    <p id="lines"></p>
+    <p class="best" id="best"></p>
+    <button class="main" id="again">Play again</button>
+    <a class="button quiet" href="../../games.html">More free games</a>
+  </div></div>
+  <script src="../kit/counter.js" data-game="ledge" defer></script>
+  <script type="module" src="game.js"></script>
+</body>
+</html>

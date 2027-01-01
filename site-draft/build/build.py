@@ -190,28 +190,19 @@ GAMES = [
     {'title': 'Orbit Suck', 'href': 'games/orbit-suck/index.html', 'url_key': 'game_url', 'status': 'Play now', 'art': 'keyart-orbit-suck',
      'text': 'Planets roll in along an orbit. Place them into the lanes, match and clear chains to score, and drop the rare gold Saturn to clear the board. Solo score-chase with your best score saved. Gold wordmark title screen, the SGT mark and Mission Control pup facts built in.',
      'tags': ['Puzzle', 'Score-chase', 'Phone & desktop']},
-]
-
-# Games that are on the way (Ronald, Dec 31, 2026). Each one gets a card on the Free Games page.
-# When a game is ready, move it up into GAMES. The pictures are his own art and a photo of the real game.
-COMING_GAMES = [
-    {'title': 'Immortal Portal', 'status': 'In the works', 'art': 'game-immortal-portal',
-     'alt': 'A dark, wet room from the game: the portal at the far end and Saturn outside the windows',
-     'text': 'A 3D escape room in space. Solve the room, keep your mind, and wake the portal. Something in there is following you.',
+    {'title': 'Immortal Portal', 'href': 'games/immortal-portal/index.html', 'url_key': 'immortal_portal_url', 'status': 'Play the demo', 'button': 'Play the demo', 'art': 'game-immortal-portal',
+     'text': 'A 3D escape room in space. Solve the room, keep your mind, and wake the portal. Something in there only moves when you look away. The demo has three rooms and three levels: Simple, Normal and Genius.',
      'tags': ['Escape room', 'Spooky', '3D']},
-    {'title': 'Pup Quoin: Vault Patrol', 'status': 'Coming soon', 'art': 'game-vault-patrol',
-     'alt': 'Harrison in a suit, Cody with popcorn and Dusty in a space suit',
+    {'title': 'Pup Quoin: Vault Patrol', 'href': 'games/vault-patrol/index.html', 'url_key': '', 'status': 'Play the demo', 'button': 'Play the demo', 'art': 'game-vault-patrol',
      'text': 'Harrison, Cody and Dusty have a vault to guard. Set your traps before dark, then watch the night and hope they work.',
      'tags': ['Strategy', 'Traps', 'Dogs']},
-    {'title': 'Saturn Tycoon', 'status': 'Coming soon', 'art': 'game-saturn-tycoon',
-     'alt': 'An astronaut on a golden throne in front of Saturn',
+    {'title': 'Saturn Tycoon', 'href': 'games/saturn-tycoon/index.html', 'url_key': '', 'status': 'Play the demo', 'button': 'Play the demo', 'art': 'game-saturn-tycoon',
      'text': 'One battered ship and a long way to go. Take the safe road or the gold road, and build a shipping empire.',
      'tags': ['Tycoon', 'Space', 'Risky choices']},
-    {'title': 'The Gold Standard', 'status': 'Coming soon', 'art': 'game-gold-standard',
-     'alt': 'A grinning gold Saturn in a top hat and monocle',
+    {'title': 'The Gold Standard', 'href': 'games/gold-standard/index.html', 'url_key': '', 'status': 'Play the demo', 'button': 'Play the demo', 'art': 'game-gold-standard',
      'text': 'Run a vaudeville show from the wings. Line up the acts, fix what breaks, and keep the crowd on your side.',
      'tags': ['Showbiz', 'Quick thinking', 'Comedy']},
-    {'title': 'Name coming soon', 'status': 'Coming soon', 'art': None,
+    {'title': 'Name coming soon', 'href': 'games/ledge/index.html', 'url_key': '', 'status': 'Play the demo', 'button': 'Play the demo', 'art': 'game-ledge',
      'text': 'The ledge is crumbling and people are falling. Somebody should catch them. That somebody is you.',
      'tags': ['Rescue', 'Quick hands']},
 ]
@@ -605,11 +596,11 @@ def cta_band(r='{R}'):
 def merch_band(r='{R}'):
     """Shared merch teaser for brand/hub pages (characters only, no prices)."""
     return f'''<section style="padding-top:0"><div class="wrap"><div class="glass merch-band reveal">
-  <figure class="merch-band-photo">{art('merch/drop-well-damn-hat', r, 'Washed black dad hat with well, damn. stitched in gold script', w=832, h=1040)}</figure>
+  <figure class="merch-band-photo">{art('merch/stay-golden-sleeve-tee', r, 'Black tee with Stay Golden! across the back and little Ronald on both sleeves', w=900, h=900)}</figure>
   <div>
     <span class="eyebrow">SGT Merch</span>
     <h2 style="margin:10px 0 10px">Wear the crew.</h2>
-    <p>Stitched logos, big back prints and very committed socks. The first drop is here to look at.</p>
+    <p>Tees, hoodies, hats and stickers with the gold planet and the crew.</p>
     <div class="ctas"><a class="btn btn-glass" href="{r}merch.html">See the merch {I('arrow')}</a></div>
   </div>
 </div></div></section>'''
@@ -710,7 +701,7 @@ def home():
       {div('tech-hub/index.html', 'tech-kitchen-table', 'A laptop opened up for repair on a kitchen table', 'Fix · In-home tech support', 'SGT Tech-Hub', 'Computer repair, virus removal and data recovery at your home or office, across ' + C['area'] + '.', 'Visit Tech-Hub', 1080, 720)}
       {div('twitch.html', 'scene-starting', 'Stream starting soon screen with a gold ringed planet', 'Watch · Streaming', 'Saturn Gold Tycoon', 'The streaming channel. Twitch, YouTube, TikTok and the rest, all in one place.', 'Enter the orbit', 960, 540)}
       {div('games.html', 'keyart-orbit-suck', 'A gold ringed planet with smaller planets on its orbit', 'Play · Browser games', 'The Arcade', 'Original games you play right in the browser, free, on phone or desktop.', 'Open the arcade', 1680, 720)}
-      {div('merch.html', 'merch/mock-hoodie-sgt', 'Black hoodie with the gold SGT planet on the chest', 'Wear · Store', 'SGT Merch', 'Hats, tees, hoodies and stickers with the SGT marks and characters.', 'See the merch', 900, 900)}
+      {div('merch.html', 'merch/stay-golden-sleeve-tee', 'Black tee with Stay Golden! across the back and little Ronald on both sleeves', 'Wear · Store', 'SGT Merch', 'Hats, tees, hoodies and stickers with the SGT marks and characters.', 'See the merch', 900, 900)}
     </div>
   </div>
 </section>
@@ -739,7 +730,7 @@ def home():
     </div>
     <div class="latest-rail">
       {latest('games.html', 'keyart-orbit-suck', 'Orbit Suck key art: a gold ringed planet', 'Play now', 'Orbit Suck', 'Match the planets, drop the gold Saturn, chase the high score.', 1680, 720)}
-      {latest('merch.html', 'merch/drop-everyone-is-watching-tee', 'Washed black tee with the grinning gold Saturn on the back', 'First drop', 'Six new pieces', 'Tees, a crewneck, a hat, a beanie and socks are set for the store.', 832, 1040)}
+      {latest('merch.html', 'merch/stay-golden-sleeve-tee', 'Black tee with Stay Golden! across the back and little Ronald on both sleeves', 'New tee', 'Stay Golden Sleeve Tee', 'Stay Golden! on the back, and a little Ronald on each sleeve.', 900, 900)}
       {latest('twitch.html', 'scene-ending', 'Stream ending screen in black and gold', 'Revamp', 'The new show', 'The channel is reloading. Follow to catch the return.', 960, 540)}
     </div>
   </div>
@@ -1256,110 +1247,109 @@ def about():
 
 # ------------------------------------------------------------------ MERCH (shared across the ecosystem)
 # Prices = suggested retail from ../merch-plan.md (Fourthwall, late-2026 base costs). Change here only.
-MERCH_PRICES = {'sticker': 7, 'stickerpack': 18, 'hat': 30, 'tee': 28, 'hoodie': 50, 'mug': 18, 'creamtee': 25}
-# (category, product name, kind, image, image-type)  image-type: 'mock' = photo mockup, 'd' = design file, 's' = sticker file
+MERCH_PRICES = {'sticker': 7, 'stickerpack': 18, 'hat': 30, 'tee': 28, 'hoodie': 50, 'creamtee': 25}
+KIND_LABEL = {'sticker': '3" kiss-cut vinyl', 'stickerpack': '3-pack, 3" vinyl', 'hat': 'Embroidered dad hat', 'tee': 'Unisex premium tee', 'hoodie': 'Pullover hoodie', 'creamtee': 'Soft cream unisex tee'}
+
+# REAL PRODUCTS ONLY (Ronald, Dec 31, 2026: "Put all the real merch on the site. Remove mock ups.")
+# Every picture here is Fourthwall's own picture of the product. No concept art, no design files.
+# A product shows up on the page once its picture is in build/brand/merch/ as both .jpg and .webp.
+# Until then the page skips it, so a product can never go up with a made-up picture.
+# Each line is: (category, product name, kind, picture name, what the picture shows)
 MERCH = [
-  ('Hats', 'Gold Mark Dad Hat', 'hat', 'mock-hat-symbol', 'mock', 'Black dad hat, the Saturn Gold Tycoon mark in gold thread'),
-  ('Hats', 'SGT Planet Dad Hat', 'hat', 'd-sgt-logo', 'd', 'Dad hat, the gold SGT ringed-planet logo'),
-  ('Tees & Hoodies', 'Hype Tee', 'tee', 'mock-tee-hype', 'mock', 'Black tee, the hype emote across the chest'),
-  ('Tees & Hoodies', 'Headset Mascot Tee', 'tee', 'd-mascot-ring', 'd', 'Black tee, the headset mascot with the gold ring'),
-  ('Tees & Hoodies', 'Gold Mark Tee', 'tee', 'mock-tee-symbol', 'mock', 'Black tee, the gold Saturn, Au and monocle mark printed across the chest'),
-  # The Stay Golden tee, Ronald's direction Dec 31, 2026: little Ronald on both sleeves, Stay Golden! across the back.
-  # The card picture is Fourthwall's real product photos (back view and sleeve view side by side).
-  ('Tees & Hoodies', 'Stay Golden Sleeve Tee', 'tee', 'stay-golden-sleeve-tee', 'mock', 'Black tee: little Ronald printed on both sleeves, with the words Stay Golden! in gold and purple across the back'),
-  ('Tees & Hoodies', 'SGT Planet Hoodie', 'hoodie', 'mock-hoodie-sgt', 'mock', 'Black hoodie, the gold SGT ringed-planet logo'),
-  # The catchphrase stickers Ronald approved on Dec 31, 2026. The Crew pack is the three dogs.
-  ('Stickers', 'Sticker Pack: The Crew', 'stickerpack', 'sticker-pack-the-crew', 'mock', 'Three dog stickers: Harrison, CFO, Dusty the astronaut pup, and Cody the halo pup with popcorn'),
-  ('Stickers', 'Harrison, CFO', 'sticker', 'sticker-harrison-cfo', 's', 'Round cream sticker: Harrison the dog in a suit with a profits chart, Harrison, CFO in red on top, and Chief Food Officer stamped in red below'),
-  ('Stickers', 'Houston, We Have Treats', 'sticker', 'sticker-houston-we-have-treats', 's', 'Round orange sticker: Dusty the astronaut pup at the controls, with the words Houston, we have treats. Dusty, mission control'),
-  ('Stickers', 'Good Boy, Allegedly', 'sticker', 'sticker-good-boy-allegedly', 's', 'Purple sticker: Cody the halo pup with popcorn and the words Good boy. Allegedly.'),
-  ('Stickers', 'Let’s Get Dazzled', 'sticker', 'sticker-lets-get-dazzled', 's', 'Purple and pink burst sticker: the hype face with the words Let’s get dazzled'),
-  ('Stickers', 'Well, Damn', 'sticker', 'sticker-well-damn', 's', 'Teal and yellow sticker: the dizzy face with the words Well, damn.'),
-  ('Stickers', 'Frrr Fu** Sake!', 'sticker', 'sticker-frrr-sake', 's', 'Red burst sticker: the angry face with the words Frrr fu** sake!'),
-  ('Stickers', 'Be Golden', 'sticker', 'sticker-be-golden', 's', 'Orange sunrise sticker: the smug face with the words Be golden.'),
-  ('Stickers', 'Nature’s First Green', 'sticker', 'sticker-natures-first-green', 's', 'Round green sticker: the gold SGT planet with the words Nature’s first green is gold'),
-  ('Stickers', 'One More Game', 'sticker', 'sticker-one-more-game', 's', 'Navy and pink sticker: the gamer face with the words One more game'),
-  ('More', 'Halo Pup Mug', 'mug', 'd-halo-pup', 'd', '11oz mug, the halo pup with popcorn'),
-  ('More', 'Dizzy Morning Mug', 'mug', 'd-emote-dizzy', 'd', '11oz mug, the dizzy Saturn-eyes emote'),
-  # A real product, not an easter egg (Ronald, Dec 31, 2026). It sits next to the sold-out autograph.
-  ('More', 'The Papyrus Tee', 'creamtee', 'papyrus-tee', 'mock', 'Soft cream tee with Papyrus! -Steven in blue, in the Papyrus font'),
-]
-KIND_LABEL = {'sticker': '3" die-cut vinyl', 'stickerpack': '3-pack, 3" die-cut vinyl', 'hat': 'Embroidered dad hat', 'tee': 'Unisex premium tee', 'hoodie': 'Pullover hoodie', 'mug': '11oz ceramic mug', 'creamtee': 'Soft cream unisex tee'}
-MERCH_CAST = [('d-mascot-ring', 'Headset mascot'), ('d-emote-hype', 'Hype'), ('d-emote-gamer', 'Gamer'),
-              ('d-emote-smug', 'Smug'), ('d-emote-dizzy', 'Dizzy'), ('d-emote-angry', 'Angry'),
-              ('d-thor-chibi', 'The viking'), ('d-astro-pup', 'Astro pup'), ('d-halo-pup', 'Halo pup'),
-              ('d-sgt-logo', 'SGT planet')]
-
-# THE FIRST DROP: the six pieces Ronald approved on Dec 31, 2026. They sit at the top of the page.
-# Each line is: (name, small label, price in dollars, picture name, what the picture shows)
-FIRST_DROP = [
-  ('Everyone Is Watching Tee', 'Heavyweight tee, back print', 25, 'drop-everyone-is-watching-tee', 'Washed black tee seen from behind: the grinning gold Saturn in a top hat and monocle, with the words Everyone is watching, except you'),
-  ('Orbit Crewneck', 'Stitched crewneck', 38, 'drop-orbit-crewneck', 'Forest green crewneck with a small gold SGT planet stitched on the chest'),
-  ('Well, Damn Hat', 'Stitched dad hat', 28, 'drop-well-damn-hat', 'Washed black dad hat with well, damn. stitched in gold script'),
-  ('Employee of the Month Tee', 'Heavyweight tee, back print', 25, 'drop-employee-of-the-month-tee', 'Ivory tee seen from behind: Harrison the dog in a suit holding a profits chart, with the words Employee of the month, Harrison, CFO'),
-  ('Orbit Beanie', 'Stitched cuffed beanie', 24, 'drop-orbit-beanie', 'Black cuffed beanie with the gold SGT planet stitched on the front'),
-  ('Orbit Socks', 'Crew socks', 16, 'drop-orbit-socks', 'Purple crew socks covered in small gold ringed planets and stars'),
+  ('Tees & Hoodies', 'Stay Golden Sleeve Tee', 'tee', 'stay-golden-sleeve-tee', 'Black tee: little Ronald printed on both sleeves, with the words Stay Golden! in gold and purple across the back'),
+  ('Tees & Hoodies', 'Gold Mark Tee', 'tee', 'real-gold-mark-tee', 'Black tee, the gold Saturn, Au and monocle mark printed across the chest'),
+  ('Tees & Hoodies', 'SGT Planet Hoodie', 'hoodie', 'real-sgt-planet-hoodie', 'Black hoodie, the gold SGT ringed-planet logo'),
+  ('Tees & Hoodies', 'The Papyrus Tee', 'creamtee', 'papyrus-tee', 'Soft cream tee with Papyrus! -Steven in blue, in the Papyrus font'),
+  ('Hats', 'Gold Mark Dad Hat', 'hat', 'real-gold-mark-dad-hat', 'Black dad hat, the Saturn Gold Tycoon mark in gold thread'),
+  ('Hats', 'SGT Planet Dad Hat', 'hat', 'real-sgt-planet-dad-hat', 'Dad hat, the gold SGT ringed-planet logo'),
+  ('Stickers', 'Sticker Pack: The Crew', 'stickerpack', 'real-sticker-pack-the-crew', 'Three dog stickers: Harrison, CFO, Dusty the astronaut pup, and Cody the halo pup with popcorn'),
+  ('Stickers', 'Hype Sticker', 'sticker', 'real-hype-sticker', 'Sticker with the hype face'),
+  ('Stickers', 'Harrison, CFO', 'sticker', 'real-sticker-harrison-cfo', 'Round cream sticker: Harrison the dog in a suit with a profits chart, Harrison, CFO in red on top, and Chief Food Officer stamped in red below'),
+  ('Stickers', 'Houston, We Have Treats', 'sticker', 'real-sticker-houston-we-have-treats', 'Round orange sticker: Dusty the astronaut pup at the controls, with the words Houston, we have treats. Dusty, mission control'),
+  ('Stickers', 'Good Boy, Allegedly', 'sticker', 'real-sticker-good-boy-allegedly', 'Purple sticker: Cody the halo pup with popcorn and the words Good boy. Allegedly.'),
+  ('Stickers', 'Let’s Get Dazzled', 'sticker', 'real-sticker-lets-get-dazzled', 'Purple and pink burst sticker: the hype face with the words Let’s get dazzled'),
+  ('Stickers', 'Well, Damn', 'sticker', 'real-sticker-well-damn', 'Teal and yellow sticker: the dizzy face with the words Well, damn.'),
+  ('Stickers', 'Frrr Fu** Sake!', 'sticker', 'real-sticker-frrr-sake', 'Red burst sticker: the angry face with the words Frrr fu** sake!'),
+  ('Stickers', 'Be Golden', 'sticker', 'real-sticker-be-golden', 'Orange sunrise sticker: the smug face with the words Be golden.'),
+  ('Stickers', 'Nature’s First Green', 'sticker', 'real-sticker-natures-first-green', 'Round green sticker: the gold SGT planet with the words Nature’s first green is gold'),
+  ('Stickers', 'One More Game', 'sticker', 'real-sticker-one-more-game', 'Navy and pink sticker: the gamer face with the words One more game'),
 ]
 
-def merch_img(img, typ, alt):
-    if typ == 'mock':
-        return art('merch/' + img, '', alt, w=900, h=900)
-    return f'<div class="mock-card {typ}">{art("merch/" + img, "", alt, w=640, h=640)}</div>'
+def has_picture(picture):
+    """True once Fourthwall's picture of the product is in the folder."""
+    return all(os.path.exists(os.path.join(HERE, 'brand', 'merch', picture + ending)) for ending in ('.jpg', '.webp'))
+
+# HOW THE STORE OPENS: the links live in store-links.json, next to merch.html.
+# Paste a product's Fourthwall link next to its name, save, and its button turns into "Shop".
+# A product with no link keeps saying "Coming soon", so nobody can click on something that isn't for sale.
+# The builder never touches store-links.json, so the links stay safe when the site is rebuilt.
+def buy_button(name):
+    """Says "Store opening soon" until store-links.json has a link for this product."""
+    return f'<span class="btn btn-glass btn-sm is-soon" aria-disabled="true" data-product="{name}">Store opening soon</span>'
+
+def store_script():
+    """Reads store-links.json and turns on the buttons that have a link."""
+    bag = I('bag').replace("'", '&#39;')
+    return f"""<script>
+fetch('/store-links.json', {{ cache: 'no-cache' }}).then((answer) => answer.json()).then((links) => {{
+  const isLink = (link) => typeof link === 'string' && link.startsWith('https://');
+  if (!Object.values(links).some(isLink)) return; // the store isn't open yet
+  for (const button of document.querySelectorAll('[data-product]')) {{
+    const link = links[button.dataset.product];
+    if (!isLink(link)) {{ button.textContent = 'Coming soon'; continue; }}
+    const shop = document.createElement('a');
+    shop.className = 'btn btn-gold btn-sm'; shop.href = link; shop.rel = 'noopener'; shop.innerHTML = '{bag}Shop';
+    shop.setAttribute('aria-label', 'Shop ' + button.dataset.product);
+    button.replaceWith(shop);
+  }}
+  const label = document.getElementById('storeLabel'); if (label) label.textContent = 'SGT Merch';
+}}).catch(() => {{}}); // no links, no buttons. The page still works
+</script>"""
 
 def merch():
     url = C['store_url']
-    def card(cat, name, kind, img, typ, alt):
-        btn = (f'<a class="btn btn-gold btn-sm" href="{url}" rel="noopener">{I("bag")}Shop</a>' if url
-               else '<span class="btn btn-glass btn-sm is-soon" aria-disabled="true">Store opening soon</span>')
+    def card(cat, name, kind, picture, alt):
         return f'''<article class="glass product reveal">
-      <figure class="product-img">{merch_img(img, typ, alt)}</figure>
+      <figure class="product-img">{art('merch/' + picture, '', alt, w=900, h=900)}</figure>
       <div class="product-body"><span class="kicker">{KIND_LABEL[kind]}</span><h3>{name}</h3>
-      <div class="product-buy"><b class="product-price">${MERCH_PRICES[kind]}</b>{btn}</div></div>
+      <div class="product-buy"><b class="product-price">${MERCH_PRICES[kind]}</b>{buy_button(name)}</div></div>
     </article>'''
-    # The big cards for the first drop. They reuse the same button as every other product.
-    soon = (f'<a class="btn btn-gold btn-sm" href="{url}" rel="noopener">{I("bag")}Shop</a>' if url
-            else '<span class="btn btn-glass btn-sm is-soon" aria-disabled="true">Store opening soon</span>')
-    drop_cards = ''.join(f'''<article class="glass product drop-card reveal">
-      <figure class="product-img">{art('merch/' + picture, '', alt, w=832, h=1040)}</figure>
-      <div class="product-body"><span class="kicker">{label}</span><h3>{name}</h3>
-      <div class="product-buy"><b class="product-price">${price}</b>{soon}</div></div>
-    </article>''' for name, label, price, picture, alt in FIRST_DROP)
-    groups = ''
-    for cat in ['Hats', 'Tees & Hoodies', 'Stickers', 'More']:
-        items = ''.join(card(*m) for m in MERCH if m[0] == cat)
-        if cat == 'More': items += papyrus_autograph()  # easter egg: the autograph nobody can buy
-        groups += f'''<section style="padding-top:0" id="{cat.split()[0].lower()}"><div class="wrap">
-  <div class="head reveal"><span class="eyebrow">{cat.replace('&', '&amp;')}</span></div>
+    # One section per category. A category with nothing to show yet is left out.
+    groups, links = '', ''
+    for category in ['Tees & Hoodies', 'Hats', 'Stickers']:
+        items = ''.join(card(*product) for product in MERCH if product[0] == category and has_picture(product[3]))
+        if not items: continue
+        if category == 'Tees & Hoodies': items += papyrus_autograph()  # easter egg: the autograph nobody can buy
+        spot, label = category.split()[0].lower(), category.replace('&', '&amp;')
+        links += f'<a href="#{spot}">{label}</a>'
+        groups += f'''<section style="padding-top:0" id="{spot}"><div class="wrap">
+  <div class="head reveal"><h2>{label}</h2></div>
   <div class="product-grid">{items}</div>
 </div></section>'''
-    cast = ''.join(f'<figure class="cast-tile reveal">{art("merch/" + n, "", a, w=640, h=640)}<figcaption>{a}</figcaption></figure>' for n, a in MERCH_CAST)
+    category_menu = f'<nav class="cat-nav wrap reveal" aria-label="Merch categories">{links}</nav>' if links.count('<a') > 1 else ''
     notify = (f'<a class="btn btn-gold" href="{url}" rel="noopener">{I("bag")}Shop the store</a>' if url
               else f'<a class="btn btn-violet" href="{C["instagram"]}" rel="noopener">{I("star")}Get notified</a>')
     b = f'''
 <div class="page-hero merch-hero"><div class="wrap split page-split">
   <div class="reveal">
-    <span class="eyebrow">SGT Merch{' · Store opening soon' if not url else ''}</span>
+    <span class="eyebrow" id="storeLabel">SGT Merch{' · Store opening soon' if not url else ''}</span>
     <h1>Wear the <span class="gold-text">orbit.</span></h1>
-    <p>Clothes first, merch second. Small stitched logos, big back prints and very committed socks. Made when you order, shipped to your door.</p>
-    <div class="ctas"><a class="btn btn-gold" href="#drop">See the first drop {I('arrow')}</a>{notify}</div>
+    <p>The gold mark, the SGT planet, the crew and a very excited little Ronald. Made when you order, shipped to your door.</p>
+    <div class="ctas"><a class="btn btn-gold" href="#tees">See the merch {I('arrow')}</a>{notify}</div>
   </div>
-  <figure class="merch-hero-img reveal">{art('merch/drop-everyone-is-watching-tee', '', FIRST_DROP[0][4], w=832, h=1040, lazy=False)}</figure>
+  <figure class="merch-hero-img reveal">{art('merch/stay-golden-sleeve-tee', '', 'Black tee with Stay Golden! across the back and little Ronald on both sleeves', w=900, h=900, lazy=False)}</figure>
 </div></div>
-<section style="padding-top:10px" id="drop"><div class="wrap">
-  <div class="head reveal"><span class="eyebrow">The first drop</span><h2>Six pieces. One orbit.</h2></div>
-  <div class="product-grid drop-grid">{drop_cards}</div>
-</div></section>
-<section style="padding-top:0"><div class="wrap"><div class="head reveal" style="margin-bottom:0"><span class="eyebrow">The classics</span><h2>The gold mark and the crew.</h2></div></div></section>
-<nav class="cat-nav wrap reveal" aria-label="Merch categories"><a href="#hats">Hats</a><a href="#tees">Tees &amp; Hoodies</a><a href="#stickers">Stickers</a><a href="#more">More</a></nav>
+{category_menu}
 {groups}
 <section style="padding-top:0"><div class="wrap"><div class="glass cta-band reveal">
   <span class="eyebrow">Printed to order</span>
   <h2>No warehouse. No leftovers. Just your order.</h2>
-  <p>Every item is made when you order it and shipped straight to you. The pictures here are previews, not photos of finished items. Final colors and stitching can look a little different.</p>
+  <p>Every item is made when you order it and shipped straight to you. The pictures come from Fourthwall, the company that makes them. Final colors and stitching can look a little different.</p>
 </div></div></section>
+{store_script()}
 '''
     return page('merch.html', 'SGT Merch | Stickers, Hats, Tees & Hoodies',
-                'SGT merch: stitched crewnecks, hats and beanies, big back-print tees, socks, stickers and mugs with the gold SGT planet and the crew.',
+                'SGT merch: tees, hoodies, hats and stickers with the gold SGT planet, the gold mark and the crew. Made to order.',
                 b, 'merch', [ORG], sec='merch')
 
 # ------------------------------------------------------------------ ACTING
@@ -1425,16 +1415,6 @@ def acting():
                 b, 'acting', [person], sec='acting')
 
 # ------------------------------------------------------------------ FREE GAMES (arcade)
-# A small drawing for the rescue game, which has no art or name yet:
-# a crumbling ledge, somebody falling, and a blanket held out below.
-LEDGE_DRAWING = '''<svg class="ledge-drawing" viewBox="0 0 320 140" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M0 34h92l10 8-6 10 12 8-14 10-8 16-20 8-10 18-56 6"/>
-  <path d="M116 30l8 5-7 6zM128 52l6 3-5 6z"/>
-  <circle cx="176" cy="44" r="7"/><path d="M174 52l-6 20M172 58l-16-8M172 58l14-12M168 72l-14 8M168 72l4 16"/>
-  <path d="M128 112q44 22 88 0"/>
-  <circle cx="116" cy="96" r="6"/><path d="M116 102v20M116 108l12 4M116 122l-7 14M116 122l7 14"/>
-  <circle cx="228" cy="96" r="6"/><path d="M228 102v20M228 108l-12 4M228 122l-7 14M228 122l7 14"/>
-</svg>'''
 
 def games():
     def card(g):
@@ -1444,26 +1424,18 @@ def games():
             btn = f'<a class="btn btn-violet btn-sm" href="{url}" target="_blank" rel="noopener">{I("play")}Play free</a>'
         else:
             # No public link in CONFIG, so play the copy that lives on this site.
-            btn = f'<a class="btn btn-violet btn-sm" href="{g["href"]}">{I("play")}Play free</a>'
+            btn = f'<a class="btn btn-violet btn-sm" href="{g["href"]}">{I("play")}{g.get("button", "Play free")}</a>'
         more = ''
         tags = ''.join(f'<span class="pill">{t}</span>' for t in g['tags'])
         return f'''<article class="glass arcade-card reveal">{art_html}
       <div class="arcade-body"><span class="kicker">{'Free · ' + ('Play now' if url else g['status'])}</span><h3>{g['title']}</h3><p>{g['text']}</p>
-      <div class="pill-row">{tags}</div><div class="ctas">{btn}{more}</div></div></article>'''
+      <div class="pill-row">{tags}</div><div class="ctas">{btn}{more}</div><span data-visitors="{g['href'].split('/')[1]}"></span></div></article>'''
     cards = ''.join(card(g) for g in GAMES)
-    def coming_card(g):
-        if g['art']: picture = f'<div class="arcade-art">{art(g["art"], "", g["alt"], w=1280, h=560)}</div>'
-        else: picture = f'<div class="arcade-art empty">{LEDGE_DRAWING}</div>'
-        tags = ''.join(f'<span class="pill">{t}</span>' for t in g['tags'])
-        return f'''<article class="glass arcade-card coming reveal">{picture}
-      <div class="arcade-body"><span class="kicker">Free · {g['status']}</span><h3>{g['title']}</h3><p>{g['text']}</p>
-      <div class="pill-row">{tags}</div></div></article>'''
-    coming = [coming_card(g) for g in COMING_GAMES]
     b = f'''
 <div class="page-hero"><div class="wrap reveal">
   <span class="eyebrow">Free Games · SGT Ecosystems</span>
   <h1>The arcade is <span class="gold-text">free.</span></h1>
-  <p>Browser games from SGT Ecosystems. No downloads, no sign-ups. Here is what's playing and what's on the way.</p>
+  <p>Browser games from SGT Ecosystems. No downloads, no sign-ups. One is finished, and the rest are demos you can play right now.</p>
 </div></div>
 <section style="padding-top:6px"><div class="wrap"><div class="feature-game reveal">
   {art(GAMES[0]['art'], '', 'Orbit Suck key art', w=1680, h=720, lazy=False)}
@@ -1472,12 +1444,11 @@ def games():
   <div class="ctas">{(f'<a class="btn btn-gold btn-lg" href="{C["game_url"]}" target="_blank" rel="noopener">{I("play")}Play free</a>' if C['game_url'] else '<a class="btn btn-gold btn-lg" href="games/orbit-suck/index.html">Play free</a>')}<a class="btn btn-glass" href="game/index.html">How to play</a></div></div>
 </div></div></section>
 <section style="padding-top:10px"><div class="wrap arcade-grid">{cards}
-  {''.join(coming[:3])}
   {papyrus_arcade_card()}
-  {''.join(coming[3:])}
 </div></section>
+<script src="games/kit/counter.js" defer></script>
 <section style="padding-top:0"><div class="wrap"><div class="glass merch-band reveal">
-  <figure class="merch-band-photo">{art('merch/mock-tee-hype', '', 'Black tee with the hype emote', w=900, h=900)}</figure>
+  <figure class="merch-band-photo">{art('merch/stay-golden-sleeve-tee', '', 'Black tee with Stay Golden! across the back and little Ronald on both sleeves', w=900, h=900)}</figure>
   <div><span class="eyebrow">SGT Merch</span><h2 style="margin:10px 0 10px">Win a round, wear the crew.</h2>
   <p>Stickers, hats, tees and hoodies with the characters.</p>
   <div class="ctas"><a class="btn btn-glass" href="merch.html">See the merch {I('arrow')}</a></div></div>
@@ -1599,7 +1570,7 @@ FAQS = [
     ("How do I book a repair?",
      "On the <a href=\"{R}tech-hub/book.html\">booking page</a>, or by phone at (216) 971-THOR. The diagnostic is $50, credited toward your repair, and there is a $25 travel fee."),
     ("When is Immortal Portal coming?",
-     "It is in development. It goes on this site only when it is finished and approved, so there is no date yet. Orbit Suck is the game to play meanwhile."),
+     "The demo is here now: three rooms to escape, on the <a href=\"{R}games.html\">Free Games</a> page. The full game has more rooms, and it is still being built."),
     ("Are there secrets hidden on this site?",
      "Maybe. Keep your eyes open."),
 ]
@@ -1719,7 +1690,7 @@ def build():
     shutil.copytree(os.path.join(HERE,'brand','audio'), os.path.join(OUT,'assets/audio'))
     for fn in os.listdir(os.path.join(HERE,'fonts')): shutil.copy(os.path.join(HERE,'fonts',fn), os.path.join(OUT,'assets/fonts',fn))
     write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {C["domain"]}/sitemap.xml\n')
-    urls = ['', 'tech-hub/', 'tech-hub/services.html', 'tech-hub/book.html', 'game/', 'ecosystem.html', 'twitch.html', 'about.html', 'merch.html', 'news.html', 'media.html', 'RonaldScott-acting.html', 'games.html', 'helpdesk.html']
+    urls = ['', 'tech-hub/', 'tech-hub/services.html', 'tech-hub/book.html', 'game/', 'ecosystem.html', 'twitch.html', 'about.html', 'merch.html', 'news.html', 'media.html', 'RonaldScott-acting.html', 'games.html', 'helpdesk.html'] + [g['href'].replace('index.html', '') for g in GAMES]
     if C['help_page_ready']:
         urls.append('help.html')
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +

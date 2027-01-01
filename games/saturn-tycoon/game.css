@@ -1,0 +1,11 @@
+#port { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; max-width: 560px; max-height: 78dvh; overflow-y: auto; margin: auto; padding: 18px 16px max(18px, env(safe-area-inset-bottom)); display: grid; gap: 12px; background: linear-gradient(rgba(14, 10, 20, .0), rgba(14, 10, 20, .94) 14%, #0e0a14); }
+#port h2 { font-size: 24px; }
+#port .road, #port .buy { text-align: left; justify-items: start; gap: 4px; color: #f4f2ec; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .18); font-weight: 500; font-size: 16px; }
+#port .road b, #port .buy b { font: 700 18px/1.2 Sora, system-ui, sans-serif; }
+#port .gold { background: linear-gradient(rgba(243, 217, 139, .26), rgba(212, 175, 55, .12)); border-color: #d4af37; }
+#port .pay { color: #f3d98b; font-weight: 700; }
+#shop { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#port .buy { padding: 10px 12px; font-size: 14px; }
+#port .buy b { font-size: 15px; }
+
+#say { top: calc(max(10px, env(safe-area-inset-top)) + 44px); } /* below the meter */
