@@ -1,0 +1,50 @@
+/* THE OPENING: black marble, a double gold frame, and the gold ring around the name. */
+/* It looks the same in every game. Each game's own css only styles .name. */
+/* #opening measures itself (container), so it also works in a game that turns its own screen. */
+/* How far to stay from the edges of the phone. */
+:root { --safe-top: env(safe-area-inset-top); --safe-right: env(safe-area-inset-right); --safe-bottom: env(safe-area-inset-bottom); --safe-left: env(safe-area-inset-left); }
+#opening { position: fixed; inset: 0; z-index: 30; overflow: hidden; container-type: size; }
+.opening-page { position: absolute; inset: 0; text-align: center; color: #f3e9cf;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: max(38px, var(--safe-top)) 24px max(34px, var(--safe-bottom));
+  background:
+    radial-gradient(72% 46% at 50% 42%, rgba(255, 190, 84, .14), transparent 70%),
+    radial-gradient(70% 46% at 50% -6%, rgba(255, 190, 84, .16), transparent 68%),
+    repeating-linear-gradient(115deg, transparent 0 118px, rgba(247, 239, 219, .028) 118px 119px, transparent 119px 260px),
+    repeating-linear-gradient(24deg, transparent 0 170px, rgba(212, 175, 55, .035) 170px 171px, transparent 171px 340px),
+    linear-gradient(180deg, #0a0908 0%, #030303 55%, #070605 100%); }
+.opening-page::after { content: ""; position: absolute; inset: 12px; border: 1px solid rgba(212, 175, 55, .4); outline: 1px solid rgba(212, 175, 55, .2); outline-offset: -7px; pointer-events: none; }
+#opening p { margin: 0; }
+#opening .presents, #opening .from { font: 800 12px/1.3 Inter, system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #e8c766; }
+#opening .from { letter-spacing: .06em; }
+
+/* The ring. --ring is how wide it is. */
+.ring-and-name { --ring: min(100cqw, 760px); position: relative; width: var(--ring); aspect-ratio: 16 / 9; flex-shrink: 0; }
+.ring { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.16); mix-blend-mode: screen; pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 108% 98% at 50% 50%, #000 58%, transparent 99%); mask-image: radial-gradient(ellipse 108% 98% at 50% 50%, #000 58%, transparent 99%); }
+.ring.front { -webkit-mask-image: linear-gradient(transparent 52%, #000 74%); mask-image: linear-gradient(transparent 52%, #000 74%); }
+.ring-and-name .name { position: absolute; left: 50%; top: 44%; margin: 0; white-space: nowrap; transform: translate(-50%, -50%) rotate(-3deg); font-size: calc(var(--ring) * var(--name-in-ring, .13)); }
+.name { font-family: var(--letters); font-weight: 400; line-height: .92; }
+.name span { display: block; color: transparent; }
+
+.opening-words { width: min(384px, 100%); display: grid; gap: 16px; justify-items: center; }
+.opening-words > p:not(.from) { font: 700 18px/1.35 Inter, system-ui, sans-serif; text-wrap: balance; text-shadow: 0 1px 8px rgba(0, 0, 0, .9); }
+.diamond { width: 9px; height: 9px; background: #e9c558; transform: rotate(45deg); box-shadow: 0 0 10px rgba(240, 188, 46, .9); }
+#enter { width: 100%; min-height: 62px; margin-top: 8px; border: 0; border-radius: 16px; cursor: pointer; font: 400 24px/1.1 var(--letters); text-transform: uppercase; color: #1a1405; text-shadow: none;
+  background: linear-gradient(#ffedb0, #e9c558 38%, #c99a26 72%, #a87c14); box-shadow: 0 0 32px rgba(240, 188, 46, .55), 0 0 0 1px rgba(255, 233, 168, .7), 0 0 0 5px #0a0908, 0 0 0 6px rgba(212, 175, 55, .5); }
+#enter:active { transform: translateY(2px); }
+
+/* Sideways: the ring on the left, the words on the right */
+@container (orientation: landscape) and (max-height: 560px) {
+  .opening-page { display: grid; grid-template-columns: 56% 1fr; grid-template-rows: auto 1fr; align-items: center; justify-items: center; padding: 28px max(34px, var(--safe-right)) 28px max(20px, var(--safe-left)); }
+  #opening .presents { grid-column: 1 / 3; }
+  .ring-and-name { --ring: min(56cqw, 130cqh); }
+}
+
+/* TURN YOUR PHONE: a little phone that shows you which way this game is played */
+#turn { position: fixed; inset: 0; z-index: 99; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 30px; border: 0; width: 100%; background: rgba(4, 4, 6, .93); color: #f6efdd; font: 700 20px/1.35 Inter, system-ui, sans-serif; text-align: center; cursor: pointer; }
+#turn b { font-size: 26px; line-height: 1.2; color: #f0c14b; } #turn span { max-width: 300px; text-wrap: balance; } #turn small { font-size: 15px; font-weight: 600; opacity: .8; }
+#turn i { width: 62px; height: 112px; border: 5px solid #f0c14b; border-radius: 13px; animation: turn-phone 2.6s ease-in-out infinite; }
+#turn.upright i { animation-direction: reverse; }
+@keyframes turn-phone { 0%, 22% { transform: none; } 60%, 100% { transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { #turn i { animation: none; transform: rotate(-90deg); } #turn.upright i { transform: none; } }

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <link rel="icon" href="media/sgt-symbol.png">
+<link rel="stylesheet" href="../kit/opening.css">
 <title>Immortal Portal (demo) | Saturn Gold Tycoon</title>
 <link rel="canonical" href="https://saturngoldtycoon.com/games/immortal-portal/">
 <meta name="description" content="Play the free demo of Immortal Portal, a 3D escape room in space. Three rooms, three levels, and something that only moves when you look away.">
@@ -26,11 +27,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;background:#030303;z-index:20;
   padding:max(30px,calc(var(--top) + 12px)) calc(22px + var(--right)) max(28px,calc(var(--bottom) + 14px)) calc(22px + var(--left))}
 .screen.see-through{background:rgba(0,0,0,.72);justify-content:center;gap:22px}
-.presents{margin:0;color:#e8c766;font-size:12px;font-weight:800;letter-spacing:.24em;text-transform:uppercase}
-.hero{position:relative;width:min(720px,108cqw);aspect-ratio:16/9;flex:none}
-.hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;mix-blend-mode:screen}
-h1{font:700 clamp(38px,11.5cqw,82px)/1 TitleLetters,Georgia,serif;margin:0;color:#f0cf7a;letter-spacing:.02em}
-.hero h1{position:absolute;inset:0;display:grid;place-content:center;text-shadow:0 2px 0 #3c2606,0 0 34px #000}
+/* The name is written the same way on the opening (code/opening.js) and here */
+:root{--letters:TitleLetters,Georgia,serif}
+.name{--name-in-ring:.125;margin:0;font-weight:700;line-height:.95;letter-spacing:.02em}
+.name span{background:linear-gradient(#fff6d8,#f0cf7a 45%,#a8741a);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 2px 0 #3c2606) drop-shadow(0 0 12px #000)}
+#title .name{font-size:clamp(42px,13cqw,84px)}
+/* You can see the room behind the start page */
+#title.screen{background:linear-gradient(rgba(3,3,3,.5),rgba(3,3,3,.15) 35%,rgba(3,3,3,.75))}
+h1:not(.name){font:700 clamp(38px,11.5cqw,82px)/1 TitleLetters,Georgia,serif;margin:0;color:#f0cf7a;letter-spacing:.02em}
 button.gold{font:700 20px/1 TitleLetters,Georgia,serif;color:#241503;background:linear-gradient(#ffedb0,#d9a62e 55%,#a8741a);border:0;border-radius:12px;min-height:56px;width:min(360px,84cqw);letter-spacing:.06em;cursor:pointer}
 button:disabled{filter:saturate(.3) brightness(.6)}
 .plain{min-height:48px;width:min(360px,84cqw);border-radius:12px;border:1px solid rgba(240,207,122,.6);background:none;color:#f3e2b4;font:700 16px/1 system-ui;cursor:pointer}
@@ -121,8 +125,7 @@ button:disabled{filter:saturate(.3) brightness(.6)}
   #title{display:grid;grid-template:auto 1fr/1.1fr 1fr;gap:0 26px;align-items:center;justify-items:center}
   #title .turn{left:auto;transform:none;right:calc(10px + var(--right));top:calc(6px + var(--top))}
   #title .presents{grid-column:1/-1;padding-top:6px}
-  .hero{width:100%;height:100%;aspect-ratio:auto;min-height:0;max-height:300px}.hero h1{font-size:clamp(38px,7.6cqw,74px)}
-  #title #levels,#title #enter{grid-column:2;width:100%}#title .gold{width:100%;max-width:380px}#title .gold{min-height:52px}
+  #title .name{font-size:min(7.4cqw,20cqh);grid-column:1;align-self:center}  #title #levels,#title #enter{grid-column:2;width:100%}#title .gold{width:100%;max-width:380px}#title .gold{min-height:52px}
   #help{gap:10px}#help dl{max-width:820px;grid-template-columns:24px 1fr 24px 1fr;font-size:14px;gap:8px 12px}#help h2{font-size:22px}#help .gold,#help .plain{width:min(270px,40cqw);min-height:48px;font-size:17px}
   .screen.see-through{gap:14px}.see-through h1{font-size:54px}
   #page{gap:8px}#sheet{width:min(600px,74cqw);padding:15px 22px;font-size:18px;line-height:1.36}#pageNext{margin-top:9px!important;padding-top:8px}#pageBar .gold,.flip{min-height:44px;height:44px}#pageCount{position:absolute;right:calc(18px + var(--right));bottom:calc(14px + var(--bottom))}
@@ -176,8 +179,7 @@ a.plain{display:grid;place-items:center;text-decoration:none}
 </div>
 
 <div class="screen" id="title">
-  <p class="presents">Saturn Gold Tycoon presents</p>
-  <div class="hero"><video src="media/gold-ring.mp4" autoplay loop muted playsinline></video><h1>Immortal<br>Portal</h1></div>
+  <h2 class="name"><span>Immortal</span> <span>Portal</span></h2>
   <button class="gold" id="enter" disabled>Loading</button>
   <div id="levels" hidden>
     <button class="gold" id="carryOn" hidden>Continue</button>
@@ -226,6 +228,10 @@ a.plain{display:grid;place-items:center;text-decoration:none}
 </div>
 
 <script type="module" src="code/main.js"></script>
+<script type="module">
+  import { showOpening } from "../kit/opening.js";
+  showOpening({ title: ["Immortal", "Portal"], lead: "Every door is the wrong one. Except one.", enter: "Step through", way: "sideways", inside: document.getElementById("stage") });
+</script>
 <script src="../kit/counter.js" data-game="immortal-portal" defer></script>
 </body>
 </html>

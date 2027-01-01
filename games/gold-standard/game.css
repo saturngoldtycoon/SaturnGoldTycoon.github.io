@@ -1,8 +1,55 @@
-#bill { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; max-width: 560px; margin: auto; padding: 18px 16px max(18px, env(safe-area-inset-bottom)); display: grid; gap: 10px; background: linear-gradient(transparent, rgba(16, 6, 10, .95) 16%, #10060a); }
-#bill h2 { font-size: 21px; }
-#bill .act { text-align: left; justify-items: start; gap: 3px; color: #2a1208; background: linear-gradient(#f6e6bf, #e6cd94); border: 2px solid #7a1f1a; font-weight: 500; font-size: 15px; }
-#bill .act b { font: 800 18px/1.15 Sora, system-ui, sans-serif; }
-#bill .act i { font-style: normal; font-weight: 700; color: #7a1f1a; }
+/* The Gold Standard has the letters of an old movie palace, and a clapperboard. */
+@font-face { font-family: "Limelight"; src: url(../../assets/fonts/limelight.woff2); font-display: block; }
+:root { --letters: "Limelight", Georgia, serif; --gold: #f0c14b; --cream: #f6efdd; --tray: 274px; --stripes: repeating-linear-gradient(115deg, #f6efdd 0 18px, #121014 18px 36px); }
+#stage { z-index: 0; } #view { z-index: 1; }
+.name { line-height: .98; --name-in-ring: .15; }
+#title .name { font-size: clamp(38px, 8.6cqw, 92px); }
+.name span { background: linear-gradient(#fffbe3 8%, #ffe58a 30%, #e0a52e 62%, #8a5508 96%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 2px 0 #3a2204) drop-shadow(0 3px 8px #000); }
+.middle { background: rgba(8, 7, 10, .9); }
+.middle h2 { font-size: clamp(32px, 6cqw, 52px); color: var(--gold); }
+button { border-radius: 8px; }
+.main { font-size: 21px; }
+#bar { font: 400 20px/1.1 var(--letters); right: var(--tray); padding-top: max(16px, var(--safe-top)); }
+#score { font-size: 17px; }
+#right { padding-right: 52px; }
+#ask { position: absolute; right: 8px; top: 8px; font: 700 20px Inter, sans-serif; }
+#say { font: 400 30px/1.1 var(--letters); right: var(--tray); top: 42%; color: var(--gold); }
 
-#say { top: calc(max(10px, env(safe-area-inset-top)) + 44px); } /* below the meter */
-#bill h2 { text-shadow: 0 2px 6px #000, 0 0 16px #000; }
+/* THE CALL SHEET: what you can ask for. One row for each choice. */
+#tray { position: fixed; z-index: 4; right: 0; top: 0; bottom: 0; width: var(--tray); display: grid; grid-auto-rows: 1fr; gap: 6px; padding: 20px max(10px, var(--safe-right)) max(10px, var(--safe-bottom)) 12px; background: #17141a; box-shadow: -4px 0 0 #000, -7px 0 0 var(--gold); }
+#tray::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 12px; background: var(--stripes); }
+.row { display: grid; grid-template: auto 1fr / repeat(4, 1fr); gap: 4px 6px; max-height: 150px; }
+.row h3 { grid-column: 1 / -1; margin: 0; font: 400 15px/1.2 var(--letters); color: var(--gold); }
+.row button { position: relative; min-height: 0; padding: 4px 0 5px; gap: 3px; background: #2b2631; color: var(--cream); font: 700 12.5px/1 Inter, sans-serif; box-shadow: inset 0 0 0 1px rgba(246, 239, 221, .22); overflow: hidden; }
+.row button img, .row button svg { height: min(44px, 10cqh); width: 50px; object-fit: contain; margin: auto; }
+.row button[aria-pressed="true"] { background: var(--cream); color: #17141a; box-shadow: 0 0 0 3px var(--gold); }
+.row button.good::after, .row button.bad::after { position: absolute; right: 3px; top: 3px; width: 18px; border-radius: 9px; line-height: 18px; color: #fff; font-size: 13px; }
+.row button.good::after { content: "\2713"; background: #2c8a4b; } .row button.bad::after { content: "\2717"; background: #c8303a; }
+
+/* THE CLIENT: big before the take, small while it rolls */
+#client { position: fixed; z-index: 3; left: max(14px, var(--safe-left)); display: grid; color: #17141a; }
+#client p { margin: 0; }
+#client .who { font: 400 17px/1.1 var(--letters); } #client .who small { font: 600 13px/1 Inter, sans-serif; opacity: .75; margin-left: 6px; }
+#client.brief { top: 58px; bottom: max(12px, var(--safe-bottom)); right: calc(var(--tray) + 22px); max-width: 620px; margin-inline: auto; grid-template-columns: clamp(96px, 17cqw, 190px) 1fr; gap: 0 18px; align-items: center; padding: 22px 18px 14px; background: var(--cream); border-radius: 6px; box-shadow: 0 10px 40px rgba(0, 0, 0, .7); overflow: hidden; }
+#client.brief::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px; background: var(--stripes); }
+#client.brief img { width: 100%; max-height: 40cqh; object-fit: contain; align-self: end; }
+.sheet { display: grid; gap: 7px; align-content: center; grid-row: 1 / 3; grid-column: 2; }
+.sheet h2 { font-size: clamp(20px, 3.3cqw, 32px); line-height: 1.05; color: #17141a; text-wrap: balance; }
+.sheet q { display: block; quotes: none; font: 600 clamp(15.5px, 2.1cqw, 20px)/1.25 Inter, sans-serif; }
+.sheet .seats { font: 600 15px/1.25 Inter, sans-serif; padding: 6px 9px; background: #17141a; color: var(--cream); border-radius: 5px; } .seats b { color: var(--gold); }
+#action { min-height: 46px; padding: 6px 10px; grid-row: 3; grid-column: 1 / -1; font-size: 24px; margin-top: 8px; }
+#client.small { top: 54px; grid-template-columns: 54px auto; align-items: start; gap: 8px; background: none; max-width: calc(100cqw - var(--tray) - 40px); text-align: left; min-height: 0; padding: 0; width: auto; }
+#client.small img { width: 54px; height: 54px; object-fit: contain; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 2px 4px #000); }
+#client.small .words { max-width: 360px; padding: 8px 12px; border-radius: 4px 14px 14px; background: var(--cream); color: #17141a; font: 600 15.5px/1.25 Inter, sans-serif; box-shadow: 0 3px 12px rgba(0, 0, 0, .5); }
+#client.small .words b { display: block; } #client .new { background: #ffe27a; box-shadow: 0 0 0 3px var(--gold); }
+
+/* Somebody in the seats */
+.shout { position: fixed; z-index: 3; transform: translate(-50%, -100%); padding: 6px 12px; border-radius: 14px; background: #fff; color: #17141a; font: 800 15px/1.15 Inter, sans-serif; white-space: nowrap; pointer-events: none; box-shadow: 0 3px 10px rgba(0, 0, 0, .5); }
+.shout.good { background: #c9f2c4; } .shout.bad { background: #ffc9c4; }
+.shout::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: inherit; border-top-color: #fff; }
+.shout.good::after { border-top-color: #c9f2c4; } .shout.bad::after { border-top-color: #ffc9c4; }
+
+/* Bigger screens get a bigger call sheet */
+@container (min-width: 1100px) { :root, body { --tray: 340px; } .row button { font-size: 14px; } .row button img, .row button svg { height: 64px; width: 66px; } .row { max-height: 210px; } }
+/* A tall window (never a phone): the call sheet goes at the bottom */
+@container (orientation: portrait) { #tray { top: auto; left: 0; width: auto; } body { --tray: 0px; } #bar { right: 0; } #client.brief { bottom: 420px; right: 14px; } }

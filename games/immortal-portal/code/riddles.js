@@ -1,5 +1,5 @@
 // =====================================================================
-// RIDDLES — the clues somebody left behind
+// RIDDLES — the clues the crew left behind
 // =====================================================================
 // A clue is a note to read, or a picture to look at. They are hidden in
 // the things you open, somewhere new every game. Only the first one has a
@@ -11,32 +11,44 @@
 //   - It is about THIS room, with this game's real numbers.
 //     Never a made-up example. That just looks like a mistake.
 //   - Say it sideways, but never lie.
-//   - Four or five short lines. No story, no explaining who wrote it.
+//   - Four or five short lines.
+//   - Somebody in the crew wrote it, and it sounds like them: Harrison counts,
+//     Dusty is on a mission, Cody is thinking about snacks, Curia knows more than
+//     she says, and Ronald was here first. by() puts their name on top.
 import { MOON_NAMES, sharedDays } from "./planets.js";
 
+// Puts a name on top of a note.
+const by = (who, words) => `${NAMES[who]}\n\n${words}`;
+const NAMES = {
+  harrison: "FROM THE DESK OF HARRISON, CFO",
+  dusty: "DUSTY, MISSION LOG",
+  cody: "CODY. DO NOT EAT THIS NOTE.",
+  curia: "CURIA CHARM",
+  ronald: "RONALD WAS HERE",
+};
 const HOW_MANY = ["none", "one", "two", "three", "four", "five", "six"];
 
 // ----- ROOM 1: THE SCALE -----
 function scalePages(puzzle, level) {
-  const first = "I have two hands, and I never clap.\nGold goes in one.\nYou go in the other.\nBut first, stand on my stripes.\nI have to know what you weigh.";
-  const last = "I don't open for gold.\nI don't open for you.\nI open when you are worth each other.\nStand in my empty hand,\nwith nothing in yours.";
+  const first = by("harrison", "I audited this scale.\nGold goes on one side. You go on the other.\nStand on the striped plate first.\nI can't balance a number I don't have.");
+  const last = by("ronald", "It doesn't want the gold.\nIt doesn't want me either.\nIt wants us to weigh the same.\nEmpty your hands, then get on the empty side.");
   const nameOf = (i) => puzzle.pieces[puzzle.answer[i]].name;
   if (level.kind === "arm") {
     return [
-      "All the gold in here\nweighs less than you do.\nIt can still lift you.\nGive a small thing a long arm,\nand it can hold up a giant.",
-      "On my first ring, a bar is only itself.\nOn my second, it is twins.\nOn my third, triplets.\nHow heavy is it on my fourth?",
-      "My stripes can't lie.\nThey told the truth about you.\nLay the bars on them, one at a time,\nand they will tell on the gold too.",
-      `Leave no ring empty.\nMy second ring has only ever worn\nthe ${nameOf(1)}.\nWhen all the pulls add up to you,\ncome and stand in my other hand.`,
+      by("harrison", "I don't care for this. All the gold in here\nweighs less than you do.\nIt lifts you anyway.\nThe far end of a long arm\nis worth more than it weighs."),
+      by("cody", "Ring one: a bar is one bar.\nRing two: same bar. Counts as two.\nRing three: three!\nI didn't get to ring four. Snack."),
+      by("dusty", "The stripes told the truth about you.\nSo I put the bars on the stripes.\nOne at a time.\nThey told the truth about those, too."),
+      by("curia", `No ring goes empty.\nThe second one wears the ${nameOf(1)}.\nIt told me so.\nWhen the pulls add up to you,\nstep into the other hand.`),
     ];
   }
   if (!level.numbers) {
     return [first,
-      "Too little gold, and my red needle sulks.\nToo much, and it runs away.\nJust enough, and it lies down\non top of the gold one.",
+      by("cody", "I sat on the scale. Here's what I know.\nRed needle too low: needs more gold.\nRed needle too high: too much gold.\nRed on top of gold: don't touch ANYTHING."),
       last];
   }
   return [first,
-    "My stripes can't lie.\nThey told the truth about you.\nLay the bars on them, one at a time,\nand they will tell on the gold too.",
-    `Not all of the gold is invited.\nI know one guest who is always welcome:\nthe ${nameOf(0)}.\nHe brings ${HOW_MANY[puzzle.answer.length - 1]} friends.\nTogether they weigh what you weigh.`,
+    by("dusty", "The stripes told the truth about you.\nSo I put the bars on the stripes.\nOne at a time.\nThey told the truth about those, too."),
+    by("harrison", `Not all of this gold is on the payroll.\nThe ${nameOf(0)} is. Start with that one.\nIt works with ${HOW_MANY[puzzle.answer.length - 1]} ${puzzle.answer.length === 2 ? "other" : "others"}.\nTogether they weigh what you weigh.`),
     last];
 }
 
@@ -114,18 +126,18 @@ function marketPages(puzzle, level) {
 function stationPages(puzzle, level) {
   const { kind } = level.station;
   if (kind === "sort") return [
-    "This car won't run on a mixture.\nEvery color wants a glass of its own.\nIt only pours onto itself,\nor into an empty glass.",
-    "One bar, two bars, three bars, four.\nThe pictures know\nwhich pump wants which color.\nTwo of them stand by the road,\nlooking at you.",
+    by("dusty", "Ship won't take mixed fuel. I tried.\nEvery color gets its own glass.\nA color pours onto itself,\nor into an empty glass. Nothing else."),
+    by("cody", "Pumps have bars on them. One, two, three, four.\nThe pictures say which bar gets which color.\nTwo of the pictures are by the road.\nThey're big. I still missed them."),
   ];
   if (kind === "measure") return [
-    `The car wants ${puzzle.total}. Not more, not less.\nIt drinks from the pump with four gold bars.\nThe first two pumps only know\nhow to be full.`,
-    "One wide and one tall holds one gallon.\nTwice as tall holds two.\nTwice as wide does not hold two.\nLook at the pictures by the road.",
-    "I can only be full or empty.\nSo can my brother.\nBut pour me into him until he spills,\nand what I have left\nis neither.",
+    by("harrison", `The car takes ${puzzle.total}. Not ${puzzle.total + 1}. I won't pay for ${puzzle.total + 1}.\nIt drinks from the pump with four gold bars.\nThe first two pumps only know full.`),
+    by("dusty", "One wide and one tall holds one gallon.\nTwice as tall holds two.\nTwice as wide does NOT hold two.\nI learned that in the suit.\nCheck the pictures by the road."),
+    by("curia", "The little ones are full, or they're empty.\nThey don't know another way to be.\nBut pour one into the other until it spills,\nand look at what stays behind."),
   ];
   return [
-    "Three pumps. The big number is full.\nThe small one is what to leave.\nThe glass went blind years ago,\nso you will have to know when.\nThey tick once a second.",
-    "The more there is, the faster it runs out:\nspeed goes with the square root.\nThe number under each picture\nis how fast that pump runs\nwhen it is full.",
-    "Somebody took one picture a second.\nTwenty-five parts, sixteen, nine, four, one.\nIt never takes the same amount twice.\nBut look at the roots.",
+    by("harrison", "Three pumps. Big number: what's in it now.\nSmall number: what I want left.\nThe glass is too dirty to read,\nso stop it on time.\nIt ticks once a second. So do I."),
+    by("dusty", "The fuller the tank, the faster it drains.\nSpeed goes with the square root.\nThe number under each picture\nis how fast that pump runs when it's full."),
+    by("cody", "I took a picture every second.\n25 parts. 16. 9. 4. 1.\nIt never drinks the same amount twice.\nDusty says look at the roots.\nI looked. It's parking lot."),
   ];
 }
 
@@ -134,19 +146,19 @@ function stationPages(puzzle, level) {
 function schoolPages(puzzle, level) {
   const { kind } = level.school;
   if (kind === "trace") return [
-    "Four pictures. One drawing.\nEach of them only remembers\na few of the lines.\nLay one on top of another,\nand they remember everything.",
-    "The chalk goes down once\nand comes up once.\nNever twice along the same line.\nIt matters where you begin.",
-    "Count the lines at every peg.\nMost of them come in pairs:\none way in, one way out.\nTwo pegs don't.",
+    by("cody", "Four pictures, one drawing.\nI tore it up. I'm sorry. It was crunchy.\nEvery piece has some of the lines.\nPut them on top of each other."),
+    by("dusty", "One launch. One landing.\nThe chalk goes down once and comes up once.\nDon't fly the same line twice.\nWhere you start matters."),
+    by("harrison", "I counted the lines at every peg.\nAlmost all of them come in pairs:\none in, one out. Good bookkeeping.\nTwo pegs don't balance. Look at those."),
   ];
   if (kind === "area") return [
-    `Three corners. ${puzzle.area}, exactly.\nThe blue ones stay inside.\nEverybody else stays out,\nor stands on the line.`,
-    "I lean, so nobody can measure me.\nPut me in a box.\nMeasure the box.\nThen throw out every corner\nthat isn't me.",
-    "One of the pictures has no number.\nIt is the box the answer came in.",
+    by("harrison", `Three corners. ${puzzle.area}, exactly. I measured it.\nThe blue ones stay inside.\nEverybody else stays out,\nor stands right on the line.`),
+    by("curia", "It leans, so nobody can measure it.\nPut it in a box. Measure the box.\nThen take away every corner\nthat isn't it."),
+    by("cody", "One picture has no number on it.\nThat's not a mistake.\nThat's the box the answer came in.\nI checked for snacks."),
   ];
   return [
-    "The small board is not where it is.\nIt is not how fast it goes.\nIt is how hard it was pushed,\none second after another.\nDraw where it went.",
-    "The gold arrow is the speed it started with.\nA push doesn't move you.\nIt changes how you are moving.",
-    "Add it up twice.\nIn one second you go your speed,\nand half the push.\nAfter that second,\nthe whole push is in your speed.",
+    by("dusty", "The little board doesn't say where it is.\nIt doesn't say how fast it's going.\nIt says how hard it got pushed,\nsecond by second.\nDraw where it went."),
+    by("curia", "The gold arrow is how fast it starts.\nA push doesn't move you.\nIt changes the way you were already going."),
+    by("harrison", "Add it up twice.\nIn one second it goes its speed,\nplus half the push.\nAfter that second,\nthe speed has the whole push in it."),
   ];
 }
 

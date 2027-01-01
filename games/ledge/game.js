@@ -1,154 +1,800 @@
 // =====================================================================
-// GOLD CLIFF CATCH — catch everybody
+// GOLD CLIFF CATCH — two rescuers, one blanket
 // =====================================================================
-// People step off a ledge that is falling apart. You hold the net. Each
-// bounce carries them to the right, until they can reach the roof.
-// Places are written as parts of the screen: x 0 is left and 1 is right,
-// y 0 is the top and 1 is the bottom. So it fits every phone.
-import { $, begin, say, sound, drawPerson, drawSaturn, drawStars, newLook, clamp, mix, between, shade } from "../kit/kit.js";
+// One thumb on each rescuer. People fall, and you catch them.
+//   Pull the two apart and the blanket gets tight.
+//   Bring them together and it gets loose.
+//   Too tight, and people bounce off. Too loose, and they hit the ground.
+//   The trick: meet them tight, then give a little as they land.
+// How it looks is in two other files, and you pick one on the start page:
+//   arcade.js and places.js   the old arcade machine
+//   stick.js                  stick figures on paper
+// Levels, endings and buttons are in ../kit/kit.js.
+import { begin, say, sound, drawHand, clamp, mix, between, $ } from "../kit/kit.js";
+import { C, screen, fitScreen, newPerson } from "../kit/pixels.js";
+import { PLACES, clockSpin } from "./places.js";
+import { POWERS, powersAt } from "./powers.js";
+import { drawArcade } from "./arcade.js";
+import { drawStick } from "./stick.js";
 
 // ----- NUMBERS YOU CAN CHANGE -----
-const PEOPLE = 22;             // how many there are to save
-const BAD_LANDINGS = 5;        // the ambulance has this many beds
-const FALL = 0.52;             // how hard gravity pulls. Saturn's moons are gentle
-const NET = { y: 0.84, wide: 0.27, speed: 2.4 };
-const ROOF = { x: 0.85, y: 0.50 };
-const LEDGE_Y = 0.27;
-const BOUNCE = 0.735;          // how fast the net throws you up
-const ACROSS = 0.125;          // how fast you drift to the right after a bounce
-const AIM = 0.085;             // how much more (or less) at the very edge of the net
+// Lengths are in people: 1 is as tall as one person.
+const TALL = 24; // a person, in dots
+const BLANKET = { shortest: 1.0, longest: 3.1 };
+const HOLD = 0.85; // how high the rescuers hold it
+const LOOSE = 4; // how hard a loose blanket pushes back
+const TIGHT = 50; // how hard a tight one does
+const SOFT = 8.5; // a push this small feels soft
+const OUCH = 12.5; // a push this big throws people off
+const SLOWEST = 2.0; // how fast people arrive at level 1
+// Each list is for Simple, Normal and Genius.
+const FASTEST = [2.9, 3.1, 3.3]; // how fast they arrive at level 420
+const BEDS = [3, 2, 1]; // how many may hit the ground
+const SHOWS_SPOT = [9, 0.9, 0]; // how many seconds early you see where they will land
+// POINTS
+const POINTS = {
+  soft: 100,
+  rough: 40,
+  middle: 50, // extra, for catching somebody right in the middle
+  gold: 50, // extra, for somebody heavy
+  two: 200, // extra, for two people in the blanket at once
+  rock: 50, // a rock bounces off your hard hats
+  popcorn: 40, // for landing in the popcorn
+  dusty: 60, // for everybody Dusty catches
+  power: 25, // for catching a power-up
+  bed: 100, // for every bed you didn't need
+  allSoft: 500, // for a level without one rough catch
+};
+const MOST_COMBO = 5; // every soft catch in a row counts for more, up to 5 times
+// Who can fall, and from which level.
+const KINDS = {
+  plain: { from: 1, heavy: 1 },
+  gold: { from: 6, heavy: 1.5 }, // carries a sack of gold: pull tighter
+  kid: { from: 14, heavy: 0.65 }, // light: keep it looser
+};
+const ROCKS_FROM = 24; // the first level with falling rocks
+const PAIRS_FROM = 10; // the first level where two can fall close together
+const WALK = 1.7; // how many people-lengths they walk in a second
+const UH_OH = 0.5; // how long they look down before they fall
 
-let people, rocks, dust, net, saved, hurt, sent, wait, rockWait, clock, shake, ending;
-const howFar = () => sent / PEOPLE;                    // 0 at the start, 1 when the last one jumps
-const ledgeEnd = () => mix(0.31, 0.15, howFar());      // the ledge gets shorter
+let rescuers,
+  people,
+  plan,
+  drops,
+  powers,
+  holes,
+  rocks,
+  dust,
+  fingers,
+  count,
+  clock,
+  rockWait,
+  ending,
+  notes,
+  numb,
+  wind,
+  shake;
+
+const placeNow = () => PLACES[kit?.place ?? 0];
+const isAt = (name) => placeNow().name === name;
+
+// =====================================================================
+// WHERE THINGS ARE, in dots
+// =====================================================================
+// As parts of how high the screen is. demo is for the start page, where the buttons need room.
+// Upright, the ledge is never so high that somebody's head is behind the score.
+const HEAD_ROOM = 76; // dots
+const UPRIGHT = { ledge: 0.235, ground: 0.865, thick: 26, demoLedge: 0.3, demoGround: 0.645 };
+const SIDEWAYS = { ledge: 0.34, ground: 0.9, thick: 20, demoLedge: 0.6, demoGround: 0.95 };
+// Everything happens in a strip in the middle, so it plays the same on every screen.
+function view() {
+  const { wide, high } = screen;
+  const isSideways = wide > high;
+  const part = isSideways ? SIDEWAYS : UPRIGHT;
+  const strip = Math.round(isDemo && isSideways ? wide * 0.5 : Math.min(wide, high * 1.5));
+  const left = isDemo && isSideways ? 0 : Math.round((wide - strip) / 2);
+  let ground = Math.round(high * (isDemo ? part.demoGround : part.ground));
+  let ledgeY = Math.round(high * (isDemo ? part.demoLedge : part.ledge)); // the top of the ledge
+  if (!isSideways && !isDemo) ledgeY = Math.max(HEAD_ROOM, ledgeY);
+  if (!isSideways && isDemo) {
+    // On the start page it all fits between the name and the buttons.
+    const name = document.querySelector("#title .name");
+    ledgeY = Math.round((name.offsetTop + name.offsetHeight) / screen.zoom) + 44;
+    ground = Math.round($("skills").offsetTop / screen.zoom) - 12;
+  }
+  const ledgeLow = ledgeY + part.thick; // the bottom of the ledge
+  return { wide, high, strip, left, ground, ledgeY, ledgeLow, blanketY: ground - Math.round(TALL * HOLD) };
+}
+const X = (x) => view().left + x * view().strip; // 0 is the left of the strip, 1 is the right
+const onePerson = () => TALL / view().strip;
+
+// 0 is as loose as it gets, 1 is as tight as it gets.
+const longest = () => BLANKET.longest;
+const tightness = () =>
+  numb > 0
+    ? 0
+    : clamp(
+        ((rescuers[1].x - rescuers[0].x) / onePerson() - BLANKET.shortest) / (longest() - BLANKET.shortest),
+      );
+const sagOf = (tight) => (numb > 0 ? 0.97 : 0.62 * (1 - tight) ** 1.5); // how low an empty blanket hangs. 1 is the ground
 
 const game = {
-  id: "ledge", scoreName: "Saved",
-  start() { people = []; rocks = []; dust = []; net = { x: 0.35, goal: 0.35, dip: 0, heavy: 0 }; saved = hurt = sent = clock = shake = 0; wait = 0.8; rockWait = 9; ending = null; showBar(); say("Here they come."); },
-  press: (at) => { net.goal = at.x / kit.size.wide; },
-  move: (at) => { net.goal = at.x / kit.size.wide; },
+  id: "ledge",
+  title: ["Gold Cliff", "Catch"],
+  way: "upright",
+  lead: "People are falling. You have a blanket.",
+  enter: "To the cliff",
+  hasScore: true,
+  help: [
+    "Put one thumb on each rescuer.",
+    "Apart makes the blanket tight. Together makes it loose.",
+    "Too tight, and they bounce off. Too loose, and they hit the ground.",
+    "Meet them tight, then give a little as they land.",
+    "Somebody with gold is heavy. A kid is light.",
+    "Keep away from falling rocks. They knock the blanket down.",
+    "Soft catches in a row are worth more and more. A rough one starts you over.",
+    "Catch the little parachutes. They carry power-ups.",
+  ],
+  looks: [
+    ["arcade", "Old arcade"],
+    ["stick", "Stick figures"],
+  ],
+  places: PLACES.map((place) => place.name),
+  newRun: () => ({ saved: 0, hurt: 0, soft: 0, allSoft: 0, still: 0 }),
+  endings: {
+    everybody: {
+      title: "Everybody.",
+      text: "420 levels, and almost nobody hit the ground. They still send you socks.",
+      when: (run) => run.isFinished && run.hurt <= run.saved * 0.04,
+    },
+    dust: {
+      title: "The dust settles.",
+      text: "There's nothing left that can fall down. You both checked.",
+      when: (run) => run.isFinished && run.hurt > run.saved * 0.04,
+    },
+    feather: {
+      title: "Hands like a feather.",
+      text: "Ten levels in a row without one hard landing. A mattress company calls. You let it ring.",
+      when: (run) => run.allSoft >= 10,
+    },
+    stairs: {
+      title: "They built stairs.",
+      text: "After 25 bad days, somebody asked why there were no stairs. Now there are stairs. The two of you don't talk about it.",
+      when: (run) => run.lost >= 25,
+    },
+    ambulance: {
+      title: "The ambulance knows the way.",
+      text: "A hundred rides. The driver has your birthday written down.",
+      when: (run) => run.hurt >= 100,
+    },
+    watched: {
+      title: "You watched.",
+      text: "You never moved. Neither of you. They talk about it on the way to the hospital.",
+      when: (run) => run.still >= 1,
+    },
+  },
 
-  update(seconds) {
-    clock += seconds; shake = Math.max(0, shake - seconds);
-    if (kit.keys.has("ArrowLeft")) net.goal -= seconds * 0.9;
-    if (kit.keys.has("ArrowRight")) net.goal += seconds * 0.9;
-    net.goal = clamp(net.goal, 0.12, 0.84);
-    net.x += clamp(net.goal - net.x, -NET.speed * seconds, NET.speed * seconds);
-    net.dip = Math.max(0, net.dip - seconds * 2.6); net.heavy = Math.max(0, net.heavy - seconds);
+  startLevel() {
+    if (kit.isPlaying) isDemo = sound.isQuiet = false;
+    fit();
+    const half = onePerson() * 1.0;
+    rescuers = [0.52 - half, 0.52 + half].map((x) => ({ x, goal: x, speed: 0, hasMoved: false }));
+    people = [];
+    holes = [];
+    rocks = [];
+    dust = [];
+    notes = [];
+    fingers = new Map();
+    count = {
+      total: isDemo ? 9 : Math.round(mix(5, 14, kit.hard)),
+      sent: 0,
+      saved: 0,
+      soft: 0,
+      hurt: 0,
+      points: 0,
+      combo: 0,
+      beds: BEDS[kit.skill],
+    };
+    powers = {}; // what is switched on, and for how many more seconds
+    plan = planLevel(count.total);
+    drops = planDrops();
+    clock = numb = shake = 0;
 
-    // Somebody new walks to the edge.
-    wait -= seconds;
-    if (wait <= 0 && sent < PEOPLE) { sent++; wait = mix(3.7, 1.9, howFar()) * between(0.85, 1.15); people.push({ look: { ...newLook(), isScared: false }, x: -0.04, y: LEDGE_Y, upward: 0, across: 0.13, doing: "walk", time: Math.random() * 9 }); if (sent === 8) { say("The ledge is going."); rumble(); } if (sent === 16) { say("It's going faster."); rumble(); } }
-    rockWait -= seconds;
-    if (rockWait <= 0 && sent < PEOPLE) { rockWait = mix(6, 2.6, howFar()) * between(0.8, 1.2); rocks.push({ x: between(0.08, ledgeEnd() + 0.22), y: LEDGE_Y + 0.05, fall: 0, turn: 0, size: between(0.8, 1.3), spin: between(-4, 4) }); rumble(0.25); }
+    rockWait = 4;
+    wind = { now: 0, goal: 0, wait: 2 };
+    ending = null;
+    showCount();
+  },
 
-    for (const one of people) move(one, seconds);
-    for (const rock of rocks) {
-      rock.fall += FALL * 1.15 * seconds; rock.y += rock.fall * seconds; rock.turn += rock.spin * seconds;
-      if (rock.y > NET.y && !rock.isDone && Math.abs(rock.x - net.x) < halfNet()) { rock.isDone = true; rock.y = 2; net.dip = 1; net.heavy = 1.8; sound.bad(); say("A rock! The net sags for a moment.", 2); }
-      if (rock.y > 0.93 && rock.y < 2) { puff(rock.x, 0.93, 9, "#8a6a50"); rock.y = 2; sound.hiss(200, 0.3, 0.5); }
+  update(realSeconds) {
+    for (const kind of Object.keys(powers)) if ((powers[kind] -= realSeconds) <= 0) delete powers[kind];
+    numb = Math.max(0, numb - realSeconds);
+    shake = Math.max(0, shake - realSeconds);
+    moveRescuers(realSeconds);
+    // In slow motion, everything is slow except the two of you.
+    const seconds = realSeconds * (powers.gamer ? 0.45 : 1);
+    clock += seconds;
+    for (const drop of drops) moveDrop(drop, seconds);
+    sendPeople();
+    for (const one of people) movePerson(one, seconds);
+    people = people.filter((one) => one.doing !== "gone");
+    dropRocks(seconds);
+    if (isAt("The Clock Tower")) blowWind(seconds);
+    for (const grain of dust) {
+      grain.x += grain.across * seconds;
+      grain.y += grain.down * seconds;
+      grain.down += 70 * seconds;
+      grain.left -= seconds;
     }
-    people = people.filter((one) => one.doing !== "gone"); rocks = rocks.filter((rock) => rock.y < 2);
-    for (const grain of dust) { grain.x += grain.across * seconds; grain.y += grain.down * seconds; grain.down += 0.5 * seconds; grain.left -= seconds; }
     dust = dust.filter((grain) => grain.left > 0);
-
-    if (!ending && (hurt >= BAD_LANDINGS || (sent === PEOPLE && !people.some((one) => ["walk", "fall"].includes(one.doing))))) ending = 1.6;
-    if (ending !== null && (ending -= seconds) <= 0) over();
+    for (const note of notes) note.time += seconds;
+    notes = notes.filter((note) => note.time < 1);
+    checkOver(seconds);
   },
   draw,
-  get state() { return { people, rocks, net, saved, hurt, ended: ending !== null }; }, // for testing
+  get state() {
+    return {
+      rescuers,
+      people,
+      plan,
+      drops,
+      powers,
+      rocks,
+      count,
+      tight: tightness(),
+      one: onePerson(),
+      X,
+      zoom: screen.zoom,
+      ground: view().ground,
+    };
+  }, // for testing
 };
-const halfNet = () => (NET.wide / 2) * (net.heavy ? 0.66 : 1);
-const showBar = () => { $("left").textContent = `Saved ${saved} of ${PEOPLE}`; $("right").textContent = `Beds left ${BAD_LANDINGS - hurt}`; };
-function rumble(strong = 0.7) { shake = strong; sound.hiss(110, 0.9, strong); for (let i = 0; i < 10 * strong; i++) puff(ledgeEnd() - Math.random() * 0.05, LEDGE_Y + 0.02, 1, "#9a7556"); }
-function puff(x, y, many, color) { for (let i = 0; i < many; i++) dust.push({ x, y, across: between(-0.14, 0.14), down: between(-0.28, 0), left: between(0.4, 0.9), size: between(2, 6), color }); }
 
-function move(one, seconds) {
-  one.time += seconds;
-  if (one.doing === "walk") { one.x += one.across * seconds; if (one.x > ledgeEnd()) { one.doing = "fall"; one.look.isScared = true; one.across = 0.055; one.upward = 0.06; sound.tone(900, 420, 0.5, 0.05, "sine"); } return; }
-  if (one.doing === "run") { one.x += 0.22 * seconds; if (one.x > 1.08) one.doing = "gone"; return; }
-  if (one.doing === "dizzy") { if (one.time > 1.5) one.x -= 0.16 * seconds; if (one.x < -0.1) one.doing = "gone"; return; }
-  const before = one.y;
-  one.upward -= FALL * seconds; one.y -= one.upward * seconds; one.x += one.across * seconds;
-  // Onto the roof?
-  if (one.upward < 0 && one.x > ROOF.x && before <= ROOF.y && one.y > ROOF.y) { one.doing = "run"; one.y = ROOF.y; one.look.isScared = false; saved++; sound.good(); showBar(); return; }
-  if (one.x > ROOF.x - 0.02 && one.y > ROOF.y + 0.03) one.x = ROOF.x - 0.02; // the wall is in the way, until they bounce above it
-  // Onto the net?
-  if (one.upward < 0 && before <= NET.y && one.y > NET.y) {
-    const spot = (one.x - net.x) / halfNet(); // -1 is the left edge, 1 is the right edge
-    if (Math.abs(spot) < 1.12) { one.y = NET.y; one.upward = BOUNCE; one.across = ACROSS + AIM * clamp(spot, -1, 1); net.dip = 1; one.look.isScared = false; puff(one.x, NET.y, 7, "#ffcb3d"); sound.tone(170, 420, 0.28, 0.25, "sine"); return; }
+// =====================================================================
+// TWO THUMBS
+// =====================================================================
+// A finger takes the rescuer closest to it. He moves as far as the finger does.
+addEventListener("pointerdown", (event) => {
+  if (!kit.isPlaying || event.target.id !== "view") return;
+  const taken = [...fingers.values()].map((one) => one.who);
+  const free = [0, 1].filter((who) => !taken.includes(who));
+  if (!free.length) return;
+  const at = kit.point(event);
+  const howFar = (who) => Math.abs(X(rescuers[who].x) * screen.zoom - at.x);
+  const who = free.sort((a, b) => howFar(a) - howFar(b))[0];
+  fingers.set(event.pointerId, { who, from: at.x, start: rescuers[who].x, far: 0 });
+  rescuers[who].goal = rescuers[who].x;
+});
+addEventListener("pointermove", (event) => {
+  const finger = fingers?.get(event.pointerId);
+  if (!finger || !kit.isPlaying) return;
+  const moved = kit.point(event).x - finger.from;
+  finger.far = Math.max(finger.far, Math.abs(moved));
+  rescuers[finger.who].goal = finger.start + moved / screen.zoom / view().strip;
+  if (finger.far > 6) rescuers[finger.who].hasMoved = true;
+});
+for (const end of ["pointerup", "pointercancel"]) {
+  addEventListener(end, (event) => {
+    const finger = fingers?.get(event.pointerId);
+    fingers?.delete(event.pointerId);
+    const at = kit.point(event);
+    if (finger && finger.far < 6 && kit.isPlaying) touchThings(at.x / screen.zoom, at.y / screen.zoom);
+  });
+}
+// On a keyboard: A and D for one, the arrows for the other.
+const KEYS = { a: [0, -1], d: [0, 1], ArrowLeft: [1, -1], ArrowRight: [1, 1] };
+
+function moveRescuers(seconds) {
+  for (const [key, [who, way]] of Object.entries(KEYS)) {
+    if (!kit.keys.has(key)) continue;
+    rescuers[who].goal += way * seconds * 2.6 * onePerson();
+    rescuers[who].hasMoved = true;
   }
-  if (one.y > 0.93) { one.doing = "dizzy"; one.y = 0.93; one.time = 0; hurt++; shake = 0.3; puff(one.x, 0.93, 12, "#c9b79a"); sound.bad(); showBar(); say(hurt >= BAD_LANDINGS ? "No beds left." : "Ouch. That's a bed.", 2); }
-}
-function over() {
-  sound.win();
-  kit.finish({ score: saved, heading: saved === PEOPLE ? "Everybody." : hurt >= BAD_LANDINGS ? "The ambulance is full." : saved >= 17 ? "What ledge?" : "The dust settles.",
-    lines: saved === PEOPLE ? "All of them, on the roof, telling each other about you." : `${saved} people are on the roof, catching their breath. ${hurt} are in the ambulance, asking who was holding the net.` });
+  const fastest = (numb > 0 ? 2 : 7) * onePerson();
+  // The ground at the dam is wet, so it takes longer to stop. On Genius, all ground does.
+  const grip = isAt("The Dam") ? 9 : kit.skill === 2 ? 15 : 24;
+  for (const one of rescuers) {
+    one.goal = clamp(one.goal, 0.06, 0.94);
+    const want = clamp((one.goal - one.x) * 26, -fastest, fastest);
+    one.speed += (want - one.speed) * Math.min(1, seconds * grip);
+    one.x += one.speed * seconds;
+  }
+  // The blanket is only so long, and they can't walk through each other.
+  const [left, right] = rescuers;
+  const apart = clamp(right.x - left.x, BLANKET.shortest * onePerson(), longest() * onePerson());
+  const middle = clamp((left.x + right.x) / 2, 0.05 + apart / 2, 0.95 - apart / 2);
+  left.x = middle - apart / 2;
+  right.x = middle + apart / 2;
 }
 
-// ----- DRAWING -----
-function draw(pen, wide, high, isPlaying) {
-  const X = (x) => x * wide, Y = (y) => y * high, tall = Math.min(high * 0.085, wide * 0.17);
-  pen.save();
-  const sky = pen.createLinearGradient(0, 0, 0, high); sky.addColorStop(0, "#0b0820"); sky.addColorStop(0.45, "#3a1a4a"); sky.addColorStop(0.75, "#a8492f"); sky.addColorStop(1, "#e2933f"); pen.fillStyle = sky; pen.fillRect(0, 0, wide, high);
-  drawStars(pen, wide, high * 0.55); drawSaturn(pen, X(0.66), Y(0.25), Math.min(wide, high) * 0.14);
-  // Hills, far to near.
-  [["#7a3434", 0.70, 0.05, 3], ["#4f2332", 0.77, 0.04, 5], ["#2c1424", 0.84, 0.03, 8]].forEach(([color, y, bump, many]) => { pen.fillStyle = color; pen.beginPath(); pen.moveTo(0, high); for (let i = 0; i <= 40; i++) pen.lineTo((i / 40) * wide, Y(y + bump * Math.sin((i / 40) * many + y * 50) * Math.cos(i * 0.33))); pen.lineTo(wide, high); pen.fill(); });
-  if (shake > 0) pen.translate(between(-4, 4) * shake, between(-4, 4) * shake);
-  pen.fillStyle = "#1c0d18"; pen.fillRect(0, Y(0.93), wide, high);
-  const end = isPlaying ? ledgeEnd() : 0.31;
-  drawCliff(pen, X, Y, end); drawRoof(pen, X, Y, wide, high);
-
-  if (isPlaying) {
-    for (const rock of rocks) drawRock(pen, X(rock.x), Y(rock.y), tall * 0.26 * rock.size, rock.turn);
-    // A soft spot on the ground shows where each person will come down.
-    for (const one of people) if (one.doing === "fall") {
-      const drop = NET.y - one.y, time = (one.upward + Math.sqrt(Math.max(0, one.upward ** 2 + 2 * FALL * drop))) / FALL, x = Math.min(ROOF.x - 0.02, one.x + one.across * time);
-      const lands = one.x + one.across * ((one.upward + Math.sqrt(Math.max(0, one.upward ** 2 + 2 * FALL * (ROOF.y - one.y)))) / FALL) > ROOF.x; if (lands) continue; // this one makes the roof
-      pen.fillStyle = `rgba(255,214,120,${clamp(1.1 - time * 0.45, 0.16, 0.75)})`; pen.beginPath(); pen.ellipse(X(x), Y(0.935), clamp(26 - time * 7, 9, 26), 5, 0, 0, 7); pen.fill();
+// =====================================================================
+// PEOPLE
+// =====================================================================
+function newKind() {
+  for (const kind of ["gold", "kid"]) if (kit.level === KINDS[kind].from && count.sent === 1) return kind; // you always meet a new one right away
+  const chance = Math.random();
+  if (kit.level > KINDS.gold.from && chance < 0.24) return "gold";
+  if (kit.level > KINDS.kid.from && chance > 0.8) return "kid";
+  return "plain";
+}
+// Everybody in the level, planned before it starts: when they land, and where.
+// It is random, but the rescuers can always get there in time.
+function planLevel(total) {
+  const one = onePerson();
+  const isFloaty = isAt("The Space Station"); // hardly any gravity up there
+  const fallFor = mix(2.0, 1.35, kit.hard) * (isFloaty ? 1.45 : 1);
+  const pairs = kit.level < PAIRS_FROM ? 0 : mix(0.1, 0.26, kit.hard) + (isAt("The Long Bridge") ? 0.15 : 0);
+  const list = [];
+  let landsAt = 0;
+  let spot = 0.5;
+  let wasPair = false;
+  for (let i = 0; i < total; i++) {
+    const isPair = i > 0 && !wasPair && Math.random() < pairs;
+    let gap = between(mix(2.9, 1.75, kit.hard), mix(4.8, 3.2, kit.hard));
+    let reach = (gap - 1.1) * 4 * one; // how far the rescuers can run between two catches
+    if (isPair) {
+      gap = between(0.15, 0.4);
+      reach = one; // so close that one blanket fits them both
     }
-    drawNet(pen, X, Y, tall);
-    for (const one of people) drawFaller(pen, X(one.x), Y(one.y), tall, one);
-    for (const grain of dust) { pen.globalAlpha = clamp(grain.left * 1.6); pen.fillStyle = grain.color; pen.beginPath(); pen.arc(X(grain.x), Y(grain.y), grain.size, 0, 7); pen.fill(); }
+    landsAt += gap;
+    spot = between(Math.max(0.15, spot - reach), Math.min(0.85, spot + reach));
+    wasPair = isPair;
+    const isFromRight = Math.random() < 0.5;
+    const start = ((isFromRight ? screen.wide + 10 : -10) - view().left) / view().strip;
+    const walkFor = Math.abs(spot - start) / (WALK * one);
+    list.push({ spot, landsAt, fallFor, isFromRight, start, leavesAt: landsAt - fallFor - UH_OH - walkFor });
   }
-  pen.restore();
+  const early = Math.min(...list.map((each) => each.leavesAt)) - 0.4;
+  for (const each of list) each.leavesAt -= early;
+  return list;
 }
-const swing = (time, speed, much) => Math.sin(time * speed) * much;
-function drawFaller(pen, x, y, tall, one) {
-  const t = one.time * 9, hips = y - tall * 0.44;
-  if (one.doing === "walk" || one.doing === "run" || (one.doing === "dizzy" && one.time > 1.5)) { const fast = one.doing === "run" ? 1.5 : 1; drawPerson(pen, x, hips, tall, one.look, { legs: [swing(t, fast, 0.55), -swing(t, fast, 0.55)], knees: [-0.35, -0.35], arms: one.doing === "run" ? [2.7 + swing(t, 2, 0.2), -2.7] : [-swing(t, fast, 0.6), swing(t, fast, 0.6)] }); return; }
-  if (one.doing === "dizzy") { drawPerson(pen, x, y - tall * 0.2, tall, one.look, { legs: [-1.3, 1.3], arms: [-0.9, 0.9], head: swing(t, 0.8, 0.25) }); for (let i = 0; i < 3; i++) { pen.fillStyle = "#ffe08a"; pen.beginPath(); pen.arc(x + Math.cos(t * 0.7 + i * 2.1) * tall * 0.3, y - tall * 0.95 + Math.sin(t * 0.7 + i * 2.1) * tall * 0.08, 3, 0, 7); pen.fill(); } return; }
-  drawPerson(pen, x, hips, tall, one.look, { lean: one.upward > 0 ? swing(t, 0.35, 0.3) : swing(t, 0.5, 0.18), arms: [-2.2 + swing(t, 2, 0.5), 2.2 + swing(t, 2.2, 0.5)], legs: [-0.55 + swing(t, 1.6, 0.3), 0.55 - swing(t, 1.4, 0.3)], knees: [0.6, -0.6] });
-}
-const GOLD = "#ffcb3d"; // the gloves, and the gold in the cliff
-const HELPERS = [{ ...newLook(), shirt: "#d9301f", pants: "#2b3350", gloves: GOLD, isLongHair: false }, { ...newLook(), shirt: "#d9301f", pants: "#2b3350", gloves: GOLD, isLongHair: false }];
-for (const look of HELPERS) look.hat = (pen, part) => { pen.fillStyle = "#f2c230"; pen.beginPath(); pen.arc(0, -part * 0.25, part * 1.3, Math.PI, 0); pen.fill(); pen.fillRect(-part * 1.6, -part * 0.4, part * 3.2, part * 0.32); }; // fire helmets
-function drawNet(pen, X, Y, tall) {
-  const half = X(halfNet()), x = X(net.x), y = Y(NET.y), dip = 8 + net.dip * 20 + (net.heavy ? 12 : 0), step = Math.sin(clock * 18) * clamp(Math.abs(net.goal - net.x) * 12, 0, 0.5);
-  HELPERS.forEach((look, i) => { const side = i ? 1 : -1; drawPerson(pen, x + side * (half + tall * 0.2), Y(0.93) - tall * 0.43, tall, look, { lean: side * 0.12, arms: [-side * 1.75, -side * 1.75], elbows: [-side * 0.35, -side * 0.35], legs: [step, -step] }); });
-  pen.strokeStyle = "#fff3d6"; pen.lineWidth = 5; pen.lineCap = "round"; pen.beginPath(); pen.moveTo(x - half, y); pen.quadraticCurveTo(x, y + dip * 2, x + half, y); pen.stroke();
-  pen.fillStyle = "rgba(217,48,31,.9)"; pen.beginPath(); pen.moveTo(x - half, y); pen.quadraticCurveTo(x, y + dip * 2, x + half, y); pen.quadraticCurveTo(x, y + dip * 2 + 15, x - half, y); pen.fill();
-}
-function drawCliff(pen, X, Y, end) {
-  const edge = [[end, LEDGE_Y], [end + 0.022, LEDGE_Y + 0.022], [end - 0.01, LEDGE_Y + 0.05], [end - 0.03, LEDGE_Y + 0.07], [end - 0.065, LEDGE_Y + 0.13], [0.10, LEDGE_Y + 0.22], [0.115, LEDGE_Y + 0.34], [0.07, LEDGE_Y + 0.48], [0.085, 0.94], [-0.02, 0.94], [-0.02, LEDGE_Y]];
-  const rock = pen.createLinearGradient(0, Y(LEDGE_Y), X(end), Y(0.9)); rock.addColorStop(0, "#8a5a44"); rock.addColorStop(0.4, "#5a3334"); rock.addColorStop(1, "#2a1420");
-  pen.fillStyle = rock; pen.beginPath(); edge.forEach(([x, y], i) => pen[i ? "lineTo" : "moveTo"](X(x), Y(y))); pen.closePath(); pen.fill();
-  pen.fillStyle = "#c98a5c"; pen.beginPath(); pen.moveTo(0, Y(LEDGE_Y)); pen.lineTo(X(end), Y(LEDGE_Y)); pen.lineTo(X(end + 0.022), Y(LEDGE_Y + 0.02)); pen.lineTo(0, Y(LEDGE_Y + 0.013)); pen.fill();
-  // Seams of gold run through the rock. They stay inside the cliff's shape.
-  pen.save(); pen.beginPath(); edge.forEach(([x, y], i) => pen[i ? "lineTo" : "moveTo"](X(x), Y(y))); pen.clip(); pen.lineJoin = "round";
-  for (const [thick, color] of [[9, "rgba(255,190,60,.16)"], [3.2, "#d79a2b"], [1.2, "#ffe7a0"]]) {
-    pen.strokeStyle = color; pen.lineWidth = thick;
-    for (const seam of [[[-0.02, 0.10], [0.05, 0.075], [0.10, 0.11], [0.17, 0.07], [0.30, 0.045]], [[-0.02, 0.27], [0.03, 0.24], [0.07, 0.29], [0.14, 0.25]], [[-0.02, 0.43], [0.02, 0.46], [0.06, 0.42], [0.13, 0.45]], [[0.05, 0.075], [0.06, 0.15], [0.03, 0.24]]]) { pen.beginPath(); seam.forEach(([x, y], i) => pen[i ? "lineTo" : "moveTo"](X(x), Y(LEDGE_Y + y))); pen.stroke(); }
+function sendPeople() {
+  for (const each of plan) {
+    if (each.isSent || clock < each.leavesAt) continue;
+    each.isSent = true;
+    count.sent++;
+    const arrives = mix(SLOWEST, FASTEST[kit.skill], kit.hard) * (isAt("The Space Station") ? 0.85 : 1);
+    people.push({
+      ...each,
+      name: count.sent,
+      kind: newKind(),
+      look: newPerson(),
+      x: each.start,
+      arrives,
+      doing: "walk",
+      time: 0,
+    });
   }
-  pen.restore();
-  pen.strokeStyle = "rgba(20,8,16,.55)"; pen.lineWidth = 2.5; for (const [x, y, x2, y2, x3, y3] of [[end - 0.05, 0, end - 0.07, 0.03, end - 0.055, 0.06], [end - 0.12, 0, end - 0.1, 0.05, end - 0.13, 0.1], [0.03, 0.03, 0.06, 0.14, 0.02, 0.26]]) { pen.beginPath(); pen.moveTo(X(x), Y(LEDGE_Y + y)); pen.lineTo(X(x2), Y(LEDGE_Y + y2)); pen.lineTo(X(x3), Y(LEDGE_Y + y3)); pen.stroke(); }
 }
-function drawRoof(pen, X, Y, wide, high) {
-  const x = X(ROOF.x), y = Y(ROOF.y), wall = pen.createLinearGradient(x, 0, wide, 0); wall.addColorStop(0, "#54303e"); wall.addColorStop(1, "#2a1424"); pen.fillStyle = wall; pen.fillRect(x, y, wide - x, high - y - high * 0.07);
-  pen.fillStyle = "#e8c48a"; pen.fillRect(x - 7, y, wide - x + 7, 8); pen.fillStyle = "#8c5a44"; pen.fillRect(x - 4, y + 8, wide - x + 4, 5);
-  const w = (wide - x) / 5; for (let row = 0; row < 5; row++) for (let column = 0; column < 2; column++) { pen.fillStyle = (row * 3 + column * 5) % 4 ? "#ffcf73" : "#3b2030"; pen.fillRect(x + w * (0.8 + column * 2), y + 32 + row * high * 0.072, w * 1.3, high * 0.036); }
-  pen.fillStyle = "#35b37e"; pen.beginPath(); const mid = (x + wide) / 2; pen.moveTo(mid - 11, y - 46); pen.lineTo(mid + 11, y - 46); pen.lineTo(mid, y - 30); pen.fill(); // down here
+function movePerson(one, seconds) {
+  one.time += seconds;
+  const way = one.isFromRight ? -1 : 1;
+  if (one.doing === "walk") {
+    one.x += way * WALK * onePerson() * seconds;
+    if ((one.x - one.spot) * way < 0) return;
+    Object.assign(one, { doing: "uhoh", time: 0, x: one.spot });
+    sound.hiss(300, 0.4, 0.25);
+  } else if (one.doing === "uhoh") {
+    if (Math.random() < 0.35) puff(X(one.x) + between(-7, 7), view().ledgeLow - 4, 1, C.tan);
+    if (one.time < UH_OH) return;
+    Object.assign(one, { doing: "fall", time: 0, fell: 0 });
+    breakOff(one.x); // the piece under their feet
+    puff(X(one.x), view().ledgeLow, 9, C.tan);
+    sound.tone(900, 420, 0.5, 0.05, "square");
+  } else if (one.doing === "fall") {
+    const part = one.time / one.fallFor;
+    if (powers.magnet) {
+      const middle = (rescuers[0].x + rescuers[1].x) / 2;
+      one.spot += clamp(middle - one.spot, -1.6 * onePerson() * seconds, 1.6 * onePerson() * seconds);
+    }
+    one.spot = clamp(one.spot + wind.now * seconds, 0.1, 0.9);
+    one.x = one.spot;
+    one.fell = part * part; // 0 is the ledge, 1 is the blanket
+    if (one.fell >= 1) arrive(one);
+  } else if (one.doing === "land") {
+    land(one, seconds);
+  } else if (one.doing === "flung") {
+    one.up -= 7 * seconds;
+    one.depth -= one.up * seconds;
+    one.x += one.across * seconds;
+    if (one.depth >= 1 && one.up < 0) hitGround(one);
+  } else if (one.doing === "miss") {
+    one.depth += one.arrives * 1.6 * seconds;
+    if (one.depth >= 1) hitGround(one);
+  } else if (one.doing === "off") {
+    one.depth = Math.min(1, one.depth + seconds * 1.6); // they climb down and run
+    one.x += one.runs * 2.2 * onePerson() * seconds;
+  } else if (one.doing === "carried") {
+    one.x += one.runs * 1.6 * onePerson() * seconds;
+    if (one.time > 1.7) one.doing = "gone";
+  } else if (one.doing === "dizzy" && one.time > 1.6) {
+    one.x += one.runs * 0.9 * onePerson() * seconds;
+  }
+  const isOutside = X(one.x) > screen.wide + 14 || X(one.x) < -14;
+  if (isOutside && ["off", "dizzy"].includes(one.doing)) one.doing = "gone";
 }
-function drawRock(pen, x, y, size, turn) { pen.save(); pen.translate(x, y); pen.rotate(turn); pen.fillStyle = "#4a2c30"; pen.beginPath(); [[-1, -0.3], [-0.3, -1], [0.7, -0.8], [1, 0.1], [0.4, 0.9], [-0.7, 0.7]].forEach(([a, b], i) => pen[i ? "lineTo" : "moveTo"](a * size, b * size)); pen.fill(); pen.fillStyle = shade("#8a5a44", 0.1); pen.beginPath(); [[-1, -0.3], [-0.3, -1], [0.7, -0.8], [0.1, -0.2]].forEach(([a, b], i) => pen[i ? "lineTo" : "moveTo"](a * size, b * size)); pen.fill(); pen.restore(); }
+// A piece of the ledge breaks off. If only a sliver is left next to another hole, that goes too.
+function breakOff(x) {
+  const inDots = (each) => X(each.x);
+  let left = X(x) - 8;
+  let right = X(x) + 8;
+  const near = holes.filter(
+    (each) => inDots(each) - each.half < right + 9 && inDots(each) + each.half > left - 9,
+  );
+  for (const each of near) {
+    left = Math.min(left, inDots(each) - each.half);
+    right = Math.max(right, inDots(each) + each.half);
+  }
+  holes = holes.filter((each) => !near.includes(each));
+  holes.push({ x: ((left + right) / 2 - view().left) / view().strip, half: Math.round((right - left) / 2) });
+}
+// Above a hole they jump. The wider it is, the higher.
+function hopOver(one) {
+  const hole = holes.find((each) => Math.abs(X(one.x) - X(each.x)) < each.half + 5);
+  if (!hole) return 0;
+  const along = (X(one.x) - X(hole.x)) / (hole.half + 5); // -1 and 1 are the edges
+  return Math.round(Math.min(16, 7 + hole.half * 0.3) * Math.cos(along * 1.57));
+}
+function arrive(one) {
+  const [left, right] = rescuers;
+  one.along = (one.x - left.x) / (right.x - left.x); // 0 is the left rescuer, 1 is the right one
+  one.doing = one.along > 0.04 && one.along < 0.96 ? "land" : "miss";
+  Object.assign(one, {
+    landedAt: one.along,
+    depth: 0,
+    down: one.arrives,
+    hardest: 0,
+    time: 0,
+    runs: one.x < 0.5 ? -1 : 1,
+  });
+}
+// The blanket pushes back like a spring. How hard depends on how tight you hold it, right now.
+function land(one, seconds) {
+  const [left, right] = rescuers;
+  const tight = tightness();
+  one.along += (0.5 - one.along) * seconds * 1.2; // they slide toward the middle
+  one.x = mix(left.x, right.x, one.along);
+  const room = 4 * one.along * (1 - one.along); // near an edge there is less blanket to sink into
+  const pressed = Math.max(0, one.depth - sagOf(tight) * room);
+  const push = (mix(LOOSE, TIGHT, tight) * pressed) / KINDS[one.kind].heavy / Math.max(0.35, room);
+  if (pressed && !one.hasTouched) {
+    one.hasTouched = true;
+    sound.tone(mix(90, 260, tight), mix(70, 180, tight), 0.25, 0.25, "square");
+  }
+  if (one.down > 0) one.hardest = Math.max(one.hardest, push);
+  if (powers.feather) {
+    one.hardest = Math.min(one.hardest, SOFT); // soft hands: nothing hurts
+    if (one.depth > 0.75) one.down = 0;
+  }
+  one.down -= (push + one.down * 0.5) * seconds;
+  one.depth += one.down * seconds;
+  if (one.hardest > OUCH) {
+    Object.assign(one, { doing: "flung", up: 2.6, across: (one.along < 0.5 ? -1 : 1) * 0.18, time: 0 });
+    note(one.x, "TOO TIGHT", "rose");
+    sound.tone(300, 900, 0.25, 0.15, "square");
+  } else if (one.depth >= 1) {
+    note(one.x, "TOO LOOSE", "rose");
+    hitGround(one);
+  } else if (one.down <= 0) {
+    caught(one);
+  }
+}
+function caught(one) {
+  one.isSoft = one.hardest <= SOFT;
+  one.doing = "off";
+  one.time = 0;
+  count.saved++;
+  if (one.isSoft) {
+    count.soft++;
+    sound.tone(660, 660, 0.08, 0.14, "square");
+    sound.tone(880, 880, 0.16, 0.14, "square", 0.08);
+    puff(X(one.x), view().blanketY, 6, C.lemon);
+  } else {
+    sound.tone(240, 180, 0.16, 0.15, "square");
+  }
+  scoreCatch(one);
+  if (!isDemo) navigator.vibrate?.(one.isSoft ? 12 : 40);
+  showCount();
+}
+function hitGround(one) {
+  if (powers.dusty) return flyAway(one);
+  if (powers.cody) return landInPopcorn(one);
+  Object.assign(one, { doing: "dizzy", depth: 1, time: 0 });
+  count.hurt++;
+  count.combo = 0;
+  shake = 0.3;
+  puff(X(one.x), view().ground, 12, C.fog);
+  sound.bad();
+  if (!isDemo) navigator.vibrate?.([60, 40, 60]);
+  showCount();
+}
+
+// Cody's popcorn is as good as a bed.
+function landInPopcorn(one) {
+  Object.assign(one, { doing: "off", depth: 1, time: 1, isSoft: true });
+  count.saved++;
+  note(one.x, `POPCORN +${earn(POINTS.popcorn)}`, "lemon");
+  puff(X(one.x), view().ground - 4, 16, C.cream);
+  sound.hiss(1500, 0.3, 0.4);
+  showCount();
+}
+// Dusty grabs them just before they hit the ground.
+function flyAway(one) {
+  Object.assign(one, { doing: "carried", time: 0 });
+  powers.dusty = Math.max(0.1, powers.dusty - 4); // everybody he carries makes him tired
+  count.saved++;
+  note(one.x, `GOT ONE +${earn(POINTS.dusty)}`, "ice");
+  sound.tone(300, 1100, 0.5, 0.16, "sawtooth");
+  showCount();
+}
+
+// =====================================================================
+// POINTS AND POWER-UPS
+// =====================================================================
+function earn(points) {
+  const won = points * (powers.harrison ? 2 : 1);
+  count.points += won;
+  kit.showScore(count.points);
+  return won;
+}
+function scoreCatch(one) {
+  const isMiddle = Math.abs(one.landedAt - 0.5) < 0.12;
+  // Somebody else is in the blanket too. The two of them count once.
+  const other = people.find(
+    (each) =>
+      each !== one && !each.isPaired && (each.doing === "land" || (each.doing === "off" && each.time < 0.5)),
+  );
+  const isTwo = !!other && !one.isPaired;
+  if (isTwo) one.isPaired = other.isPaired = true;
+  count.combo = one.isSoft ? Math.min(MOST_COMBO, count.combo + 1) : 0;
+  let points = one.isSoft ? POINTS.soft * count.combo : POINTS.rough;
+  if (isMiddle) points += POINTS.middle;
+  if (one.kind === "gold") points += POINTS.gold;
+  const won = earn(points);
+  note(one.x, `${one.isSoft ? "SOFT" : "OOF"} +${won}`, one.isSoft ? "lime" : "gold");
+  if (isTwo) note(one.x, `TWO! +${earn(POINTS.two)}`, "lemon", 1);
+  else if (count.combo > 1) note(one.x, `COMBO x${count.combo}`, "lemon", 1);
+}
+// Somebody from the crew drops in on every level from level 2, and always in the first half.
+function planDrops() {
+  const kinds = powersAt(kit.level);
+  if (!kinds.length) return [];
+  const ends = Math.max(...plan.map((each) => each.leavesAt)) + 4;
+  const many = Math.round(mix(1.3, 4, kit.hard) + Math.random() * 0.6);
+  return Array.from({ length: many }, (_, i) => {
+    const isNew = i === 0 && POWERS[kinds.at(-1)].from === kit.level; // a new one always shows up right away
+    const kind = isNew ? kinds.at(-1) : kinds[Math.floor(Math.random() * kinds.length)];
+    return {
+      kind,
+      x: between(0.15, 0.85),
+      startsAt: mix(1.2, ends * 0.72, (i + between(0, 0.5)) / many),
+      fell: 0,
+      sway: between(0, 6),
+    };
+  });
+}
+function moveDrop(drop, seconds) {
+  if (clock < drop.startsAt || drop.isDone) return;
+  drop.isOut = true;
+  drop.fell += seconds / 4.2;
+  drop.x += Math.sin(clock * 2.2 + drop.sway) * 0.05 * seconds;
+  const [left, right] = rescuers;
+  const isOverBlanket = numb <= 0 && drop.x > left.x && drop.x < right.x;
+  if (drop.fell > 0.97 && drop.fell < 1.06 && isOverBlanket) return getPower(drop);
+  if (drop.fell > 1.25) drop.isDone = true;
+}
+function getPower(drop) {
+  const { says, lasts } = POWERS[drop.kind];
+  drop.isDone = true;
+  if (lasts) powers[drop.kind] = lasts;
+  else count.beds++;
+  earn(POINTS.power);
+  if (!isDemo) say(says, 2.6);
+  puff(X(drop.x), view().blanketY, 10, C.ice);
+  [523, 659, 784, 1047].forEach((pitch, i) => sound.tone(pitch, pitch, 0.1, 0.13, "square", i * 0.06));
+  showCount();
+}
+
+// =====================================================================
+// WHAT MAKES IT HARDER
+// =====================================================================
+function dropRocks(seconds) {
+  const v = view();
+  rockWait -= seconds;
+  const isOn = kit.level >= ROCKS_FROM && count.sent < count.total;
+  if (isOn && rockWait <= 0) {
+    rockWait = mix(8, 4.5, kit.hard) * between(0.8, 1.2) * (isAt("The Old Mine") ? 0.7 : 1);
+    // It shakes and crumbles first, right above where the rock will fall.
+    rocks.push({ x: X(between(0.15, 0.85)), y: v.ledgeLow, speed: 0, warn: 0.9 });
+    shake = 0.25;
+    sound.hiss(110, 0.7, 0.4);
+  }
+  for (const rock of rocks) {
+    if (rock.warn > 0) {
+      rock.warn -= seconds;
+      if (Math.random() < 0.4) puff(rock.x + between(-4, 4), v.ledgeLow, 1, C.tan);
+      continue;
+    }
+    rock.speed += v.high * 0.55 * seconds;
+    rock.y += rock.speed * seconds;
+    const isOverBlanket = rock.x > X(rescuers[0].x) - 6 && rock.x < X(rescuers[1].x) + 6;
+    if (rock.y > v.blanketY - 4 && isOverBlanket && !rock.isDone) {
+      rock.isDone = true;
+      shake = 0.3;
+      if (powers.helmet) {
+        note((rock.x - v.left) / v.strip, `BONK +${earn(POINTS.rock)}`, "lemon"); // it bounces off
+        rock.speed = -v.high * 0.3;
+        sound.tone(700, 300, 0.12, 0.2, "square");
+      } else {
+        numb = 1.3; // they drop it, and need a moment
+        sound.bad();
+      }
+    }
+    if (rock.y > v.ground - 3) {
+      rock.isDone = true;
+      rock.y = 9999;
+      puff(rock.x, v.ground, 9, C.bark);
+      sound.hiss(200, 0.3, 0.5);
+    }
+  }
+  rocks = rocks.filter((rock) => rock.y < 9999);
+}
+function blowWind(seconds) {
+  wind.wait -= seconds;
+  if (wind.wait <= 0) {
+    wind.wait = between(1.6, 3.4);
+    wind.goal = between(-1, 1) * mix(0.06, 0.16, kit.hard);
+    if (Math.abs(wind.goal) > 0.04) sound.hiss(500, 1.4, 0.22);
+  }
+  wind.now += (wind.goal - wind.now) * Math.min(1, seconds * 2);
+}
+function touchThings(x, y) {
+  const v = view();
+  if (isAt("The Clock Tower") && Math.abs(x - v.wide / 2) < 18 && y > v.ledgeLow) {
+    clockSpin.extra += 1.6;
+    sound.tone(330, 320, 0.7, 0.14, "square");
+  } else if (y < v.ledgeY) {
+    for (let i = 0; i < 7; i++) puff(x, y, 1, [C.lemon, C.white, C.gold][i % 3]);
+    sound.tone(1200, 1600, 0.15, 0.06, "square");
+  } else {
+    puff(x, y, 5, C.tan);
+    sound.tap();
+  }
+}
+
+// =====================================================================
+// IS IT OVER?
+// =====================================================================
+function checkOver(seconds) {
+  const isBusy = people.some((one) => !["off", "dizzy", "carried"].includes(one.doing));
+  const isOver = count.hurt > count.beds || (count.sent === count.total && !isBusy);
+  if (ending === null && isOver) ending = 1.3; // a moment, so you see it happen
+  if (ending === null) return;
+  ending -= seconds;
+  if (ending <= 0) finish();
+}
+function finish() {
+  ending = 99;
+  if (isDemo) return;
+  const { run } = kit;
+  const { saved, soft, hurt, total } = count;
+  run.saved += saved;
+  run.hurt += hurt;
+  run.soft += soft;
+  if (!rescuers.some((one) => one.hasMoved)) run.still++;
+  run.allSoft = soft === total ? run.allSoft + 1 : 0;
+  if (hurt > count.beds)
+    return kit.lost({
+      heading: "No beds left",
+      lines: saved ? `You caught ${saved}, and ${soft} of them softly.` : "Everybody would like a word.",
+    });
+  sound.win();
+  const bedPoints = (count.beds - hurt) * POINTS.bed;
+  const softPoints = soft === total ? POINTS.allSoft : 0;
+  const extra = `${bedPoints ? ` Beds left: +${bedPoints}.` : ""}${softPoints ? ` All soft: +${softPoints}!` : ""}`;
+  const heading = soft === total ? "Like a feather" : hurt ? "Close enough" : "Got them all";
+  kit.won({
+    heading,
+    lines: `${saved} caught, ${soft} softly.${hurt ? ` ${hurt} in the ambulance.` : ""}${extra}`,
+    points: count.points + bedPoints + softPoints,
+  });
+}
+function showCount() {
+  const beds = Math.max(0, count.beds - count.hurt);
+  $("right").textContent = `${count.saved}/${count.total}  Beds ${beds}`;
+}
+// row: 1 puts it above another one.
+const note = (x, text, color, row = 0) => notes.push({ x, text, color, row, time: 0 });
+function puff(x, y, many, color) {
+  for (let i = 0; i < many; i++)
+    dust.push({ x, y, across: between(-22, 22), down: between(-42, 0), left: between(0.3, 0.8), color });
+}
+
+// =====================================================================
+// DRAWING
+// =====================================================================
+const fit = () => {
+  // Upright it's always about 156 dots wide, so people are the same size on every phone.
+  const { wide, high, isSideways } = kit.size;
+  return fitScreen(wide, high, isSideways ? 195 : (high / wide) * 156);
+};
+
+// On the start page the game plays itself, like the old machines did when nobody was there.
+let isDemo = false;
+let demoTime = 0;
+function playDemo() {
+  const now = performance.now() / 1000;
+  const seconds = Math.min(0.05, now - demoTime);
+  demoTime = now;
+  sound.isQuiet = true;
+  const isNew = !isDemo;
+  isDemo = true;
+  if (isNew || ending !== null || Math.abs(count.wide - screen.wide) > 0) {
+    game.startLevel();
+    count.wide = screen.wide;
+  }
+  // Two robots hold the blanket. They go to whoever lands next, and give a little.
+  const next = people
+    .filter((one) => ["fall", "land"].includes(one.doing))
+    .sort((a, b) => b.fell - a.fell)[0];
+  const tight = next?.doing === "land" ? Math.max(0.15, 0.62 - (next.time ?? 0)) : 0.62;
+  const middle = next ? next.x : 0.5;
+  const half = (mix(BLANKET.shortest, BLANKET.longest, tight) * onePerson()) / 2;
+  rescuers[0].goal = middle - half;
+  rescuers[1].goal = middle + half;
+  game.update(seconds);
+}
+function draw(pen, wide, high, isPlaying) {
+  if (!kit) return;
+  fit();
+  if (!isPlaying && !$("title").hidden) playDemo();
+  const v = view();
+  const isOn = !!rescuers;
+  // Everything a look needs to know. Lengths are in dots. zoom turns them into screen sizes.
+  const now = {
+    v,
+    X,
+    zoom: screen.zoom,
+    TALL,
+    HOLD,
+    KINDS,
+    place: placeNow(),
+    isOn,
+    showsSpot: SHOWS_SPOT[kit.skill],
+  };
+  if (isOn) {
+    const tight = tightness();
+    Object.assign(now, {
+      rescuers,
+      people,
+      drops,
+      powers,
+      holes,
+      rocks,
+      dust,
+      notes,
+      numb,
+      wind,
+      clock,
+      shake,
+      hopOver,
+      tight,
+      sag: sagOf(tight),
+    });
+  }
+  if (kit.look === "stick") drawStick(pen, now);
+  else drawArcade(pen, now);
+  if (!isPlaying || isDemo || kit.level > 1) return;
+  rescuers.forEach((one, i) => {
+    if (!one.hasMoved)
+      drawHand(
+        pen,
+        X(one.x) * screen.zoom,
+        (v.ground + (kit.size.isSideways ? -8 : 10)) * screen.zoom,
+        "slide",
+        clock + i * 1.3,
+      );
+  });
+}
 
 const kit = begin(game);

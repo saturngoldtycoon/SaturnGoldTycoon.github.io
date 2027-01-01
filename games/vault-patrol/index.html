@@ -3,38 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Vault Patrol (demo) | Saturn Gold Tycoon</title>
-<meta name="description" content="Set the dogs' traps before dark, then watch the night and hope they work. A free demo, right in your browser.">
+<title>Pup Quoin: Vault Patrol | Saturn Gold Tycoon</title>
+<meta name="description" content="Three pups, one vault, all the treats. 420 break-ins and 6 endings. A free game, right in your browser.">
 <link rel="canonical" href="https://saturngoldtycoon.com/games/vault-patrol/">
 <link rel="icon" href="../../assets/images/favicon-sgt.png">
+<!-- Tells the browser where to find the 3D library. -->
+<script type="importmap">{"imports":{"three":"../immortal-portal/lib/three.module.min.js"}}</script>
 <link rel="stylesheet" href="../kit/kit.css">
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
-  <canvas id="view" aria-label="Vault Patrol"></canvas>
-  <div id="bar" hidden><span id="left"></span><span id="right"></span></div>
-  <div id="say" role="status"></div>
-  <div id="tray" hidden></div>
-  <div class="screen" id="title" style="background-image:linear-gradient(rgba(6,6,11,.05),rgba(6,6,11,.55) 38%,#06060b 62%),url(../../assets/images/brand/game-vault-patrol.webp);background-size:cover,auto 46%;background-position:center,center top;background-repeat:no-repeat"><div>
-    <p class="from">Saturn Gold Tycoon presents a demo</p>
-    <h1>Vault Patrol</h1>
-    <p>Harrison, Cody and Dusty have a vault to guard. Raccoons want the treats inside.</p>
-    <ul>
-      <li>By day, pick a dog, then tap a tile to set his trap.</li>
-      <li>The dotted lines show which way the raccoons will walk.</li>
-      <li>Then let night fall, and hope.</li>
-    </ul>
-    <button class="main" id="play">Play</button>
-    <a class="button quiet" href="../../games.html">More free games</a>
-    <span data-visitors="vault-patrol"></span>
-  </div></div>
-  <div class="screen" id="end" hidden><div>
-    <h1 id="heading"></h1>
-    <p id="lines"></p>
-    <p class="best" id="best"></p>
-    <button class="main" id="again">Play again</button>
-    <a class="button quiet" href="../../games.html">More free games</a>
-  </div></div>
+  <canvas id="view" aria-label="Pup Quoin: Vault Patrol"></canvas>
+  <noscript>Pup Quoin: Vault Patrol needs JavaScript to run.</noscript>
   <script src="../kit/counter.js" data-game="vault-patrol" defer></script>
   <script type="module" src="game.js"></script>
 </body>

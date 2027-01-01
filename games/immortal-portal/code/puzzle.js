@@ -62,6 +62,24 @@ function inventArm(level) {
   }
 }
 
+// The crew, for the paintings. They are Ronald's own pictures, cut out.
+const picture = (name) => new Promise((done) => {
+  const image = new Image();
+  image.onload = () => done(image); image.onerror = () => done(null); // no picture, no person. The clue still works
+  image.src = `media/crew/${name}.webp`;
+});
+const CREW = Object.fromEntries(await Promise.all(["thor", "harrison", "dusty-walks", "cody"].map(async (name) => [name, await picture(name)])));
+// Draws one of them standing at x, y. tone is the color of the light on them, and dark is how much of it there is.
+function drawCrew(pen, name, x, y, high, { tone = "#3a2411", dark = 0, isFlipped = false } = {}) {
+  const image = CREW[name]; if (!image) return;
+  const wide = (high * image.width) / image.height, paper = document.createElement("canvas"); paper.width = Math.ceil(wide); paper.height = Math.ceil(high);
+  const ink = paper.getContext("2d");
+  if (isFlipped) { ink.translate(wide, 0); ink.scale(-1, 1); }
+  ink.drawImage(image, 0, 0, wide, high);
+  ink.globalCompositeOperation = "source-atop"; ink.globalAlpha = dark; ink.fillStyle = tone; ink.fillRect(0, 0, wide, high);
+  pen.drawImage(paper, x - wide / 2, y - high);
+}
+
 export function createPuzzle(scene, loaded, player, sound, say, plan) {
   const puzzle = { yourWeight: 0, solved: false, pieces: [], rings: [], onYourSide: false, tilt: 0, isWeighed: false, level: null, answer: [], isArm: false, onNoise: () => {} };
   const gold = loaded.goldForLooseBars, iron = loaded.surfaces.black;
@@ -104,10 +122,7 @@ export function createPuzzle(scene, loaded, player, sound, say, plan) {
   const plateFeet = stencil(feet, 0.75, scene, place(PLATE.x - 0.1, PLATE.forward, 0.135));
   plateFeet.rotation.z = Math.PI / 2;
   // ----- THE CLUES: two oil paintings, and drawings hidden in the things you open -----
-  function drawPerson(pen, x, y, high) { // y is where the feet are
-    pen.beginPath(); pen.arc(x, y - high * 0.88, high * 0.11, 0, 7); pen.fill();
-    pen.beginPath(); pen.moveTo(x - high * 0.17, y - high * 0.72); pen.lineTo(x + high * 0.17, y - high * 0.72); pen.lineTo(x + high * 0.1, y - high * 0.34); pen.lineTo(x + high * 0.11, y); pen.lineTo(x + high * 0.02, y); pen.lineTo(x, y - high * 0.3); pen.lineTo(x - high * 0.02, y); pen.lineTo(x - high * 0.11, y); pen.lineTo(x - high * 0.1, y - high * 0.34); pen.closePath(); pen.fill();
-  }
+  const drawPerson = (pen, x, y, high) => drawCrew(pen, "thor", x, y, high, { dark: 0.45 }); // Ronald, in brown ink. y is where his feet are
   function drawArm(pen, size, top, from, to, tilt = 0) {
     pen.lineWidth = size * 0.022;
     const at = (steps) => size * (0.4 + steps * 0.145), high = (steps) => top + steps * tilt * size;
@@ -131,7 +146,8 @@ export function createPuzzle(scene, loaded, player, sound, say, plan) {
   }
   const drawPile = (pen, x, y, width) => { drawBar(pen, x, y - width * 0.27, width * 0.5); drawBar(pen, x - width * 0.29, y, width * 0.5); drawBar(pen, x + width * 0.29, y, width * 0.5); };
 
-  // An oil painting of the hall, the great scale, a man in a long coat and a heap of gold.
+  // An oil painting of the hall and the great scale. Ronald is on one side, and the gold is on the other.
+  // Harrison is checking the numbers. When it all evens out, Dusty and Cody show up.
   function paintHall(pen, size, { isArm, isEven }) {
     const at = (x, y) => [x * size, y * size], tilt = isEven ? 0 : 0.1;
     oilPaint(pen, size, size);
@@ -153,17 +169,9 @@ export function createPuzzle(scene, loaded, player, sound, say, plan) {
     const goldBar = (x, y, wide) => { const w = wide * size, h = w * 0.36, X = x * size, Y = y * size, shine = pen.createLinearGradient(0, Y - h, 0, Y); shine.addColorStop(0, "#ffe39a"); shine.addColorStop(0.4, "#d99a2f"); shine.addColorStop(1, "#6d420f"); pen.fillStyle = shine; pen.beginPath(); pen.moveTo(X - w * 0.38, Y - h); pen.lineTo(X + w * 0.38, Y - h); pen.lineTo(X + w * 0.5, Y); pen.lineTo(X - w * 0.5, Y); pen.closePath(); pen.fill(); pen.strokeStyle = "rgba(40,20,4,.6)"; pen.lineWidth = size * 0.003; pen.stroke(); };
     // A pan on three chains.
     const pan = (x, half, drop) => { const from = beamAt(x), y = from + drop; pen.strokeStyle = "#8f6c36"; pen.lineWidth = size * 0.0055; for (const side of [-1, 0.25, 1]) { pen.beginPath(); pen.moveTo(...at(x, from)); pen.lineTo(...at(x + side * half * 0.94, y)); pen.stroke(); } pen.fillStyle = brass(x - half, x + half); pen.beginPath(); pen.ellipse(...at(x, y), half * size, half * size * 0.16, 0, 0, Math.PI); pen.fill(); pen.fillStyle = "#6b4a1f"; pen.beginPath(); pen.ellipse(...at(x, y), half * size, half * size * 0.13, 0, 0, 7); pen.fill(); return y; };
-    // The man: coat, hat, face, hands in his pockets. We only see him from behind the light.
-    const man = (x, feet, tall) => {
-      const X = x * size, Y = feet * size, H = tall * size, rim = isEven ? "#f0b355" : "#7d5a33", dark = "#17100b";
-      pen.fillStyle = dark; pen.beginPath(); pen.moveTo(X - H * 0.075, Y); pen.lineTo(X - H * 0.06, Y - H * 0.3); pen.lineTo(X + H * 0.06, Y - H * 0.3); pen.lineTo(X + H * 0.075, Y); pen.lineTo(X + H * 0.012, Y); pen.lineTo(X, Y - H * 0.22); pen.lineTo(X - H * 0.012, Y); pen.fill();
-      const coat = pen.createLinearGradient(X - H * 0.17, 0, X + H * 0.17, 0); coat.addColorStop(0, "#1b120c"); coat.addColorStop(0.75, "#4a3220"); coat.addColorStop(1, rim);
-      pen.fillStyle = coat; pen.beginPath(); pen.moveTo(X - H * 0.06, Y - H * 0.82); pen.bezierCurveTo(X - H * 0.17, Y - H * 0.79, X - H * 0.16, Y - H * 0.5, X - H * 0.145, Y - H * 0.16); pen.lineTo(X + H * 0.145, Y - H * 0.16); pen.bezierCurveTo(X + H * 0.16, Y - H * 0.5, X + H * 0.17, Y - H * 0.79, X + H * 0.06, Y - H * 0.82); pen.closePath(); pen.fill();
-      pen.strokeStyle = "rgba(0,0,0,.55)"; pen.lineWidth = H * 0.012; pen.beginPath(); pen.moveTo(X + H * 0.01, Y - H * 0.8); pen.lineTo(X + H * 0.015, Y - H * 0.17); pen.stroke();
-      const face = pen.createLinearGradient(X - H * 0.06, 0, X + H * 0.06, 0); face.addColorStop(0, "#5a3a24"); face.addColorStop(1, "#e2ab78"); pen.fillStyle = face; pen.beginPath(); pen.ellipse(X, Y - H * 0.885, H * 0.05, H * 0.066, 0, 0, 7); pen.fill();
-      pen.fillStyle = dark; pen.beginPath(); pen.ellipse(X, Y - H * 0.925, H * 0.105, H * 0.02, 0, 0, 7); pen.fill(); pen.beginPath(); pen.moveTo(X - H * 0.06, Y - H * 0.925); pen.lineTo(X - H * 0.048, Y - H * 1.02); pen.quadraticCurveTo(X, Y - H * 1.045, X + H * 0.048, Y - H * 1.02); pen.lineTo(X + H * 0.06, Y - H * 0.925); pen.fill();
-    };
-    const his = pan(left, 0.14, isArm ? 0.46 : 0.44); man(left, his + 0.004, 0.33);
+    const light = isEven ? { tone: "#c87820", dark: 0.14 } : { tone: "#120b06", dark: 0.42 };
+    const stand = (name, x, feet, tall, more) => drawCrew(pen, name, x * size, feet * size, tall * size, { ...light, ...more });
+    const his = pan(left, 0.14, isArm ? 0.46 : 0.44); stand("thor", left, his + 0.012, 0.37);
     if (isArm) { // a long arm: gold hangs far out, and the farther it is the harder it pulls
       const rings = isEven ? [0.47, 0.6, 0.73, 0.86] : [0.86];
       for (const x of rings) { pen.strokeStyle = "#8f6c36"; pen.lineWidth = size * 0.007; pen.beginPath(); pen.moveTo(...at(x, beamAt(x))); pen.lineTo(...at(x, beamAt(x) + 0.12)); pen.stroke(); goldBar(x, beamAt(x) + 0.16, 0.095); }
@@ -171,6 +179,8 @@ export function createPuzzle(scene, loaded, player, sound, say, plan) {
       const its = pan(right, 0.14, 0.44), rows = isEven ? [3, 2, 1] : [2];
       rows.forEach((many, row) => { for (let i = 0; i < many; i++) goldBar(right + (i - (many - 1) / 2) * 0.08, its - row * 0.029, 0.084); });
     }
+    stand("harrison", isArm ? 0.56 : 0.5, 0.985, 0.25);
+    if (isEven) { stand("dusty-walks", 0.3, 0.985, 0.19); stand("cody", 0.72, 0.985, 0.2); }
     // Brush marks and dirty varnish over everything, so it reads as paint.
     for (let i = 0; i < 900; i++) { const x = Math.random() * size, y = Math.random() * size, long = size * (0.01 + Math.random() * 0.035), a = Math.random() * 7; pen.strokeStyle = `rgba(${Math.random() < 0.5 ? "255,214,150" : "14,8,3"},${Math.random() * 0.11})`; pen.lineWidth = 1 + Math.random() * size * 0.007; pen.beginPath(); pen.moveTo(x, y); pen.lineTo(x + Math.cos(a) * long, y + Math.sin(a) * long); pen.stroke(); }
     const varnish = pen.createRadialGradient(...at(0.5, 0.45), size * 0.3, ...at(0.5, 0.5), size * 0.75); varnish.addColorStop(0, "rgba(60,34,8,.05)"); varnish.addColorStop(1, "rgba(12,6,2,.75)"); pen.fillStyle = varnish; pen.fillRect(0, 0, size, size);
@@ -223,7 +233,7 @@ export function createPuzzle(scene, loaded, player, sound, say, plan) {
   function setClues() {
     const { isArm } = puzzle;
     puzzle.clues = [
-      { name: "1 painting", at: place(-4.44, 2.53, 1.88), words: isArm ? "One bar far out holds up two bars close in." : "A person on one side. Gold on the other.", within: 3.4 },
+      { name: "1 painting", at: place(-4.44, 2.53, 1.88), words: isArm ? "One bar, far out, is holding Ronald up." : "Ronald on one side. Gold on the other.", within: 3.4 },
       { name: "1 shine", at: place(-4.47, 8.52, 1.9), words: "When the two sides are even, the portal wakes.", within: 3.2 },
     ];
   }

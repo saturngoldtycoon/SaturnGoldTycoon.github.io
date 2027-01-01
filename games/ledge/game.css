@@ -1,1 +1,43 @@
-/* Everything this game needs is in ../kit/kit.css */
+/* Gold Cliff Catch has the letters of an old arcade machine,
+   or handwriting when you pick the stick figures (at the bottom). */
+@font-face { font-family: "Press Start 2P"; src: url(../../assets/fonts/press-start-2p.woff2); font-display: block; }
+@font-face { font-family: "Pixelify Sans"; src: url(../../assets/fonts/pixelify-sans.woff2); font-display: swap; }
+:root { --letters: "Press Start 2P", monospace; }
+body, button, #say, .foot, [data-visitors] { font-family: "Pixelify Sans", system-ui, sans-serif; font-size: 19px; }
+.name { line-height: 1.16; --name-in-ring: .082; text-transform: uppercase; }
+.name span:last-child { font-size: 1.6em; line-height: 1.05; }
+#title .name { font-size: clamp(20px, 8.2cqw, 44px); }
+/* Gold, like the ring: bright on top, dark at the bottom, with a thick edge under it. */
+.name span { background: linear-gradient(#fffbe3 12%, #ffe58a 12% 34%, #f2bd3c 34% 58%, #b97a14 58% 82%, #8a5508 82%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(2px 0 0 #0b0704) drop-shadow(-2px 0 0 #0b0704) drop-shadow(0 -2px 0 #0b0704) drop-shadow(0 3px 0 #8a5a10) drop-shadow(0 3px 0 #3a2204) drop-shadow(0 2px 0 #0b0704); }
+.middle h2 { font-size: clamp(20px, 6cqw, 30px); line-height: 1.4; color: #ffe27a; }
+button { border-radius: 0; }
+#looks button { font-size: 18px; }
+#looks button[aria-pressed="true"] { border: 3px solid #f4b23c; }
+.main { background: #f4b23c; color: #0b0a14; box-shadow: inset 0 -5px 0 #b87449, inset 0 4px 0 #ffe27a, 0 0 0 4px #0b0a14; font-size: 13px; line-height: 1.5; }
+#skills small { font-family: "Pixelify Sans", sans-serif; font-size: 17px; }
+#bar { font: 400 12px/1.4 "Press Start 2P", monospace; text-shadow: 2px 0 #0b0a14, -2px 0 #0b0a14, 0 2px #0b0a14, 0 -2px #0b0a14; }
+#ask { border-radius: 0; border: 4px solid #0b0a14; background: #f4b23c; color: #0b0a14; font: 400 16px "Press Start 2P", monospace; }
+#say { font: 400 13px/1.5 "Press Start 2P", monospace; text-shadow: 2px 0 #0b0a14, -2px 0 #0b0a14, 0 2px #0b0a14, 0 -2px #0b0a14; }
+
+#total { color: #ffe27a; }
+
+/* STICK FIGURES: handwriting on paper */
+@font-face { font-family: "Patrick Hand"; src: url(../../assets/fonts/patrick-hand.woff2); font-display: swap; }
+[data-look="stick"] { --letters: "Patrick Hand", cursive; }
+[data-look="stick"] :is(body, button, #say, .foot, [data-visitors], #skills small) { font-family: "Patrick Hand", cursive; }
+[data-look="stick"] #title { background: linear-gradient(rgba(244, 242, 236, .5), rgba(244, 242, 236, 0) 30%, rgba(244, 242, 236, .2) 50%, rgba(244, 242, 236, .96) 66%); color: #8a5c04; }
+[data-look="stick"] #title::after { border-color: #8a5c04; outline-color: rgba(172, 118, 8, .4); }
+[data-look="stick"] :is(.presents, .foot, #found, [data-visitors]:not(:empty)) { color: #8a5c04; }
+[data-look="stick"] #title .name { font-size: clamp(54px, 18cqw, 92px); line-height: .9; }
+[data-look="stick"] #title .name { text-transform: none; }
+[data-look="stick"] #title .name span { font-size: 1em; background: none; color: #8a5c04; filter: none; -webkit-text-stroke: 1.5px #8a5c04; }
+[data-look="stick"] .diamond { background: #8a5c04; }
+[data-look="stick"] .main { background: #f4f2ec; color: #8a5c04; box-shadow: none; border: 3px solid #8a5c04; border-radius: 16px 12px 18px 11px; font-size: 22px; }
+[data-look="stick"] .quiet { color: #8a5c04; border: 2px solid #8a5c04; background: none; border-radius: 12px 16px 11px 15px; }
+[data-look="stick"] #looks button[aria-pressed="true"] { border-color: #8a5c04; background: rgba(172, 118, 8, .14); }
+[data-look="stick"] .middle { background: rgba(244, 242, 236, .95); color: #8a5c04; }
+[data-look="stick"] .middle h2 { color: #8a5c04; font-size: clamp(38px, 11cqw, 56px); line-height: 1; }
+[data-look="stick"] #bar { font: 400 22px "Patrick Hand", cursive; color: #8a5c04; text-shadow: 0 0 6px #f4f2ec, 0 0 3px #f4f2ec; }
+[data-look="stick"] #ask { background: #f4f2ec; color: #8a5c04; border: 3px solid #8a5c04; border-radius: 50%; font: 400 24px "Patrick Hand", cursive; }
+[data-look="stick"] #say { font: 400 26px "Patrick Hand", cursive; color: #8a5c04; text-shadow: 0 0 6px #f4f2ec; }
+[data-look="stick"] #total { color: #8a5c04; font-size: 24px; }

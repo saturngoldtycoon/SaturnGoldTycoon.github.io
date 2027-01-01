@@ -1,126 +1,680 @@
 // =====================================================================
-// SATURN TYCOON — one battered ship, seven days
+// SATURN TYCOON — one battered ship, a lot of rocks
 // =====================================================================
-// Every day: shop at the port, then pick a road. The safe road flies by
-// itself. On the gold road you steer. Ships you buy fly behind you, grab
-// crates too, and bring in a little on their own every day.
-import { $, begin, say, sound, clamp, mix, between, oneOf, drawSaturn, drawStars } from "../kit/kit.js";
+// Pick a job. Fly it there. Spend the money. Own Saturn.
+//   business.js   money, jobs, and what you can buy
+//   port.js       the buttons you see between flights
+//   flight.js     flying, shooting, and everything that hits you
+//   art.js        all the drawing
+// Levels, points, endings and buttons are in ../kit/kit.js.
+import { begin, sound, drawHand, between, oneOf, $ } from "../kit/kit.js";
+import { screen, fitScreen, showScreen } from "../kit/pixels.js";
+import { CARGO, PLACES, TAX_SHIPS, taxesOn, TOW, COMPANY, makeJobs, companyEarns } from "./business.js";
+import { openPort, closePort, picture, portrait } from "./port.js";
+import * as flying from "./flight.js";
+import * as art from "./art.js";
 
-// ----- NUMBERS YOU CAN CHANGE -----
-const DAYS = 7, CRATE = 8, SHIP_EARNS = 12, TOW = 0.5;  // a tow costs half of what you were carrying
-const SECONDS = { safe: 4, gold: 15 };
-const PORTS = ["Ring Dock", "Titan", "Rhea", "Mimas", "Enceladus", "Iapetus", "Dione"];
-const ROADS = [["the Quiet Lane", "the Long Way"], ["the Ring Gap", "the Gravel", "the Gold Road"]];
-// What the port sells. can: whether you can buy it now.
-const SHOP = {
-  repair: { name: "Patch the hull", price: () => 15, can: () => my.hull < my.strong, does: () => "One dent fewer", buy: () => my.hull++ },
-  hull: { name: "Thicker hull", price: () => 25 + 15 * (my.strong - 3), can: () => my.strong < 5, does: () => "Take one more hit", buy: () => { my.strong++; my.hull++; } },
-  magnet: { name: "Crate magnet", price: () => 30, can: () => !my.hasMagnet, does: () => "Crates come to you", buy: () => { my.hasMagnet = true; } },
-  ship: { name: "Another ship", price: () => 45 + 25 * (my.ships - 1), can: () => my.ships < 5, does: () => `Earns ${SHIP_EARNS} a day, and flies with you`, buy: () => my.ships++ },
-};
-
-let my, day, road, trip, things, sparks, ship, trail, slide = 0, shake = 0, after = null;
+const NO_PARTS = { laser: 0, hull: 0, engine: 0, magnet: 0, shield: 0, hold: 0, heal: 0 };
+let notes = []; // words that float up
+let crates = 0; // credits from loose crates on this trip
+let points = 0;
+let shake = 0;
+let finger = null;
+let waitFor = null; // { seconds, then }
+let painted = null; // the sky, so it's only painted once
+let hasSteered = false;
 
 const game = {
-  id: "saturn-tycoon", scoreName: "Empire worth",
-  start() { my = { credits: 20, hull: 2, strong: 3, ships: 1, hasMagnet: false }; day = 1; road = null; things = []; sparks = []; ship = { x: 0.5, goal: 0.5, safeFor: 0 }; trail = []; after = null; openPort(); },
-  press: (at) => { ship.goal = at.x / kit.size.wide; },
-  move: (at) => { ship.goal = at.x / kit.size.wide; },
+  id: "saturn-tycoon",
+  title: ["Saturn", "Tycoon"],
+  way: "upright",
+  lead: "One battered ship. A lot of rocks.",
+  enter: "Take off",
+  hasScore: true,
+  help: [
+    "Pick a job. A worse road pays more.",
+    "Slide your finger anywhere to fly. Your ship shoots by itself.",
+    "Grab the crates. They're money nobody is using.",
+    "Your cargo is the little box behind you. Hit something and some of it breaks.",
+    "Moons pull on you. A dotted line means lightning is about to hit there.",
+    "Green money is what you get. Red money is what it costs.",
+    "See Cody about your ship, Curia about healing, and Harrison about the company.",
+    "Hurt? Tap Curia while you fly.",
+    "Every five deliveries the Tax Man takes your taxes. Beat him before he gets away and you get them back.",
+    "Every ship you buy flies with you and shoots.",
+  ],
+  places: PLACES,
+  newRun: () => ({
+    credits: 0,
+    ships: 1,
+    ports: 0,
+    parts: { ...NO_PARTS },
+    goats: 0,
+    boxes: 0,
+    taxes: 0, // times you beat the Tax Man
+    taxShip: 0, // which ship he brings next
+    gotAway: 0, // times in a row he got away with it
+  }),
+  endings: {
+    empire: {
+      title: "It's all yours.",
+      text: "Six ports, ten ships, 420 deliveries. You own the whole Saturn run. Somebody still has to mop it.",
+      when: (run) => run.isFinished && run.ports >= COMPANY.ports.most,
+    },
+    driver: {
+      title: "Just the driver.",
+      text: "420 deliveries and you never bought the place. You know every rock out here by name. The big one is Linda.",
+      when: (run) => run.isFinished && run.ports < COMPANY.ports.most,
+    },
+    broke: {
+      title: "The tow truck guy.",
+      text: "You've been towed 20 times. He has a key to your ship now. He came to your birthday.",
+      when: (run) => run.lost >= 20,
+    },
+    goat: {
+      title: "Goat Freight, Ltd.",
+      text: "You got 15 goats there in one piece. They talked. They bought half the company, and they vote together.",
+      when: (run) => run.goats >= 15,
+    },
+    box: {
+      title: "You opened it.",
+      text: "You opened it 12 times. It says do not open on the front. It says it on the back. It says it on the inside.",
+      when: (run) => run.boxes >= 12,
+    },
+    taxes: {
+      title: "Paid in full.",
+      text: "You've beaten the Tax Man 10 times. He's out of ships. He sent a card. It had a bill in it.",
+      when: (run) => run.taxes >= 10,
+    },
+  },
+
+  startLevel() {
+    fit();
+    flying.endFlight();
+    notes = [];
+    finger = waitFor = null;
+    points = crates = shake = 0;
+    kit.run.parts = { ...NO_PARTS, ...kit.run.parts };
+    hangUp();
+    openPort(kit, makeJobs(kit.level, kit.place), takeOff);
+  },
+  clear() {
+    closePort();
+    hangUp();
+    flying.endFlight();
+  },
+
   update(seconds) {
-    shake = Math.max(0, shake - seconds); slide += seconds * (road === "gold" ? 0.16 : road === "safe" ? 0.3 : 0.02);
-    for (const spark of sparks) { spark.x += spark.across * seconds; spark.y += spark.down * seconds; spark.left -= seconds; } sparks = sparks.filter((spark) => spark.left > 0);
-    if (kit.keys.has("ArrowLeft")) ship.goal -= seconds * 1.1; if (kit.keys.has("ArrowRight")) ship.goal += seconds * 1.1;
-    if (!road) ship.goal = 0.5;
-    if (road === "safe") ship.goal = 0.5 + Math.sin(trip.time) * 0.08;
-    ship.goal = clamp(ship.goal, 0.07, 0.93); ship.tilt = clamp((ship.goal - ship.x) * 4, -0.5, 0.5); ship.x += (ship.goal - ship.x) * Math.min(1, seconds * 11); ship.safeFor = Math.max(0, ship.safeFor - seconds);
-    trail.unshift(ship.x); trail.length = Math.min(trail.length, 90);
-    if (after && (after.wait -= seconds) <= 0) { const { then } = after; after = null; then(); return; }
-    if (road && !after) fly(seconds);
+    shake = Math.max(0, shake - seconds);
+    for (const note of notes) note.time += seconds;
+    notes = notes.filter((note) => note.time < note.lasts);
+    if (waitFor && (waitFor.seconds -= seconds) <= 0) {
+      const { then } = waitFor;
+      waitFor = null;
+      return then();
+    }
+    if (!flying.flightNow()) return;
+    useKeys(seconds);
+    flying.moveFlight(seconds);
+    watchTheSky();
+    if (flying.flightNow()) chatter(seconds);
+  },
+
+  press(at) {
+    finger = at;
+    if (!flying.flightNow()) sound.tap();
+  },
+  move(at) {
+    if (!finger || !flying.flightNow()) return;
+    const right = ((at.x - finger.x) / screen.zoom) * 1.25;
+    const up = (-(at.y - finger.y) / screen.zoom) * 1.25;
+    finger = at;
+    hasSteered = true;
+    if (art.isSide()) flying.steer(-up, right);
+    else flying.steer(right, up);
+  },
+  lift() {
+    finger = null;
   },
   draw,
-  get state() { return { my, day, road, things, ship, trip }; }, // for testing
+  get flight() {
+    return flying.flightNow();
+  }, // for testing
+  steer: flying.steer, // for testing
 };
-const SHIP_Y = 0.74, hard = () => (day - 1) / (DAYS - 1);
-
-// ----- AT THE PORT -----
-function openPort() {
-  const safePay = safePays(), names = [ROADS[0][day % 2], ROADS[1][day % 3]];
-  road = null; $("port").hidden = false; showBar();
-  $("port").innerHTML = `<h2>${PORTS[day - 1]}</h2>
-    <div id="shop">${Object.entries(SHOP).filter(([, one]) => one.can()).map(([id, one]) => `<button class="buy" data-buy="${id}" ${one.price() > my.credits ? "disabled" : ""}><b>${one.name}</b><span>${one.does()}</span><span class="pay">${one.price()} credits</span></button>`).join("")}</div>
-    <button class="road" data-road="safe"><b>Take ${names[0]}</b><span>Safe. Nothing ever happens there.</span><span class="pay">${safePay} credits</span></button>
-    <button class="road gold" data-road="gold"><b>Take ${names[1]}</b><span>${["A few loose rocks.", "Plenty of rocks.", "Mostly rocks."][Math.min(2, Math.floor(hard() * 3))]} ${CRATE + day} credits a crate.</span><span class="pay">Up to you</span></button>`;
-  for (const button of $("port").querySelectorAll("[data-buy]")) button.addEventListener("click", () => { const one = SHOP[button.dataset.buy]; my.credits -= one.price(); one.buy(); sound.good(); openPort(); });
-  for (const button of $("port").querySelectorAll("[data-road]")) button.addEventListener("click", () => leave(button.dataset.road));
+function useKeys(seconds) {
+  const go = (key, other) => (kit.keys.has(key) ? 1 : 0) - (kit.keys.has(other) ? 1 : 0);
+  const right = go("ArrowRight", "ArrowLeft") * 130 * seconds;
+  const up = go("ArrowUp", "ArrowDown") * 130 * seconds;
+  if (!right && !up) return;
+  hasSteered = true;
+  if (art.isSide()) flying.steer(-up, right);
+  else flying.steer(right, up);
 }
-const safePays = () => 16 + day * 3;
-function leave(which) { road = which; trip = { time: 0, hold: 0, nextRock: 0.8, nextCrate: 1.2 }; things = []; $("port").hidden = true; sound.hiss(240, 1.4, 0.6); sound.tone(60, 150, 1.4, 0.25, "sawtooth"); say(which === "gold" ? "Steady." : "A quiet trip.", 1.8); showBar(); }
-function showBar() { $("left").textContent = `Day ${day} of ${DAYS}`; $("right").textContent = road === "gold" ? `Aboard ${trip.hold}  \u00B7  Hull ${my.hull}` : `${my.credits} credits  \u00B7  Hull ${my.hull} of ${my.strong}`; }
 
-// ----- ON THE WAY -----
-function fly(seconds) {
-  trip.time += seconds;
-  if (trip.time > SECONDS[road]) { after = { wait: 1.2, then: arrive }; if (road === "safe") trip.hold = safePays(); say("Port ahead.", 1.5); return; }
-  if (road === "safe") return;
-  const speed = mix(0.34, 0.56, hard());
-  if ((trip.nextRock -= seconds) <= 0 && trip.time < SECONDS.gold - 2) { trip.nextRock = mix(0.62, 0.30, hard()) * between(0.7, 1.3); const isAimed = Math.random() < 0.3; things.push({ kind: "rock", x: isAimed ? ship.x : between(0.05, 0.95), y: -0.1, size: between(0.045, mix(0.07, 0.10, hard())), across: between(-0.04, 0.04), turn: between(0, 6), spin: between(-2, 2), shape: Array.from({ length: 9 }, () => between(0.78, 1.12)) }); }
-  if ((trip.nextCrate -= seconds) <= 0 && trip.time < SECONDS.gold - 2) { trip.nextCrate = between(0.9, 1.5); const x = between(0.12, 0.88); for (let i = 0; i < oneOf([1, 2, 3]); i++) things.push({ kind: "crate", x: clamp(x + i * 0.05, 0.05, 0.95), y: -0.08 - i * 0.07, size: 0.032, across: 0, turn: between(0, 6), spin: between(-1, 1) }); }
-  const shape = kit.size.high / kit.size.wide; // how much taller the screen is than it is wide
-  for (const one of things) {
-    one.y += speed * seconds * (one.kind === "rock" ? 1 : 0.9); one.x += one.across * seconds; one.turn += one.spin * seconds;
-    if (one.kind === "crate" && my.hasMagnet && Math.abs(one.x - ship.x) < 0.3 && Math.abs(one.y - SHIP_Y) < 0.2) one.x += Math.sign(ship.x - one.x) * seconds * 0.5;
-    const reach = (x, y, near) => Math.hypot(one.x - x, (one.y - y) * shape) < near;
-    if (one.kind === "crate" && fleet().some(({ x, y }) => reach(x, y, 0.085))) { one.isDone = true; trip.hold += CRATE + day; sound.tone(600, 900, 0.1, 0.16); burst(one.x, one.y, "#8fe0ff", 8); showBar(); }
-    if (one.kind === "rock" && !ship.safeFor && reach(ship.x, SHIP_Y, one.size + 0.045)) { my.hull--; ship.safeFor = 1.4; one.isDone = true; shake = 0.5; sound.bad(); burst(one.x, one.y, "#c98a5c", 18); showBar(); if (my.hull <= 0) return towed(); say(my.hull === 1 ? "One more and we're scrap." : "That left a dent.", 1.6); }
+// =====================================================================
+// ONE DELIVERY
+// =====================================================================
+function takeOff(job) {
+  const { run, level, place, hard, skill } = kit;
+  const helpers = run.ships - 1;
+  const tax = {
+    ship: (run.taxShip ?? 0) % TAX_SHIPS.length,
+    isGold: run.gotAway > 0,
+    money: taxesOn(run.credits, job.pay),
+  };
+  taxTaken = 0;
+  flying.startFlight(
+    { job, parts: run.parts, helpers, level, place, hard, skill, tax },
+    {
+      note,
+      earn,
+      hit,
+      foundCrate,
+      arriving,
+      crate: handOver,
+      caught,
+      paid,
+      arrived,
+      towed,
+      because,
+      beatBoss,
+      taxed,
+      leaving,
+      gotAway,
+    },
+  );
+  $("right").innerHTML = `<small>Pays</small> +${job.pay.toLocaleString("en-US")}`;
+  [196, 262, 392].forEach((pitch, i) => sound.tone(pitch, pitch * 1.5, 0.3, 0.12, "sawtooth", i * 0.12));
+  if (job.kind === "box") addBoxButton();
+  addCuria();
+  seen = new Set();
+  nextTalk = 7;
+  radio("dusty", `${CARGO_TALK[job.kind]} It goes to ${job.to}.`, 4);
+}
+
+// ----- THE CREW ON THE RADIO -----
+// Dusty tells you about anything new as soon as it shows up.
+const WARNINGS = {
+  ice: "Ice ahead. It breaks in two when you shoot it.",
+  moon: "Big moon. It's going to pull on you.",
+  pirate: "Pirates! Keep moving, they aim.",
+  bolt: "See the dots? Lightning hits right there.",
+};
+let seen = new Set();
+function watchTheSky() {
+  const flight = flying.flightNow();
+  for (const { kind, v, what } of flight?.things ?? []) {
+    const warning = kind === "boss" ? TAX_SHIPS[flight.boss.number].warns : WARNINGS[kind];
+    const pickUp = PICK_UP[what ?? kind];
+    if (pickUp && v < art.alongSize() - 10 && !seen.has(what ?? kind) && !$("radio")) {
+      seen.add(what ?? kind);
+      nextTalk = Math.max(nextTalk, 5);
+      return radio("cody", pickUp);
+    }
+    if (!warning || seen.has(kind) || v > art.alongSize() + 16) continue;
+    seen.add(kind);
+    return radio("dusty", warning);
   }
-  things = things.filter((one) => !one.isDone && one.y < 1.15);
 }
-// Where every one of your ships is: you first, the others follow where you have been.
-const fleet = () => Array.from({ length: my.ships }, (_, i) => ({ x: clamp((trail[i * 9] ?? ship.x) + (i ? (i % 2 ? -0.13 : 0.13) * Math.ceil(i / 2) : 0), 0.05, 0.95), y: SHIP_Y + 0.055 * Math.ceil(i / 2), isMine: !i }));
-function burst(x, y, color, many) { for (let i = 0; i < many; i++) sparks.push({ x, y, across: between(-0.4, 0.4), down: between(-0.3, 0.3), left: between(0.25, 0.6), color }); }
-function towed() { const lost = Math.round(trip.hold * TOW); trip.hold -= lost; my.hull = 1; after = { wait: 2.2, then: arrive }; things = []; say(lost ? `Towed in. That cost ${lost} credits.` : "Towed in.", 2.4); }
-function arrive() {
-  const earned = (my.ships - 1) * SHIP_EARNS; my.credits += trip.hold + earned; sound.win(); day++; things = [];
-  if (day > DAYS) return over();
-  say(earned ? `${trip.hold} from the trip, ${earned} from your other ships.` : `${trip.hold} credits. Not bad.`, 3.5); openPort();
+// Before you leave, Dusty explains what you're carrying.
+const CARGO_TALK = {
+  parcels: "It's parcels. Just get them there.",
+  ore: "You've got ore. It's heavy, so turn early.",
+  glass: "That's glass. Every bump breaks a third of it.",
+  goat: "You have a goat. It walks around. Steer against it.",
+  fireworks: "Fireworks! One bump and they all go off.",
+  box: "The box says do not open. I didn't say anything.",
+};
+// Cody points at things you should pick up.
+const PICK_UP = {
+  shield: "Blue thing! That's a shield! Get it!",
+  wrench: "A wrench! Grab it, I can fix us!",
+  double: "Get that one! Double points!",
+  bomb: "Ooh, a bomb! Get it! It's OUR bomb!",
+  crate: "Crates! Those are free money. Get them!",
+};
+// In between, everybody talks. Mjolnir and Fenrir only if you own them.
+const CHATTER = {
+  dusty: [
+    "Two minutes out. I made that up.",
+    "You're doing great. I have a chart.",
+    "Houston says hi.",
+    "Mission control could use a snack.",
+  ],
+  cody: [
+    "I'm your copilot. I touched a button.",
+    "Is that light supposed to blink?",
+    "I see popcorn! No. It's a rock.",
+    "Left! Your other left!",
+    "I licked the window. Better now.",
+  ],
+  curia: [
+    "I'm right next to you. Try not to bleed.",
+    "I've seen worse flying. Not today.",
+    "That rock had it coming.",
+    "I brought the lightning. You bring the ship.",
+  ],
+  mjolnir: [
+    "THUNDER IS AT 100 PERCENT.",
+    "TO A HAMMER, EVERYTHING IS A ROCK.",
+    "I DO NOT GET TIRED. I GET LOUDER.",
+    "I HAVE COUNTED THE ROCKS. THERE ARE FEWER NOW.",
+  ],
+  fenrir: [
+    "I SMELL PIRATES.",
+    "I ATE ONE. IT WAS FINE.",
+    "WHO IS A GOOD BOY? SCANNING.",
+    "THEY TIED ME UP ONCE. ONCE.",
+  ],
+};
+const SPEAKERS = {
+  dusty: "Dusty",
+  cody: "Cody, copilot",
+  curia: "Curia",
+  harrison: "Harrison, CFO",
+  mjolnir: "MJOLNIR",
+  fenrir: "FENRIR",
+};
+// Everybody also has things they can't keep to themselves. Each one is said once a trip.
+const REASONS = {
+  gift: ["cody", "That was awesome!"],
+  thrown: ["cody", "Heads up! I threw you something."],
+  shield: ["curia", "There goes your charm. Give me a minute."],
+  pirate: ["fenrir", "THAT PIRATE WAS MINE."],
+  combo: ["mjolnir", "KEEP GOING. I CAN HEAR IT FROM HERE."],
+  half: ["cody", "He's smoking! Keep hitting him! This is awesome!"],
+  perfect: ["harrison", "Not one dent. I might cry. Don't tell anybody."],
+};
+const isHere = (who) => (who === "mjolnir" ? kit.run.ships > 1 : who === "fenrir" ? kit.run.ships > 2 : true);
+function because(reason) {
+  const [who, words] = REASONS[reason];
+  if (seen.has(reason) || !isHere(who) || $("radio")) return;
+  seen.add(reason);
+  nextTalk = 6;
+  radio(who, words);
 }
-function over() {
-  const worth = my.credits + (my.ships - 1) * 60 + (my.strong - 3) * 20 + (my.hasMagnet ? 20 : 0), many = ["no", "one", "two", "three", "four", "five"][my.ships];
-  kit.finish({ score: worth, heading: worth >= 620 ? "An empire." : worth >= 400 ? "A shipping company." : worth >= 230 ? "A small fleet." : "Still flying.",
-    lines: my.ships > 1 ? `${many[0].toUpperCase() + many.slice(1)} ships, ${my.credits} credits, and everybody at ${PORTS[6]} knows your name.` : `One ship, ${my.credits} credits, and a lot of stories about dents.` });
+let nextTalk = 6;
+let saidLast = "";
+function chatter(seconds) {
+  if (flying.flightNow().arriving || (nextTalk -= seconds) > 0) return;
+  nextTalk = between(6, 9);
+  if ($("radio")) return;
+  const crew = Object.keys(CHATTER).filter((who) => isHere(who) && who !== saidLast);
+  saidLast = oneOf(crew);
+  radio(saidLast, oneOf(CHATTER[saidLast]));
+}
+let radioTimer = null;
+function radio(who, words, seconds = 2.8) {
+  $("radio")?.remove();
+  const box = document.createElement("div");
+  box.id = "radio";
+  box.className = who;
+  box.innerHTML = `${portrait(who)}<p><b>${who === "cody" && kit.run.ships > 4 ? "Cody, ship five" : SPEAKERS[who]}</b>${words}</p>`;
+  document.body.append(box);
+  clearTimeout(radioTimer);
+  radioTimer = setTimeout(() => box.remove(), seconds * 1000);
+}
+function addCuria() {
+  $("curia")?.remove();
+  const button = document.createElement("button");
+  button.id = "curia";
+  document.body.append(button);
+  const show = () => {
+    const { heals } = flying.flightNow();
+    button.innerHTML = `${portrait("curia")}<b>Heal</b><i>${heals}</i>`;
+    button.disabled = heals <= 0;
+  };
+  button.addEventListener("click", () => {
+    if (flying.callCuria()) {
+      radio("curia", oneOf(["Hold still.", "There. Good as you were.", "I said duck."]));
+      show();
+    } else sound.tap();
+  });
+  show();
+}
+// Takes the radio and the flying buttons off the screen.
+function hangUp() {
+  for (const id of ["radio", "curia", "open-box"]) $(id)?.remove();
+}
+function addBoxButton() {
+  const button = document.createElement("button");
+  button.id = "open-box";
+  button.innerHTML = `${picture("box")}<span>Open it?</span>`;
+  button.addEventListener("click", () => {
+    kit.run.boxes++;
+    flying.openBox();
+    if (flying.flightNow()?.boxIsOpen) button.remove();
+  });
+  document.body.append(button);
+}
+function note(text, color, lasts = 1.2, y = screen.high * 0.36) {
+  notes = notes.filter((one) => one.y !== y); // one at a time, so they never pile up
+  notes.push({ text, color, x: screen.wide / 2, y, time: 0, lasts });
+}
+function floatUp(text, color, at) {
+  const [x, y] = art.toScreen(at.a, at.v);
+  notes.push({ text, color, x, y, time: 0, lasts: 0.7 });
+}
+function earn(much, at) {
+  points += much;
+  kit.showScore(points);
+  if (much >= 50 && at.kind !== "crate") floatUp(`${much}`, "lime", at);
+}
+function foundCrate(credits, at) {
+  crates += credits;
+  floatUp(`+${credits} cr`, "lemon", { a: at.a, v: at.v + 12 });
+}
+function hit() {
+  shake = 0.35;
+  const { hull, mostHull, heals, hits, job, cargo } = flying.flightNow();
+  const isHalf = hull <= Math.ceil(mostHull / 2);
+  if (hull === 1)
+    radio(
+      "harrison",
+      oneOf([
+        "Don't destroy my ship!",
+        "That's MY ship! Be careful!",
+        "One more hit and it comes out of your pay!",
+      ]),
+    );
+  else if (isHalf && heals > 0)
+    radio(
+      "curia",
+      oneOf(["Let me heal you!", "Tap me. I can fix that.", "You're bleeding. Let me heal you."]),
+    );
+  // Harrison doesn't fly. He counts the damage.
+  else if (hits % 3 === 0)
+    radio(
+      "harrison",
+      oneOf([
+        `That's ${hits} dents. I'm billing the pilot.`,
+        "Do you know what a wing costs? I do.",
+        "I can hear the repair bill from my desk.",
+      ]),
+    );
+  else if (cargo < 0.5 && Math.random() < 0.6)
+    radio("harrison", `That was ${Math.round(job.pay * (1 - cargo))} credits. I felt it.`);
+  else if (Math.random() < 0.35)
+    radio("cody", oneOf(["That was a wing.", "I just fixed that.", "We hit it. I saw it. I waved."]));
 }
 
-// ----- DRAWING -----
+// ----- THE TAX MAN -----
+let taxTaken = 0; // what he's holding right now
+let taxBack = 0; // what you got back from him
+function taxed(money) {
+  taxTaken = money;
+  taxBack = 0;
+  note(`-${money} CR`, "rose", 1.6, screen.high * 0.44);
+}
+const leaving = () => radio("harrison", "He's leaving with our money! Hit him!");
+function beatBoss() {
+  const { run } = kit;
+  run.taxes++;
+  run.taxShip = (run.taxShip ?? 0) + 1;
+  run.gotAway = 0;
+  taxBack = taxTaken; // and the same again on top
+  taxTaken = 0;
+  radio("dusty", "I wouldn't believe it if I hadn't seen it with my own eyes!", 3.6);
+}
+function gotAway() {
+  const { run } = kit;
+  run.taxShip = (run.taxShip ?? 0) + 1;
+  run.gotAway = (run.gotAway ?? 0) + 1;
+  note("HE GOT AWAY!", "rose", 2);
+  sound.bad();
+  radio("harrison", `That was ${taxTaken} credits. He's going to buy a better ship with it.`);
+}
+
+// ----- THE DELIVERY: you dock, they get their cargo, you get your money -----
+// What they say. Which one depends on how much of it is left.
+const THANKS = {
+  perfect: ["PERFECT!", "NOT A SCRATCH!", "MARRY ME."],
+  fine: ["CLOSE ENOUGH.", "I'VE HAD WORSE.", "IT STILL ROLLS."],
+  bad: ["IT'S IN PIECES.", "I'M KEEPING THE TAPE.", "WHAT WAS IT?"],
+  none: ["THIS IS AN EMPTY BOX."],
+};
+const howItWent = (cargo) => (cargo > 0.99 ? "perfect" : cargo > 0.6 ? "fine" : cargo > 0 ? "bad" : "none");
+function arriving() {
+  hangUp();
+  note(flying.flightNow().job.to.toUpperCase(), "lemon", 1.9, overDock());
+  [392, 523].forEach((pitch, i) => sound.tone(pitch, pitch, 0.3, 0.12, "triangle", i * 0.22));
+}
+// The words go over the roof, so they never cover the face.
+const overDock = () => screen.high - art.alongSize() * 0.6 - 40;
+function handOver() {
+  sound.hiss(500, 0.3, 0.2);
+}
+function caught() {
+  const { cargo } = flying.flightNow();
+  notes = [];
+  note(oneOf(THANKS[howItWent(cargo)]), cargo > 0.6 ? "lime" : "rose", 2, overDock());
+  if (cargo > 0.6) sound.good();
+  else sound.bad();
+}
+function paid() {
+  const flight = flying.flightNow();
+  const { a, v } = flight.ship;
+  floatUp(`+${payFor(flight)} cr`, "lemon", { a, v: v - 34 });
+  for (let i = 0; i < 7; i++) sound.tone(900 + i * 90, 1000 + i * 90, 0.06, 0.1, "square", i * 0.07);
+}
+const payFor = ({ job, cargo }) => Math.round(job.pay * cargo * (1 + kit.run.parts.hold * 0.1));
+const arrived = () => landWith(0.05, finish);
+const towed = () => landWith(1.3, goHome);
+function landWith(seconds, then) {
+  hangUp();
+  waitFor = { seconds, then };
+}
+function finish() {
+  const { job, cargo } = flying.flightNow();
+  const { run } = kit;
+  const pay = payFor({ job, cargo });
+  const company = companyEarns(run);
+  run.credits = Math.max(0, run.credits + pay + crates + taxBack - taxTaken + company);
+  if (job.kind === "goat" && cargo > 0.99) run.goats++;
+  const facts = [
+    `${CARGO[job.kind].name}: ${Math.round(cargo * 100)}% of it made it. ${pay} credits`,
+    crates && `Crates: ${crates}`,
+    taxBack && `Tax refund: ${taxBack}`,
+    taxTaken && `The Tax Man took ${taxTaken}`,
+    company && `Your company: ${company}`,
+  ];
+  taxBack = taxTaken = 0;
+  flying.endFlight();
+  sound.win();
+  kit.won({
+    heading:
+      cargo > 0.99
+        ? "Not a scratch"
+        : cargo > 0.6
+          ? "Close enough"
+          : cargo > 0
+            ? "Some of it"
+            : "An empty box",
+    lines: facts.filter(Boolean).join("\n"),
+    points: points + Math.round(cargo * 300),
+  });
+}
+function goHome() {
+  const { run } = kit;
+  const bill = Math.round(run.credits * TOW * 0.4);
+  run.credits += crates - bill;
+  flying.endFlight();
+  kit.lost({
+    heading: "Towed",
+    lines: `The tow truck costs ${bill} credits.${crates ? ` You kept ${crates} from the crates.` : ""}\nHe says hi.`,
+  });
+}
+
+// =====================================================================
+// DRAWING
+// =====================================================================
+// Upright it's about 156 dots wide, so there is plenty of sky around the ships.
+const fit = () => {
+  const { wide, high, isSideways } = kit.size;
+  return fitScreen(wide, high, isSideways ? 150 : (high / wide) * 156);
+};
+
 function draw(pen, wide, high, isPlaying) {
-  pen.save(); const sky = pen.createLinearGradient(0, 0, 0, high); sky.addColorStop(0, "#080510"); sky.addColorStop(0.6, "#24102c"); sky.addColorStop(1, "#5a2618"); pen.fillStyle = sky; pen.fillRect(0, 0, wide, high);
-  if (shake) pen.translate(between(-8, 8) * shake, between(-8, 8) * shake);
-  drawStars(pen, wide, high, slide); drawSaturn(pen, wide * 0.78, high * 0.2, Math.min(wide, high) * 0.19, -0.42);
-  if (!isPlaying) return pen.restore();
-  const small = Math.min(wide, high * 0.62), X = (x) => x * wide, Y = (y) => y * high;
-  if (road === "gold") for (let i = 0; i < 26; i++) { const y = ((i * 0.137 + slide * 2.4) % 1.1) - 0.05, x = (i * 0.379) % 1; pen.fillStyle = `rgba(214,160,100,${0.12 + (i % 4) * 0.05})`; pen.fillRect(X(x), Y(y), 2 + (i % 3), 6 + (i % 5) * 3); } // ring dust
-  for (const one of things) one.kind === "rock" ? drawRock(pen, X(one.x), Y(one.y), one.size * wide, one) : drawCrate(pen, X(one.x), Y(one.y), one.size * small, one.turn);
-  const where = road ? SHIP_Y : 0.36;
-  for (const { x, y, isMine } of fleet().reverse()) if (!isMine || !ship.safeFor || Math.sin(ship.safeFor * 40) > -0.2) drawShip(pen, X(road ? x : 0.5 + (x - ship.x)), Y(y - SHIP_Y + where), small * (isMine ? 0.115 : 0.085), isMine, ship.tilt ?? 0);
-  for (const spark of sparks) { pen.globalAlpha = clamp(spark.left * 2.4); pen.fillStyle = spark.color; pen.beginPath(); pen.arc(X(spark.x), Y(spark.y), 3, 0, 7); pen.fill(); } pen.globalAlpha = 1;
-  if (road) { const part = clamp(trip.time / SECONDS[road]); pen.fillStyle = "rgba(255,255,255,.18)"; pen.fillRect(16, 42, wide - 32, 5); pen.fillStyle = "#f3d98b"; pen.fillRect(16, 42, (wide - 32) * part, 5); } // how far to go
+  if (!kit) return;
+  fit();
+  const time = performance.now() / 1000;
+  const { place } = kit;
+  const size = `${place} ${screen.wide} ${screen.high}`;
+  if (painted?.size !== size) {
+    art.paintSpace(place);
+    painted = { size, dots: screen.dots.slice() };
+  }
+  screen.dots.set(painted.dots);
+  const flight = flying.flightNow();
+  if (flight) drawFlight(flight, time);
+  else if (isPlaying) art.drawPort(place, kit.run, time, portFloor());
+  else drawTitle(place, time);
+  const words = notes.map((one) => ({
+    text: one.text,
+    color: one.color,
+    x: keepIn(one),
+    y: one.y - one.time * 10,
+  }));
+  const jolt = () => (shake > 0 ? Math.round(between(-1, 1)) * screen.zoom : 0);
+  pen.save();
+  pen.translate(jolt(), jolt());
+  showScreen(pen, words, '8px "Silkscreen"');
   pen.restore();
+  if (flight && !hasSteered && flight.time < 6) {
+    const [x, y] = art.toScreen(flight.ship.a, flight.ship.v);
+    drawHand(pen, x * screen.zoom, (y + 20) * screen.zoom, "slide", time);
+  }
 }
-function drawRock(pen, x, y, size, { shape, turn }) {
-  const outline = (k, moveX = 0, moveY = 0) => { pen.beginPath(); shape.forEach((far, i) => { const a = (i / shape.length) * Math.PI * 2 + turn; pen[i ? "lineTo" : "moveTo"](x + moveX + Math.cos(a) * size * far * k, y + moveY + Math.sin(a) * size * far * k); }); pen.closePath(); pen.fill(); };
-  pen.fillStyle = "#3d2626"; outline(1); pen.fillStyle = "#80553f"; outline(0.84, -size * 0.08, -size * 0.1); pen.fillStyle = "#a8754f"; outline(0.5, -size * 0.2, -size * 0.26);
-  pen.fillStyle = "rgba(50,28,26,.7)"; for (const [a, k, s] of [[1, 0.45, 0.17], [3.4, 0.5, 0.12], [5, 0.3, 0.1]]) { pen.beginPath(); pen.arc(x + Math.cos(a + turn) * size * k, y + Math.sin(a + turn) * size * k, size * s, 0, 7); pen.fill(); }
+const keepIn = ({ x, text }) => Math.max(text.length * 3, Math.min(screen.wide - text.length * 3, x));
+// The dock sits right on top of the buttons.
+const portFloor = () => Math.round(($("port")?.offsetTop ?? kit.size.high * 0.5) / screen.zoom) - 12;
+
+// Where the name ends, in dots.
+function nameEnds() {
+  const name = document.querySelector("#title .name");
+  return (name.offsetTop + name.offsetHeight) / screen.zoom;
 }
-function drawCrate(pen, x, y, size, turn) { pen.save(); pen.translate(x, y); pen.rotate(Math.sin(turn) * 0.5); pen.shadowColor = "#6fd3ff"; pen.shadowBlur = 14; pen.fillStyle = "#2f8fc0"; pen.fillRect(-size, -size, size * 2, size * 2); pen.shadowBlur = 0; pen.fillStyle = "#58b9e6"; pen.fillRect(-size * 0.8, -size * 0.8, size * 1.6, size * 0.65); pen.fillRect(-size * 0.8, size * 0.1, size * 1.6, size * 0.65); pen.fillStyle = "#dff4ff"; pen.fillRect(-size * 0.16, -size, size * 0.32, size * 2); pen.restore(); }
-function drawShip(pen, x, y, size, isMine, tilt) {
-  const shapeOf = (points, color) => { pen.fillStyle = color; pen.beginPath(); points.forEach(([a, b], i) => pen[i ? "lineTo" : "moveTo"](a * size, b * size)); pen.closePath(); pen.fill(); };
-  pen.save(); pen.translate(x, y); pen.rotate(tilt * 0.7);
-  const fire = between(0.7, 1.15); for (const side of [-0.36, 0.36]) { const flame = pen.createLinearGradient(0, size * 0.75, 0, size * (0.9 + fire * 0.8)); flame.addColorStop(0, "#fff2c4"); flame.addColorStop(0.3, "#ff9a3a"); flame.addColorStop(1, "rgba(255,70,20,0)"); pen.fillStyle = flame; pen.beginPath(); pen.ellipse(side * size, size * (0.75 + fire * 0.4), size * 0.15, size * 0.45 * fire, 0, 0, 7); pen.fill(); }
-  shapeOf([[-0.25, 0.1], [-1, 0.55], [-1, 0.8], [-0.2, 0.68]], "#7d8694"); shapeOf([[0.25, 0.1], [1, 0.55], [1, 0.8], [0.2, 0.68]], "#5f6672");          // wings
-  shapeOf([[-1, 0.55], [-1, 0.8], [-0.84, 0.79], [-0.84, 0.46]], "#d9301f"); shapeOf([[1, 0.55], [1, 0.8], [0.84, 0.79], [0.84, 0.46]], "#a82418");
-  for (const side of [-1, 1]) shapeOf([[side * 0.24, 0.45], [side * 0.48, 0.45], [side * 0.46, 0.82], [side * 0.26, 0.82]], "#3a3f4a");                     // engines
-  shapeOf([[0, -1.05], [-0.3, -0.45], [-0.34, 0.6], [0, 0.72]], "#eceae2"); shapeOf([[0, -1.05], [0.3, -0.45], [0.34, 0.6], [0, 0.72]], "#bdb9ae");        // body
-  if (isMine) { shapeOf([[-0.31, -0.1], [-0.05, -0.05], [-0.08, 0.2], [-0.33, 0.18]], "#8f8a7d"); shapeOf([[0.06, 0.28], [0.33, 0.24], [0.34, 0.46], [0.09, 0.5]], "#d08a3e"); } // old patches
-  const glass = pen.createLinearGradient(0, -0.6 * size, 0, 0); glass.addColorStop(0, "#9fe4ff"); glass.addColorStop(1, "#1f5d86"); pen.fillStyle = glass; pen.beginPath(); pen.ellipse(0, -size * 0.38, size * 0.16, size * 0.27, 0, 0, 7); pen.fill();
-  pen.restore();
+function drawTitle(place, time) {
+  const isWide = screen.wide > screen.high;
+  art.drawMovingSpace(place, time * 20);
+  art.drawPlanet(
+    place,
+    Math.round(screen.wide * (isWide ? 0.24 : 0.5)),
+    // Upright, the planet sits under the name.
+    isWide ? Math.round(screen.high * 0.55) : Math.round(nameEnds() + screen.wide * 0.24),
+    Math.round(Math.min(screen.wide, screen.high) * 0.21),
+  );
+  const far = ((time * 0.09) % 1.3) - 0.15;
+  art.drawShip(
+    art.acrossSize() * (isWide ? 0.8 : 0.5 + Math.sin(time) * 0.2),
+    isWide ? far * art.alongSize() : art.alongSize() * (0.34 + Math.sin(time * 0.7) * 0.03),
+    { time, tilt: 0 },
+  );
 }
+
+const DRAW = {
+  rock: (one, place) => art.drawRock(one, one.isIce ? 1 : place),
+  ice: (one) => art.drawRock(one, 1),
+  pirate: (one) => art.drawPirate(one.a, one.v),
+  crate: (one) => art.drawCrate(one.a, one.v),
+  bullet: (one, place, time) => art.drawBullet(one.a, one.v, time),
+  gift: (one, place, time) => art.drawGift(one.what, one.a, one.v, time),
+  moon: (one, place, time) => art.drawMoon(one.a, one.v, one.size, one.reach, time),
+  bolt: (one, place, time) => art.drawLightning(one.a, one.isOn, time),
+  boss: (one, place, time) => art.drawBoss(one.a, one.v, { isHit: one.flash > 0, time, ...one }),
+};
+const BEHIND = ["moon", "crate", "gift", "rock", "ice", "pirate", "boss", "bolt", "bullet"]; // what is drawn first
+function drawFlight(flight, time) {
+  const { ship, place } = flight;
+  art.drawMovingSpace(place, flight.far);
+  const things = [...flight.things].sort((a, b) => BEHIND.indexOf(a.kind) - BEHIND.indexOf(b.kind));
+  for (const one of things) {
+    DRAW[one.kind](one, place, time);
+    if (one.flash > 0 && one.kind !== "boss") {
+      const [x, y] = art.toScreen(one.a, one.v);
+      art.drawSpark(x, y);
+    }
+  }
+  for (const shot of flight.shots) art.drawShot(shot.a, shot.v, flight.parts.laser >= 4);
+  const isGone = flight.isOver && flight.hull <= 0;
+  const { arriving: here } = flight;
+  const { DOCK } = flying;
+  const isDelivered = here > DOCK.crate;
+  if (here) {
+    const at = flying.dockPlace();
+    const isHappy = flight.cargo > 0.6;
+    art.drawDock(place, at, time, here > DOCK.caught ? (isHappy ? "happy" : "mad") : "waiting");
+    if (isDelivered && here < DOCK.caught) {
+      const part = Math.min(1, (here - DOCK.crate) / (DOCK.caught - DOCK.crate));
+      const from = ship.v + 10;
+      const hop = Math.sin(part * Math.PI) * 10;
+      art.drawCargo(flight.job.kind, ship.a + hop, from + (at.v - 27 - from) * part, 0);
+    }
+  }
+  if (!isGone) {
+    flying.helperSpots().forEach((spot, i) => {
+      if (i === 0) art.drawNamed("mjolnir", spot.a, spot.v, time);
+      else if (i === 1) {
+        const at = flying.wolfSpot(spot);
+        art.drawNamed("fenrir", at.a, at.v, time);
+      } else if (i === 3) art.drawNamed("cody", spot.a, spot.v, time);
+      else art.drawWingman(spot.a, spot.v, time);
+    });
+    art.drawNamed("curia", flight.curia.a, flight.curia.v, time);
+    for (const zap of flight.zaps) art.drawZap(zap);
+    if (!isDelivered) art.drawCargo(flight.job.kind, ship.a - ship.tilt * 3, ship.v - 21, time);
+    art.drawShip(ship.a, ship.v, {
+      tilt: ship.tilt,
+      isBlinking: flight.safe > 0,
+      shield: flight.shield,
+      time,
+      hasPod: !isDelivered,
+    });
+  }
+  if (flight.sparkle > 0 && !isGone) art.drawCharm(ship.a, ship.v, flight.sparkle, time);
+  for (const one of flight.booms) art.drawBoom(...art.toScreen(one.a, one.v), one.age, one.size);
+  drawDials(flight);
+}
+// You, right now.
+function faceNow({ hull, safe, boss, combo }) {
+  if (hull <= 0 || safe > 0.3) return "dizzy";
+  if (boss) return "angry";
+  return combo >= 3 ? "hype" : "smug";
+}
+// Top left: your face, hearts, and how much cargo is left. Top right: how far to go.
+function drawDials(flight) {
+  const top = Math.ceil((art.isSide() ? 57 : 88) / screen.zoom); // right under the score
+  art.drawPilot(faceNow(flight), 3, top - 3);
+  art.drawHearts(flight.hull, flight.mostHull, 28, top);
+  art.drawBar(
+    28,
+    top + 9,
+    34,
+    flight.cargo,
+    flight.cargo > 0.6 ? art.GREEN : flight.cargo > 0.3 ? art.YELLOW : art.RED,
+  );
+  if (flight.arriving) return;
+  const wide = 48,
+    x = screen.wide - wide - 5;
+  const { boss } = flight;
+  art.drawBar(
+    x,
+    top + 1,
+    wide,
+    boss ? boss.hp / boss.mostHp : flight.time / flight.seconds,
+    boss ? art.RED : art.BLUE,
+  );
+  if (!boss) art.drawTinyShip(x + Math.round((wide * flight.time) / flight.seconds), top + 2);
+  if (flight.combo >= 1)
+    notes.push({
+      text: `x${Math.floor(flight.combo) + 1}`,
+      color: "lime",
+      x: screen.wide - 14,
+      y: top + 25,
+      time: 1,
+      lasts: 1,
+    });
+}
+
 const kit = begin(game);

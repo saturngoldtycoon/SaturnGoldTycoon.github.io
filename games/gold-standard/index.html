@@ -3,38 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The Gold Standard (demo) | Saturn Gold Tycoon</title>
-<meta name="description" content="Line up the acts, fix what breaks, and keep the crowd on your side. A free demo, right in your browser.">
+<title>The Gold Standard | Saturn Gold Tycoon</title>
+<meta name="description" content="Everybody has notes. You are the director. 420 shows and 6 endings. A free game, right in your browser.">
 <link rel="canonical" href="https://saturngoldtycoon.com/games/gold-standard/">
 <link rel="icon" href="../../assets/images/favicon-sgt.png">
+<!-- Tells the browser where to find the 3D library. -->
+<script type="importmap">{"imports":{"three":"../immortal-portal/lib/three.module.min.js"}}</script>
 <link rel="stylesheet" href="../kit/kit.css">
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
   <canvas id="view" aria-label="The Gold Standard"></canvas>
-  <div id="bar" hidden><span id="left"></span><span id="right"></span></div>
-  <div id="say" role="status"></div>
-  <div id="bill" hidden></div>
-  <div class="screen" id="title" style="background-image:linear-gradient(rgba(6,6,11,.05),rgba(6,6,11,.55) 38%,#06060b 62%),url(../../assets/images/brand/game-gold-standard.webp);background-size:cover,auto 46%;background-position:center,center top;background-repeat:no-repeat"><div>
-    <p class="from">Saturn Gold Tycoon presents a demo</p>
-    <h1>The Gold Standard</h1>
-    <p>You run the show from the wings. Six acts, one crowd, and nothing works.</p>
-    <ul>
-      <li>Watch the crowd, then pick the act they need.</li>
-      <li>When something breaks, tap it before the ring runs out.</li>
-      <li>Leave the cat alone. They love the cat.</li>
-    </ul>
-    <button class="main" id="play">Play</button>
-    <a class="button quiet" href="../../games.html">More free games</a>
-    <span data-visitors="gold-standard"></span>
-  </div></div>
-  <div class="screen" id="end" hidden><div>
-    <h1 id="heading"></h1>
-    <p id="lines"></p>
-    <p class="best" id="best"></p>
-    <button class="main" id="again">Play again</button>
-    <a class="button quiet" href="../../games.html">More free games</a>
-  </div></div>
+  <noscript>The Gold Standard needs JavaScript to run.</noscript>
   <script src="../kit/counter.js" data-game="gold-standard" defer></script>
   <script type="module" src="game.js"></script>
 </body>

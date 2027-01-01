@@ -502,3 +502,27 @@
 .black-marble:has(.ring-video-screen) .splash-in {
   animation: none;
 }
+
+/* ===== TITLE SCREEN, PHONE SIDEWAYS =====
+   A phone on its side isn't tall enough to stack everything, so the
+   ring goes on the left and the words and the button on the right. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .black-marble .splash-in {
+    display: grid;
+    grid-template-columns: 56vw 1fr;
+    grid-template-rows: auto 1fr auto;
+    max-width: none;
+    align-items: center;
+    justify-items: center;
+    padding: 0 max(34px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  }
+  .black-marble .splash-in > p { grid-column: 1 / 3; margin-top: 30px; }
+  /* This box steps aside, so the ring and the words can each have a column. */
+  .black-marble .splash-in > div:nth-of-type(1) { display: contents; }
+  .black-marble .splash-in > div:nth-of-type(1) > :nth-child(1) { grid-area: 2 / 1 / 4 / 2; width: min(56vw, 130vh); }
+  .black-marble .splash-in > div:nth-of-type(1) > :nth-child(2) { display: none; }
+  .black-marble .splash-in > div:nth-of-type(1) > :nth-child(3) { grid-area: 2 / 2; align-self: end; width: auto; margin: 0 0 14px; }
+  .black-marble .splash-in > div:nth-of-type(2) { grid-area: 3 / 2; margin: 0 0 54px; }
+  .black-marble .game-title .game-title-line { font-size: min(6.6vw, 15vh); }
+  .black-marble .game-title .game-title-line-suck { font-size: min(8.3vw, 19vh); }
+}

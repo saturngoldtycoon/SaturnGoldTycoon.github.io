@@ -193,18 +193,18 @@ GAMES = [
     {'title': 'Immortal Portal', 'href': 'games/immortal-portal/index.html', 'url_key': 'immortal_portal_url', 'status': 'Play the demo', 'button': 'Play the demo', 'art': 'game-immortal-portal',
      'text': 'A 3D escape room in space. Solve the room, keep your mind, and wake the portal. Something in there only moves when you look away. The demo has three rooms and three levels: Simple, Normal and Genius.',
      'tags': ['Escape room', 'Spooky', '3D']},
-    {'title': 'Pup Quoin: Vault Patrol', 'href': 'games/vault-patrol/index.html', 'url_key': '', 'status': 'Play the demo', 'button': 'Play the demo', 'art': 'game-vault-patrol',
-     'text': 'Harrison, Cody and Dusty have a vault to guard. Set your traps before dark, then watch the night and hope they work.',
-     'tags': ['Strategy', 'Traps', 'Dogs']},
-    {'title': 'Saturn Tycoon', 'href': 'games/saturn-tycoon/index.html', 'url_key': '', 'status': 'Play the demo', 'button': 'Play the demo', 'art': 'game-saturn-tycoon',
-     'text': 'One battered ship and a long way to go. Take the safe road or the gold road, and build a shipping empire.',
-     'tags': ['Tycoon', 'Space', 'Risky choices']},
-    {'title': 'The Gold Standard', 'href': 'games/gold-standard/index.html', 'url_key': '', 'status': 'Play the demo', 'button': 'Play the demo', 'art': 'game-gold-standard',
-     'text': 'Run a vaudeville show from the wings. Line up the acts, fix what breaks, and keep the crowd on your side.',
+    {'title': 'Pup Quoin: Vault Patrol', 'href': 'games/vault-patrol/index.html', 'url_key': '', 'status': 'Play now', 'art': 'game-vault-patrol',
+     'text': 'Three good boys, one vault, all the treats. Harrison zooms through lasers, Dusty charges gates and hides from cameras in a box, and Cody leaps the holes and sniffs out the way in. Get all three there.',
+     'tags': ['Heist', 'Puzzle', 'Dogs']},
+    {'title': 'Saturn Tycoon', 'href': 'games/saturn-tycoon/index.html', 'url_key': '', 'status': 'Play now', 'art': 'game-saturn-tycoon',
+     'text': 'One battered ship, a lot of rocks. Haul goats, glass and fireworks around Saturn, buy more ships, and stop the Tax Man before he gets away with your money.',
+     'tags': ['Arcade shooter', 'Tycoon', 'Bosses']},
+    {'title': 'The Gold Standard', 'href': 'games/gold-standard/index.html', 'url_key': '', 'status': 'Play now', 'art': 'game-gold-standard',
+     'text': 'You\'re the director, and everybody has notes. Work out what the client really wants, pick the star, the mood and the effect, and keep the crowd in their seats while it all goes wrong.',
      'tags': ['Showbiz', 'Quick thinking', 'Comedy']},
-    {'title': 'Gold Cliff Catch', 'href': 'games/ledge/index.html', 'url_key': '', 'status': 'Play the demo', 'button': 'Play the demo', 'art': 'game-ledge',
-     'text': 'The ledge is crumbling and people are falling. Somebody should catch them. That somebody is you.',
-     'tags': ['Rescue', 'Quick hands']},
+    {'title': 'Gold Cliff Catch', 'href': 'games/ledge/index.html', 'url_key': '', 'status': 'Play now', 'art': 'game-ledge',
+     'text': 'People are falling. You have a blanket. Put one thumb on each rescuer and stretch it just right: too tight and they bounce off, too loose and they hit the ground. Old arcade or gold pencil, your pick.',
+     'tags': ['Two thumbs', 'Finesse', '420 levels']},
 ]
 
 # AI Helpdesk 2.0 parody bubble (every page). Lines live in script.js; nothing is sent or stored.
@@ -1258,11 +1258,11 @@ KIND_LABEL = {'sticker': '3" kiss-cut vinyl', 'stickerpack': '3-pack, 3" vinyl',
 MERCH = [
   ('Tees & Hoodies', 'Stay Golden Sleeve Tee', 'tee', 'stay-golden-sleeve-tee', 'Black tee: little Ronald printed on both sleeves, with the words Stay Golden! in gold and purple across the back'),
   ('Tees & Hoodies', 'Gold Mark Tee', 'tee', 'real-gold-mark-tee', 'Black tee, the gold Saturn, Au and monocle mark printed across the chest'),
-  ('Tees & Hoodies', 'SGT Planet Hoodie', 'hoodie', 'real-sgt-planet-hoodie', 'Black hoodie, the gold SGT ringed-planet logo'),
+  ('Tees & Hoodies', 'SGT Planet Hoodie', 'hoodie', 'real-sgt-planet-hoodie', 'Black hoodie: Ronald with swirly eyes and headphones, and a glowing gold ring around him like a planet'),
   ('Tees & Hoodies', 'The Papyrus Tee', 'creamtee', 'papyrus-tee', 'Soft cream tee with Papyrus! -Steven in blue, in the Papyrus font'),
-  ('Hats', 'Gold Mark Dad Hat', 'hat', 'real-gold-mark-dad-hat', 'Black dad hat, the Saturn Gold Tycoon mark in gold thread'),
-  ('Hats', 'SGT Planet Dad Hat', 'hat', 'real-sgt-planet-dad-hat', 'Dad hat, the gold SGT ringed-planet logo'),
-  ('Stickers', 'Sticker Pack: The Crew', 'stickerpack', 'real-sticker-pack-the-crew', 'Three dog stickers: Harrison, CFO, Dusty the astronaut pup, and Cody the halo pup with popcorn'),
+  ('Hats', 'Gold Mark Dad Hat', 'hat', 'real-gold-mark-dad-hat', 'Black dad hat, the Saturn, Au and monocle mark sewn in red and yellow thread'),
+  ('Hats', 'SGT Planet Dad Hat', 'hat', 'real-sgt-planet-dad-hat', 'Black dad hat: Ronald with swirly eyes and a ring around him like a planet, sewn in orange and yellow thread'),
+  ('Stickers', 'Sticker Pack: The Crew', 'stickerpack', 'real-sticker-pack-the-crew', 'A sheet of three stickers: Harrison, CFO. Well, damn. And Be golden.'),
   ('Stickers', 'Hype Sticker', 'sticker', 'real-hype-sticker', 'Sticker with the hype face'),
   ('Stickers', 'Harrison, CFO', 'sticker', 'real-sticker-harrison-cfo', 'Round cream sticker: Harrison the dog in a suit with a profits chart, Harrison, CFO in red on top, and Chief Food Officer stamped in red below'),
   ('Stickers', 'Houston, We Have Treats', 'sticker', 'real-sticker-houston-we-have-treats', 'Round orange sticker: Dusty the astronaut pup at the controls, with the words Houston, we have treats. Dusty, mission control'),
@@ -1272,6 +1272,7 @@ MERCH = [
   ('Stickers', 'Frrr Fu** Sake!', 'sticker', 'real-sticker-frrr-sake', 'Red burst sticker: the angry face with the words Frrr fu** sake!'),
   ('Stickers', 'Be Golden', 'sticker', 'real-sticker-be-golden', 'Orange sunrise sticker: the smug face with the words Be golden.'),
   ('Stickers', 'Nature’s First Green', 'sticker', 'real-sticker-natures-first-green', 'Round green sticker: the gold SGT planet with the words Nature’s first green is gold'),
+  ('Stickers', 'Shit the Bed', 'sticker', 'real-sticker-shit-the-bed', 'Sticker: a poop swirl with blue eyes, a beard and a frown, and the words Shit the bed.'),
   ('Stickers', 'One More Game', 'sticker', 'real-sticker-one-more-game', 'Navy and pink sticker: the gamer face with the words One more game'),
 ]
 
@@ -1435,7 +1436,7 @@ def games():
 <div class="page-hero"><div class="wrap reveal">
   <span class="eyebrow">Free Games · SGT Ecosystems</span>
   <h1>The arcade is <span class="gold-text">free.</span></h1>
-  <p>Browser games from SGT Ecosystems. No downloads, no sign-ups. One is finished, and the rest are demos you can play right now.</p>
+  <p>Browser games from SGT Ecosystems. No downloads, no sign-ups. Five full games and one demo, and every one has our crew in it.</p>
 </div></div>
 <section style="padding-top:6px"><div class="wrap"><div class="feature-game reveal">
   {art(GAMES[0]['art'], '', 'Orbit Suck key art', w=1680, h=720, lazy=False)}
@@ -1457,7 +1458,7 @@ def games():
     gs = [{"@context": "https://schema.org", "@type": "VideoGame", "name": g['title'], "isAccessibleForFree": True,
            "gamePlatform": "Web browser", "publisher": {"@type": "Organization", "name": C['company']}} for g in GAMES]
     return page('games.html', 'Free Games | SGT Ecosystems Arcade',
-                'Free browser games from SGT Ecosystems: Orbit Suck — match the planets, drop the gold Saturn, chase the high score.',
+                'Free browser games from SGT Ecosystems: Orbit Suck, Immortal Portal, Pup Quoin: Vault Patrol, Saturn Tycoon, The Gold Standard and Gold Cliff Catch. No downloads, no sign-ups.',
                 b, 'games', gs, sec='games')
 
 def art_img(name):
