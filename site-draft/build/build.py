@@ -202,7 +202,7 @@ GAMES = [
     {'title': 'The Gold Standard', 'href': 'games/gold-standard/index.html', 'url_key': '', 'status': 'Play the demo', 'button': 'Play the demo', 'art': 'game-gold-standard',
      'text': 'Run a vaudeville show from the wings. Line up the acts, fix what breaks, and keep the crowd on your side.',
      'tags': ['Showbiz', 'Quick thinking', 'Comedy']},
-    {'title': 'Name coming soon', 'href': 'games/ledge/index.html', 'url_key': '', 'status': 'Play the demo', 'button': 'Play the demo', 'art': 'game-ledge',
+    {'title': 'Gold Cliff Catch', 'href': 'games/ledge/index.html', 'url_key': '', 'status': 'Play the demo', 'button': 'Play the demo', 'art': 'game-ledge',
      'text': 'The ledge is crumbling and people are falling. Somebody should catch them. That somebody is you.',
      'tags': ['Rescue', 'Quick hands']},
 ]

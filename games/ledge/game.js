@@ -1,5 +1,5 @@
 // =====================================================================
-// THE LEDGE (name coming soon) — catch everybody
+// GOLD CLIFF CATCH — catch everybody
 // =====================================================================
 // People step off a ledge that is falling apart. You hold the net. Each
 // bounce carries them to the right, until they can reach the roof.
@@ -76,7 +76,7 @@ function move(one, seconds) {
   // Onto the net?
   if (one.upward < 0 && before <= NET.y && one.y > NET.y) {
     const spot = (one.x - net.x) / halfNet(); // -1 is the left edge, 1 is the right edge
-    if (Math.abs(spot) < 1.12) { one.y = NET.y; one.upward = BOUNCE; one.across = ACROSS + AIM * clamp(spot, -1, 1); net.dip = 1; one.look.isScared = false; sound.tone(170, 420, 0.28, 0.25, "sine"); return; }
+    if (Math.abs(spot) < 1.12) { one.y = NET.y; one.upward = BOUNCE; one.across = ACROSS + AIM * clamp(spot, -1, 1); net.dip = 1; one.look.isScared = false; puff(one.x, NET.y, 7, "#ffcb3d"); sound.tone(170, 420, 0.28, 0.25, "sine"); return; }
   }
   if (one.y > 0.93) { one.doing = "dizzy"; one.y = 0.93; one.time = 0; hurt++; shake = 0.3; puff(one.x, 0.93, 12, "#c9b79a"); sound.bad(); showBar(); say(hurt >= BAD_LANDINGS ? "No beds left." : "Ouch. That's a bed.", 2); }
 }
@@ -120,7 +120,8 @@ function drawFaller(pen, x, y, tall, one) {
   if (one.doing === "dizzy") { drawPerson(pen, x, y - tall * 0.2, tall, one.look, { legs: [-1.3, 1.3], arms: [-0.9, 0.9], head: swing(t, 0.8, 0.25) }); for (let i = 0; i < 3; i++) { pen.fillStyle = "#ffe08a"; pen.beginPath(); pen.arc(x + Math.cos(t * 0.7 + i * 2.1) * tall * 0.3, y - tall * 0.95 + Math.sin(t * 0.7 + i * 2.1) * tall * 0.08, 3, 0, 7); pen.fill(); } return; }
   drawPerson(pen, x, hips, tall, one.look, { lean: one.upward > 0 ? swing(t, 0.35, 0.3) : swing(t, 0.5, 0.18), arms: [-2.2 + swing(t, 2, 0.5), 2.2 + swing(t, 2.2, 0.5)], legs: [-0.55 + swing(t, 1.6, 0.3), 0.55 - swing(t, 1.4, 0.3)], knees: [0.6, -0.6] });
 }
-const HELPERS = [{ ...newLook(), shirt: "#d9301f", pants: "#2b3350", isLongHair: false }, { ...newLook(), shirt: "#d9301f", pants: "#2b3350", isLongHair: false }];
+const GOLD = "#ffcb3d"; // the gloves, and the gold in the cliff
+const HELPERS = [{ ...newLook(), shirt: "#d9301f", pants: "#2b3350", gloves: GOLD, isLongHair: false }, { ...newLook(), shirt: "#d9301f", pants: "#2b3350", gloves: GOLD, isLongHair: false }];
 for (const look of HELPERS) look.hat = (pen, part) => { pen.fillStyle = "#f2c230"; pen.beginPath(); pen.arc(0, -part * 0.25, part * 1.3, Math.PI, 0); pen.fill(); pen.fillRect(-part * 1.6, -part * 0.4, part * 3.2, part * 0.32); }; // fire helmets
 function drawNet(pen, X, Y, tall) {
   const half = X(halfNet()), x = X(net.x), y = Y(NET.y), dip = 8 + net.dip * 20 + (net.heavy ? 12 : 0), step = Math.sin(clock * 18) * clamp(Math.abs(net.goal - net.x) * 12, 0, 0.5);
@@ -133,6 +134,13 @@ function drawCliff(pen, X, Y, end) {
   const rock = pen.createLinearGradient(0, Y(LEDGE_Y), X(end), Y(0.9)); rock.addColorStop(0, "#8a5a44"); rock.addColorStop(0.4, "#5a3334"); rock.addColorStop(1, "#2a1420");
   pen.fillStyle = rock; pen.beginPath(); edge.forEach(([x, y], i) => pen[i ? "lineTo" : "moveTo"](X(x), Y(y))); pen.closePath(); pen.fill();
   pen.fillStyle = "#c98a5c"; pen.beginPath(); pen.moveTo(0, Y(LEDGE_Y)); pen.lineTo(X(end), Y(LEDGE_Y)); pen.lineTo(X(end + 0.022), Y(LEDGE_Y + 0.02)); pen.lineTo(0, Y(LEDGE_Y + 0.013)); pen.fill();
+  // Seams of gold run through the rock. They stay inside the cliff's shape.
+  pen.save(); pen.beginPath(); edge.forEach(([x, y], i) => pen[i ? "lineTo" : "moveTo"](X(x), Y(y))); pen.clip(); pen.lineJoin = "round";
+  for (const [thick, color] of [[9, "rgba(255,190,60,.16)"], [3.2, "#d79a2b"], [1.2, "#ffe7a0"]]) {
+    pen.strokeStyle = color; pen.lineWidth = thick;
+    for (const seam of [[[-0.02, 0.10], [0.05, 0.075], [0.10, 0.11], [0.17, 0.07], [0.30, 0.045]], [[-0.02, 0.27], [0.03, 0.24], [0.07, 0.29], [0.14, 0.25]], [[-0.02, 0.43], [0.02, 0.46], [0.06, 0.42], [0.13, 0.45]], [[0.05, 0.075], [0.06, 0.15], [0.03, 0.24]]]) { pen.beginPath(); seam.forEach(([x, y], i) => pen[i ? "lineTo" : "moveTo"](X(x), Y(LEDGE_Y + y))); pen.stroke(); }
+  }
+  pen.restore();
   pen.strokeStyle = "rgba(20,8,16,.55)"; pen.lineWidth = 2.5; for (const [x, y, x2, y2, x3, y3] of [[end - 0.05, 0, end - 0.07, 0.03, end - 0.055, 0.06], [end - 0.12, 0, end - 0.1, 0.05, end - 0.13, 0.1], [0.03, 0.03, 0.06, 0.14, 0.02, 0.26]]) { pen.beginPath(); pen.moveTo(X(x), Y(LEDGE_Y + y)); pen.lineTo(X(x2), Y(LEDGE_Y + y2)); pen.lineTo(X(x3), Y(LEDGE_Y + y3)); pen.stroke(); }
 }
 function drawRoof(pen, X, Y, wide, high) {

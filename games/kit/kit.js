@@ -99,6 +99,7 @@ export const newLook = () => ({ skin: oneOf(SKIN), hair: oneOf(HAIR), shirt: one
 const STAND = { lean: 0, arms: [-0.25, 0.25], elbows: [0.1, -0.1], legs: [-0.12, 0.12], knees: [0, 0], head: 0 };
 export function drawPerson(pen, x, y, size, look, pose = {}) {
   const { lean, arms, elbows, legs, knees, head } = { ...STAND, ...pose }, part = size / 10;
+  const hand = look.gloves ?? look.skin; // give a look "gloves" to color its hands
   const limb = (fromX, fromY, angle, bend, long, thick, color, tip) => {
     const midX = fromX + Math.sin(angle) * long, midY = fromY + Math.cos(angle) * long, endX = midX + Math.sin(angle + bend) * long, endY = midY + Math.cos(angle + bend) * long;
     pen.strokeStyle = color; pen.lineWidth = thick; pen.beginPath(); pen.moveTo(fromX, fromY); pen.lineTo(midX, midY); pen.lineTo(endX, endY); pen.stroke();
@@ -107,10 +108,10 @@ export function drawPerson(pen, x, y, size, look, pose = {}) {
   };
   pen.save(); pen.translate(x, y); pen.rotate(lean); pen.lineCap = pen.lineJoin = "round";
   const shoulder = -part * 3.1;
-  const hands = [limb(-part * 0.85, shoulder, arms[0], elbows[0], part * 1.55, part * 0.78, shade(look.shirt, -0.22), look.skin)]; // the far arm
+  const hands = [limb(-part * 0.85, shoulder, arms[0], elbows[0], part * 1.55, part * 0.78, shade(look.shirt, -0.22), hand)]; // the far arm
   const feet = legs.map((angle, i) => limb((i ? 1 : -1) * part * 0.5, 0, angle, knees[i], part * 2.1, part * 1.0, i ? look.pants : shade(look.pants, -0.2), "#17141c"));
   pen.fillStyle = look.shirt; pen.beginPath(); pen.moveTo(-part * 1.15, shoulder - part * 0.25); pen.quadraticCurveTo(0, shoulder - part * 0.9, part * 1.15, shoulder - part * 0.25); pen.lineTo(part * 0.95, part * 0.35); pen.quadraticCurveTo(0, part * 0.7, -part * 0.95, part * 0.35); pen.closePath(); pen.fill();
-  hands.push(limb(part * 0.85, shoulder, arms[1], elbows[1], part * 1.55, part * 0.78, look.shirt, look.skin));
+  hands.push(limb(part * 0.85, shoulder, arms[1], elbows[1], part * 1.55, part * 0.78, look.shirt, hand));
   pen.translate(0, shoulder - part * 1.75); pen.rotate(head);
   if (look.isLongHair) { pen.fillStyle = look.hair; pen.beginPath(); pen.ellipse(0, part * 0.35, part * 1.32, part * 1.65, 0, 0, 7); pen.fill(); }
   pen.fillStyle = look.skin; pen.beginPath(); pen.arc(0, 0, part * 1.15, 0, 7); pen.fill();
