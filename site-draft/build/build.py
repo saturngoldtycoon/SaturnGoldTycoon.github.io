@@ -1260,7 +1260,6 @@ MERCH = [
   ('Tees & Hoodies', 'The Papyrus Tee', 'creamtee', 'papyrus-tee', 'Soft cream tee with Papyrus! -Steven in blue, in the Papyrus font'),
   ('Hats', 'Gold Mark Dad Hat', 'hat', 'real-gold-mark-dad-hat', 'Black dad hat, the Saturn, Au and monocle mark sewn in red and yellow thread'),
   ('Stickers', 'Sticker Pack: The Crew', 'stickerpack', 'real-sticker-pack-the-crew', 'A sheet of three stickers: Harrison, CFO. Well, damn. And Be golden.'),
-  ('Stickers', 'Hype Sticker', 'sticker', 'real-hype-sticker', 'Sticker with the hype face'),
   ('Stickers', 'Harrison, CFO', 'sticker', 'real-sticker-harrison-cfo', 'Round cream sticker: Harrison the dog in a suit with a profits chart, Harrison, CFO in red on top, and Chief Food Officer stamped in red below'),
   ('Stickers', 'Houston, We Have Treats', 'sticker', 'real-sticker-houston-we-have-treats', 'Round orange sticker: Dusty the astronaut pup at the controls, with the words Houston, we have treats. Dusty, mission control'),
   ('Stickers', 'Good Boy, Allegedly', 'sticker', 'real-sticker-good-boy-allegedly', 'Purple sticker: Cody the halo pup with popcorn and the words Good boy. Allegedly.'),
