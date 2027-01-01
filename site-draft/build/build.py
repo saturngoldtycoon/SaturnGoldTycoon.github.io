@@ -1257,11 +1257,8 @@ KIND_LABEL = {'sticker': '3" kiss-cut vinyl', 'stickerpack': '3-pack, 3" vinyl',
 # Each line is: (category, product name, kind, picture name, what the picture shows)
 MERCH = [
   ('Tees & Hoodies', 'Stay Golden Sleeve Tee', 'tee', 'stay-golden-sleeve-tee', 'Black tee: little Ronald printed on both sleeves, with the words Stay Golden! in gold and purple across the back'),
-  ('Tees & Hoodies', 'Gold Mark Tee', 'tee', 'real-gold-mark-tee', 'Black tee, the gold Saturn, Au and monocle mark printed across the chest'),
-  ('Tees & Hoodies', 'SGT Planet Hoodie', 'hoodie', 'real-sgt-planet-hoodie', 'Black hoodie: Ronald with swirly eyes and headphones, and a glowing gold ring around him like a planet'),
   ('Tees & Hoodies', 'The Papyrus Tee', 'creamtee', 'papyrus-tee', 'Soft cream tee with Papyrus! -Steven in blue, in the Papyrus font'),
   ('Hats', 'Gold Mark Dad Hat', 'hat', 'real-gold-mark-dad-hat', 'Black dad hat, the Saturn, Au and monocle mark sewn in red and yellow thread'),
-  ('Hats', 'SGT Planet Dad Hat', 'hat', 'real-sgt-planet-dad-hat', 'Black dad hat: Ronald with swirly eyes and a ring around him like a planet, sewn in orange and yellow thread'),
   ('Stickers', 'Sticker Pack: The Crew', 'stickerpack', 'real-sticker-pack-the-crew', 'A sheet of three stickers: Harrison, CFO. Well, damn. And Be golden.'),
   ('Stickers', 'Hype Sticker', 'sticker', 'real-hype-sticker', 'Sticker with the hype face'),
   ('Stickers', 'Harrison, CFO', 'sticker', 'real-sticker-harrison-cfo', 'Round cream sticker: Harrison the dog in a suit with a profits chart, Harrison, CFO in red on top, and Chief Food Officer stamped in red below'),
