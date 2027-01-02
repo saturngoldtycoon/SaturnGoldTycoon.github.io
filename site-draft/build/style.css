@@ -939,7 +939,7 @@ section.latest{padding-top:80px}
    Below: the Acting type-specimen card, the Streaming broadcast row, the Media
    gallery tile. The Tech-Hub pop-up ad styles follow after these. */
 .papyrus-specimen{background:linear-gradient(160deg,#fdf6d8,#f3df9e);border:2px dashed #b8860b;text-decoration:none}
-.papyrus-specimen span{font-family:Papyrus,fantasy;color:#4a3205;font-size:1.5rem}
+.papyrus-specimen span{font-family:Papyrus,Fondamento,fantasy;color:#4a3205;font-size:1.5rem}
 .papyrus-specimen small{color:#7a5a10}
 .st-vods-title{margin:20px 0 6px;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
 .st-vods{list-style:none;margin:0;padding:0}
@@ -947,10 +947,10 @@ section.latest{padding-top:80px}
 .st-vods li b{font-weight:600;color:var(--ink)}
 .st-vods li span{color:var(--ink-3);white-space:nowrap}
 .st-vods a.papyrus-vod{display:flex;justify-content:space-between;gap:12px;width:100%;color:inherit;text-decoration:none}
-.st-vods a.papyrus-vod b{font-family:Papyrus,fantasy;letter-spacing:.05em}
+.st-vods a.papyrus-vod b{font-family:Papyrus,Fondamento,fantasy;letter-spacing:.05em}
 .st-vods a.papyrus-vod:hover b{text-decoration:underline}
 .papyrus-tile{background:linear-gradient(160deg,#fdf6d8,#f3df9e)}
-.papyrus-tile a{display:grid;place-content:center;aspect-ratio:4/5;font-family:Papyrus,fantasy;font-size:2.6rem;color:#4a3205;text-decoration:none}
+.papyrus-tile a{display:grid;place-content:center;aspect-ratio:4/5;font-family:Papyrus,Fondamento,fantasy;font-size:2.6rem;color:#4a3205;text-decoration:none}
 /* The Tech-Hub pop-up ad. Loud on purpose: it is a joke about loud pop-up ads. */
 .pop-ad{width:min(400px,calc(100vw - 32px));margin:auto;padding:0;border:3px solid #f7e29a;border-radius:12px;overflow:hidden;color:#fff;background:#b3121d;box-shadow:0 30px 90px rgba(0,0,0,.8),0 0 0 100vmax rgba(0,0,0,0)}
 .pop-ad::backdrop{background:rgba(0,0,0,.66)}
@@ -967,7 +967,7 @@ section.latest{padding-top:80px}
 .pop-ad-body p{color:#fff;margin:0}
 .pop-ad .pop-ad-badge{position:absolute;right:12px;top:58px;display:grid;place-content:center;width:74px;height:74px;border-radius:50%;font-weight:800;font-size:.86rem;line-height:1.05;text-transform:uppercase;color:#7a0d15;background:#ffe45c;box-shadow:0 0 0 4px #fff,0 6px 16px rgba(0,0,0,.4);rotate:14deg}
 .pop-ad .pop-ad-lead{font-weight:700;font-size:1rem;padding:0 6px}
-.pop-ad .pop-ad-word{margin:62px 0 14px;font-family:Papyrus,fantasy;font-size:clamp(3.2rem,17vw,4.6rem);line-height:1.1;color:#ffe45c;text-shadow:0 3px 0 #7a0d15,0 8px 22px rgba(0,0,0,.5)}
+.pop-ad .pop-ad-word{margin:62px 0 14px;font-family:Papyrus,Fondamento,fantasy;font-size:clamp(3.2rem,17vw,4.6rem);line-height:1.1;color:#ffe45c;text-shadow:0 3px 0 #7a0d15,0 8px 22px rgba(0,0,0,.5)}
 .pop-ad .pop-ad-pitch{font-size:1.02rem;line-height:1.45}
 .pop-ad-yes{display:block;margin:20px 0 14px;padding:16px 12px;border-radius:10px;font-weight:800;font-size:1.08rem;color:#4a2c00;background:linear-gradient(180deg,#fff0a0,#f5b912);box-shadow:0 5px 0 #9a6a00,0 12px 24px rgba(0,0,0,.4);animation:popAdPulse 1.3s ease-in-out infinite}
 @keyframes popAdPulse{50%{transform:scale(1.035)}}
@@ -977,7 +977,7 @@ section.latest{padding-top:80px}
 
 /* ---- The newer easter eggs ---- */
 /* Free Games: the fake game's "cover art" is only its name. */
-.papyrus-arcade-art{font-family:Papyrus,fantasy;font-size:2.4rem;letter-spacing:.08em;color:var(--gold-2)}
+.papyrus-arcade-art{font-family:Papyrus,Fondamento,fantasy;font-size:2.4rem;letter-spacing:.08em;color:var(--gold-2)}
 /* 404 page: the one word set in Papyrus. */
 .papyrus-word{font-family:Papyrus,Fondamento,fantasy;color:var(--gold-2)}
 /* About: the brass plaque under the dog in the suit. */
@@ -985,7 +985,7 @@ section.latest{padding-top:80px}
 /* Main footer: the copyright line can be clicked, but does not look like it. */
 .copyright-flip{cursor:default}
 /* Home: the secret code adds this class to the page for 30 seconds. */
-.papyrus-mode *{font-family:Papyrus,fantasy!important}
+.papyrus-mode *{font-family:Papyrus,Fondamento,fantasy!important}
 
 /* Feedback form (help page). Plain stacked fields, gold submit button. */
 .fb-form{display:grid;gap:14px;margin-top:18px;max-width:640px}
@@ -1029,7 +1029,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:40px;background:rgb
 .font-menu summary::after,.font-menu[open] summary::after{content:none}
 .font-menu summary::-webkit-details-marker{display:none}
 .font-menu-list{position:absolute;left:0;top:calc(100% + 6px);z-index:5;display:grid;width:max-content;padding:6px;border-radius:10px;border:1px solid var(--line-gold);background:#12121b;box-shadow:0 14px 34px rgba(0,0,0,.6)}
-.font-menu-list a{padding:9px 12px;border-radius:7px;font-family:Papyrus,fantasy;font-size:.95rem;letter-spacing:0;text-transform:none;color:var(--gold-2)}
+.font-menu-list a{padding:9px 12px;border-radius:7px;font-family:Papyrus,Fondamento,fantasy;font-size:.95rem;letter-spacing:0;text-transform:none;color:var(--gold-2)}
 .font-menu-list a:hover{background:rgba(212,175,55,.12)}
 
 /* ---------- Ventures page: the coffee shop's sign is in Papyrus ----------
@@ -1106,3 +1106,22 @@ section.desk-next:last-of-type{padding-bottom:84px}
 .product-hero .checks{margin-top:18px}
 
 .brand img{object-fit:contain}
+
+/* ---- Jan 1, 2027: the new crew art, and PAPYRUS as the second game ---- */
+.papyrus-game{margin-top:20px}
+.papyrus-game .feature-game-copy h2{font-family:Papyrus,Fondamento,fantasy;letter-spacing:.04em}
+@media (min-width:761px){
+  .feature-game .feature-game-copy{max-width:400px}
+  .feature-game img{transform:translateX(14%)}
+  .papyrus-game img{object-position:0 50%;transform:translateX(19%) scale(.6)}
+  .papyrus-game{background:#0e0a08}
+  .papyrus-game::after{background:linear-gradient(90deg,#0e0a08 0%,rgba(14,10,8,.7) 26%,transparent 42%)}
+}
+/* On a phone, the picture goes on top and the words go under it. */
+@media (max-width:760px){
+  .feature-game img{aspect-ratio:16/8;object-position:60% 50%}
+  .papyrus-game img{object-position:50% 50%;aspect-ratio:7/3}
+  .feature-game::after{display:none}
+  .feature-game .feature-game-copy{margin-top:0;padding:20px 20px 24px}
+}
+.hero-emblem{pointer-events:auto;-webkit-tap-highlight-color:transparent;touch-action:manipulation}

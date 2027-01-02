@@ -56,13 +56,14 @@ CONFIG = {
     'github': 'https://github.com/saturngoldtycoon',
     # Brand art slots (files live in build/brand/, copied to assets/images/brand/).
     # From Ronald's Saturn Gold Tycoon marketing files, Dec 28 2026. Swap in higher-res versions with the same names.
-    'mascot': 'mascot-ring',      # headset + gold ring mascot (white bg removed)
-    'emote_sleep': 'emote-sleep', # "zzz" emote (black bg removed, 350px original)
-    'emote_angry': 'emote-angry', # hi-res cartoon gritted-teeth emote (white bg removed)
+    'mascot': 'mascot',      # headset + gold ring mascot (white bg removed)
+    'emote_sleep': 'crew/sleep', # "zzz" emote (black bg removed, 350px original)
+    'emote_angry': 'crew/angry', # hi-res cartoon gritted-teeth emote (white bg removed)
     # Hi-res cartoon channel emotes (batch 16:12b/16:13), white backgrounds removed: (file, alt)
-    'emotes': [('emote-gamer', 'Gamer emote with controller and headset'), ('emote-hype', 'Hype emote'),
-               ('emote-smug', 'Smug emote'), ('emote-angry', 'Gritted-teeth emote'),
-               ('emote-dizzy', 'Dizzy Saturn-eyes emote'), ('emote-sleep', 'Sleeping emote')],
+    'emotes': [('crew/hype', 'Ronald, hyped up'), ('crew/smug', 'Ronald, smug'), ('crew/angry', 'Ronald, red in the face'),
+               ('crew/dizzy', 'Ronald, dizzy'), ('crew/sleep', 'Ronald, asleep'), ('crew/gamer', 'Ronald, one more game'),
+               ('crew/thor', 'Thor Ronald with his hammer'), ('crew/harrison', 'Harrison the CFO'), ('crew/dusty', 'Dusty in his space suit'),
+               ('crew/cody', 'Cody with his popcorn'), ('crew/curia', 'Curia Charm'), ('crew/swirl', 'The sad swirl')],
     # Creator photos (gold-toned crops of his inverted stream selfies). Creator pages ONLY, never Tech-Hub.
     'creator_photos': ['creator-66A47C6C', 'creator-89D2E53A'],
     # Music: (file in build/brand/audio/, title, note). Players never autoplay; preload="none"; one plays at a time.
@@ -189,22 +190,22 @@ NAV_MAP = {'game': 'games', 'media': 'watch', 'pricing': 'tech', 'book': 'tech'}
 # PREVIEW MODE (Ronald, Jan 1, 2027): only games he has approved are open. The rest say "Coming soon".
 # To open a game: put its finished files in its folder, then change 'open' to True on its line.
 GAMES = [
-    {'title': 'Orbit Suck', 'href': 'games/orbit-suck/index.html', 'open': True, 'art': 'keyart-orbit-suck',
+    {'title': 'Orbit Suck', 'href': 'games/orbit-suck/index.html', 'open': True, 'art': 'cover-orbit-suck',
      'text': 'Planets roll in along an orbit. Place them into the lanes, match and clear chains to score, and drop the rare gold Saturn to clear the board. Your best score is saved.',
      'tags': ['Puzzle', 'Score-chase', 'Phone & desktop']},
-    {'title': 'Pup Quoin: Vault Patrol', 'href': 'games/vault-patrol/index.html', 'open': False, 'art': 'game-vault-patrol',
+    {'title': 'Pup Quoin: Vault Patrol', 'href': 'games/vault-patrol/index.html', 'open': False, 'art': 'cover-vault-patrol',
      'text': 'Three good boys. One vault. All the treats. Sneak past guard cats with flashlights, dodge the lasers, crack the safe and get out before the alarm gets everybody.',
      'tags': ['Heist', 'Sneaking', 'Dogs']},
-    {'title': 'The Gold Standard', 'href': 'games/gold-standard/index.html', 'open': False, 'art': 'game-gold-standard',
+    {'title': 'The Gold Standard', 'href': 'games/gold-standard/index.html', 'open': False, 'art': 'cover-gold-standard',
      'text': 'You run the show, and the crowd came to complain. Put the right star on stage, fix what breaks, and keep every seat happy until the curtain drops.',
      'tags': ['Showbiz', 'Quick thinking', 'Comedy']},
-    {'title': 'Immortal Portal', 'href': 'games/immortal-portal/index.html', 'open': False, 'art': 'game-immortal-portal',
+    {'title': 'Immortal Portal', 'href': 'games/immortal-portal/index.html', 'open': False, 'art': 'cover-immortal-portal',
      'text': 'A 3D escape room in space. Solve the room, keep your mind, and wake the portal. Something in there only moves when you look away.',
      'tags': ['Escape room', 'Spooky', '3D']},
-    {'title': 'Saturn Tycoon', 'href': 'games/saturn-tycoon/index.html', 'open': False, 'art': 'game-saturn-tycoon',
+    {'title': 'Saturn Tycoon', 'href': 'games/saturn-tycoon/index.html', 'open': False, 'art': 'cover-saturn-tycoon',
      'text': 'One battered ship, a lot of rocks. Haul goats, glass and fireworks around Saturn, buy more ships, and stop the Tax Man before he gets away with your money.',
      'tags': ['Arcade shooter', 'Tycoon', 'Bosses']},
-    {'title': 'Gold Cliff Catch', 'href': 'games/ledge/index.html', 'open': False, 'art': 'game-ledge',
+    {'title': 'Gold Cliff Catch', 'href': 'games/ledge/index.html', 'open': False, 'art': 'cover-cliff-catch',
      'text': 'People are falling. You have a blanket. Put one thumb on each rescuer and stretch it just right. Too tight and they bounce off. Too loose and they hit the ground.',
      'tags': ['Two thumbs', 'Classic arcade']},
 ]
@@ -218,11 +219,11 @@ def helpdesk(sec, r, path=''):
         handoff = f'<div class="hd-handoff"><b>Nervous about AI?</b> So are we. <a href="{r}helpdesk.html">Visit the front desk</a></div>'
     return f'''<!--hd--><div class="hd" data-hd>
   <button class="hd-bubble" type="button" aria-label="Open AI Helpdesk 2.0 (parody)" aria-haspopup="dialog" aria-controls="hdPanel" aria-expanded="false">
-    {'' if sec == 'acting' else f'<img class="hd-face" src="{r}assets/images/brand/agent-44c-face.webp" width="40" height="40" alt="">'}<span class="hd-dot" aria-hidden="true"></span><span class="hd-label">AI Helpdesk 2.0</span>
+    {'' if sec == 'acting' else f'<img class="hd-face" src="{r}assets/images/brand/agent-face.webp" width="40" height="40" alt="">'}<span class="hd-dot" aria-hidden="true"></span><span class="hd-label">AI Helpdesk 2.0</span>
   </button>
   <div class="hd-panel" id="hdPanel" role="dialog" aria-modal="true" aria-labelledby="hdTitle" hidden>
     <div class="hd-head">
-      <img src="{r}assets/images/brand/agent-44c-face.webp" width="80" height="80" alt="">
+      <img src="{r}assets/images/brand/agent-face.webp" width="80" height="80" alt="">
       <div><b id="hdTitle">AI Helpdesk 2.0</b><small>A parody. Not real support. Not real anything.</small></div>
       <button class="hd-close" type="button" aria-label="Close the AI Helpdesk parody">×</button>
     </div>
@@ -406,7 +407,7 @@ def footer(sec, r, path=''):
 #   Media page     -> a gallery "artwork" tile that is just the word papyrus,
 #                     captioned like a real piece: "Untitled (font study)".
 #   Tech-Hub home  -> a loud fake pop-up ad that shows once and then leaves you alone.
-#   Home           -> a secret keyboard code turns the page Papyrus (script.js).
+#   Home           -> a secret keyboard code turns the page Papyrus (script.js). On a phone, tap the big gold logo five times.
 #   Free Games     -> a fake arcade card for a game called PAPYRUS.
 #   Merch          -> a sold out autograph, signed on a sheet of papyrus.
 #   Updates        -> a fake breaking-news card.
@@ -415,7 +416,7 @@ def footer(sec, r, path=''):
 #   404 page       -> one extra line that says where the page was last seen.
 #   Main footer    -> three: a font menu, a complaints link and a type credit.
 #                     The complaints link is rare: it stays hidden, and script.js shows
-#                     it on about 1 page visit in 12 (Ronald, Dec 31, 2026).
+#                     it on about 1 page visit in 3.
 # Ventures page: a coffee shop listed like a real venture, but its sign is in Papyrus.
 # It opens an Aunty Donna sketch about cafes instead of the usual video.
 # Orbit Suck page: a catering credit right under the music credit. Its link is set in
@@ -466,9 +467,12 @@ def papyrus_tile():
 
 # The Free Games disguise: an arcade card for a game that does not exist.
 def papyrus_arcade_card():
-    return f'''<article class="glass arcade-card reveal"><div class="arcade-art empty papyrus-arcade-art" aria-hidden="true">PAPYRUS</div>
-      <div class="arcade-body"><span class="kicker">Free - In development since 3000 BC</span><h3>PAPYRUS</h3>
-      <div class="ctas"><a class="btn btn-gold btn-sm" href="{C['papyrus_video']}" target="_blank" rel="noopener">{I("play")}Play free</a></div></div></article>'''
+    return f'''<section style="padding-top:0" id="papyrus"><div class="wrap"><div class="feature-game papyrus-game reveal">
+  {art('game-papyrus', '', 'Cover art for PAPYRUS: the word Papyrus on an old sheet of papyrus', w=1680, h=720)}
+  <div class="feature-game-copy"><span class="kicker-pill">Finished · Free</span><h2>PAPYRUS</h2>
+  <p>In development since 3000 BC. One font. One choice. No way back.</p>
+  <div class="ctas"><a class="btn btn-gold btn-lg" href="{C['papyrus_video']}" target="_blank" rel="noopener">{I("play")}Play free</a></div></div>
+</div></div></section>'''
 
 # The Merch disguise: a signed autograph nobody can buy. The joke is what it is
 # signed on: real-looking papyrus, the paper. The picture and the name open the
@@ -616,7 +620,7 @@ def merch_band(r='{R}'):
   </div>
 </div></div></section>'''
 
-PLANETS = '<div class="planets keyart" aria-hidden="true">' + art('keyart-orbit-suck', '', '', w=1680, h=720) + '</div>'
+PLANETS = '<div class="planets keyart" aria-hidden="true">' + art('cover-orbit-suck', '', '', w=1280, h=560) + '</div>'
 
 def write(path, content):
     full = os.path.join(OUT, path)
@@ -687,7 +691,7 @@ def home():
   <div class="hero-stars" aria-hidden="true"></div>
   <div class="hero-horizon" aria-hidden="true"></div>
   <div class="wrap hero-center reveal">
-    <div class="hero-emblem" aria-hidden="true"><img src="assets/images/sgt-logo-320.webp" width="320" height="178" alt=""></div>
+    <div class="hero-emblem" aria-hidden="true" data-secret-taps><img src="assets/images/sgt-logo-320.webp" width="320" height="178" alt=""></div>
     <span class="eyebrow">{C['company']}</span>
     <h1>Tech. Entertainment.<br><span class="gold-text">Play.</span></h1>
     <p class="lede">SGT Ecosystems is one company with four enterprises: in-home tech support, a streaming channel, free browser games and a merch store. Each one has its own page.</p>
@@ -710,8 +714,8 @@ def home():
     </div>
     <div class="eco-grid">
       {div('tech-hub/index.html', 'tech-kitchen-table', 'A laptop opened up for repair on a kitchen table', 'Fix · In-home tech support', 'SGT Tech-Hub', 'Computer repair, virus removal and data recovery at your home or office, across ' + C['area'] + '.', 'Visit Tech-Hub', 1080, 720)}
-      {div('twitch.html', 'scene-starting', 'Stream starting soon screen with a gold ringed planet', 'Watch · Streaming', 'Saturn Gold Tycoon', 'The streaming channel. Twitch, YouTube, TikTok and the rest, all in one place.', 'Enter the orbit', 960, 540)}
-      {div('games.html', 'keyart-orbit-suck', 'A gold ringed planet with smaller planets on its orbit', 'Play · Browser games', 'The Arcade', 'Original games you play right in the browser, free, on phone or desktop.', 'Open the arcade', 1680, 720)}
+      {div('twitch.html', 'scene-stream', 'Cartoon Ronald laughing at his streaming desk, with Cody eating popcorn', 'Watch · Streaming', 'Saturn Gold Tycoon', 'The streaming channel. Twitch, YouTube, TikTok and the rest, all in one place.', 'Enter the orbit', 1280, 720)}
+      {div('games.html', 'cover-orbit-suck', 'Dusty the space dog surfing a planet toward a giant gold planet', 'Play · Browser games', 'The Arcade', 'Original games you play right in the browser, free, on phone or desktop.', 'Open the arcade', 1280, 560)}
       {div('merch.html', 'merch/keep-it-golden-sleeve-tee', 'Black tee with Keep It Golden! across the back and little Ronald on both sleeves', 'Wear · Store', 'SGT Merch', 'Hats, tees and stickers with the SGT marks and characters.', 'See the merch', 900, 900)}
     </div>
   </div>
@@ -728,7 +732,7 @@ def home():
     <ol class="plan-list">
       {step(1, 'Fix computers in person.', 'SGT Tech-Hub goes to homes and offices across Northeast Ohio. Flat prices, published upfront.')}
       {step(2, 'Bring the show back.', 'The streaming channel is offline for a revamp. A new show is in the works.')}
-      {step(3, 'Build free games.', 'Orbit Suck is live in the arcade, free to play in the browser.')}
+      {step(3, 'Build free games.', 'Orbit Suck and PAPYRUS are live in the arcade, free to play in the browser. Five more are on the way.')}
       {step(4, 'Open the store.', 'The first merch is designed. The store opens soon.')}
     </ol>
   </div>
@@ -740,9 +744,9 @@ def home():
       <div><span class="eyebrow">Latest from the ecosystem</span><h2>Coming up.</h2></div>
     </div>
     <div class="latest-rail">
-      {latest('games.html', 'keyart-orbit-suck', 'Orbit Suck key art: a gold ringed planet', 'Play now', 'Orbit Suck', 'Match the planets, drop the gold Saturn, chase the high score.', 1680, 720)}
+      {latest('games.html', 'cover-orbit-suck', 'Dusty the space dog surfing a planet toward a giant gold planet', 'Play now', 'Orbit Suck', 'Match the planets, drop the gold Saturn, chase the high score.', 1280, 560)}
       {latest('merch.html', 'merch/keep-it-golden-sleeve-tee', 'Black tee with Keep It Golden! across the back and little Ronald on both sleeves', 'New tee', 'Keep It Golden Sleeve Tee', 'Keep It Golden! on the back, and a little Ronald on each sleeve.', 900, 900)}
-      {latest('twitch.html', 'scene-ending', 'Stream ending screen in black and gold', 'Revamp', 'The new show', 'The channel is reloading. Follow to catch the return.', 960, 540)}
+      {latest('twitch.html', 'scene-crew', 'The whole crew together: Ronald, Curia, Thor, Harrison, Dusty and Cody', 'Revamp', 'The new show', 'The channel is reloading. Follow to catch the return.', 960, 540)}
     </div>
   </div>
 </section>
@@ -805,7 +809,7 @@ def tech_index():
 
 <section id="services">
   <div class="wrap">
-    <div class="glass agent-note reveal"><img src="../assets/images/brand/agent-44c-face.webp" width="80" height="80" alt="Agent 44-C, the helpdesk parody character"><p><b>Agent 44-C</b> has been on hold with AI Helpdesk 2.0 since the last solar eclipse. You don't have to be: a real human answers and shows up at your door.</p></div>
+    <div class="glass agent-note reveal"><img src="../assets/images/brand/agent-face.webp" width="80" height="80" alt="Agent 44-C, the helpdesk parody character"><p><b>Agent 44-C</b> has been on hold with AI Helpdesk 2.0 since the last solar eclipse. You don't have to be: a real human answers and shows up at your door.</p></div>
     <div class="head reveal"><span class="eyebrow">Services</span><h2>What we fix</h2><p>Flat rates on every job. Full breakdown on the <a class="gold-text" href="services.html">services &amp; pricing</a> page.</p></div>
     <div class="grid g3">
       <div class="glass svc reveal">{ico('monitor')}<h3>Computer repair &amp; OS recovery</h3><p>Boot problems, blue screens, driver conflicts and full operating-system recovery on desktops and laptops.</p><div class="price"><span><b>{usd(REPAIR_FROM)}</b> <small>start</small></span><a href="book.html">Book</a></div></div>
@@ -991,7 +995,7 @@ def game():
       <p class="fine">Music: “Bombs Over Saturn,” an SGT Ecosystems original. <a class="gold-text" href="../media.html">Hear it</a>.<br>{moon_catering()}</p>
     </div>
     <div class="glass rage-card" style="padding:26px;margin-top:18px">
-      {emote('emote-dizzy', '../', 'Dizzy Saturn-eyes emote')}
+      {emote('crew/dizzy', '../', 'Dizzy Saturn-eyes emote')}
       <div>
       <span class="eyebrow">Between rounds</span>
       <h3 style="margin:10px 0 8px">Dizzy from the orbit?</h3>
@@ -1022,11 +1026,11 @@ def ecosystem():
 <section style="padding-top:20px"><div class="wrap grid" style="gap:16px">
   {item('orbit-suck','game','Play','Free Games','Orbit Suck and more on the way. Free in your browser.', '<a href="games.html" class="btn btn-violet btn-sm">Open the arcade</a>')}
   {item('twitch','live','Watch','Saturn Gold Tycoon','Twitch, YouTube, TikTok and the rest in one place. A brand-new show is coming soon.', '<a href="twitch.html" class="btn btn-glass btn-sm">Enter</a>')}
-  {item('media','play','Listen','Media &amp; music','Original tracks, posters, portraits and channel emotes.', '<a href="media.html" class="btn btn-glass btn-sm">Open media</a>')}
+  {item('media','play','Listen','Media &amp; music','Original tracks, the crew, game covers and channel emotes.', '<a href="media.html" class="btn btn-glass btn-sm">Open media</a>')}
   {item('youtube','play','Watch','YouTube: VODs &amp; clips','Highlights, edited clips and long-form videos.', '<a href="' + C['youtube'] + '" rel="noopener" class="btn btn-glass btn-sm">Subscribe</a>')}
   <div id="projects"></div>
   <div class="glass reveal eco-feature" id="ai-helpdesk">
-    <figure>{art('agent-44c', '', 'Comic: Agent 44-C log, day unknown, still no idea if AI Helpdesk 2.0 knows where he is', w=807, h=804)}</figure>
+    <figure>{art('scene-agent-44c', '', 'Agent 44-C, a tired little robot, on hold under a couch', w=1280, h=720)}</figure>
     <div>{ico('monitor')}<span class="eyebrow" style="font-size:.66rem">Create</span><h3 style="margin:6px 0 6px">AI Helpdesk 2.0</h3>
     <p>A comedy about the new coworker everybody's nervous about. It has useless answers, straight ones to go with them, and Agent 44-C, who is still on hold.</p>
     <a class="btn btn-glass btn-sm" href="helpdesk.html">Visit the front desk</a></div>
@@ -1192,9 +1196,9 @@ def helpdesk_page():
 </div></section>
 
 <section class="desk-next" id="agent-44-c"><div class="wrap desk-case">
-  <figure class="reveal">{art('agent-44c', '', "Comic page. Agent 44-C writes in his log inside a round machine with 18% battery, surrounded by crumbs, under a couch. He still has no idea if AI Helpdesk 2.0 knows where he is.", w=807, h=804)}</figure>
+  <figure class="reveal">{art('scene-agent-44c', '', "Agent 44-C, a tired little robot in a necktie, sits under a couch on hold with an old phone, writing in his logbook. His battery is almost empty.", w=1280, h=720)}</figure>
   <div class="reveal"><h2>Our best agent is under a couch.</h2>
-    <p>Agent 44-C went out on a routine job and never came back. He has a logbook, a mug and 18% battery. He writes every day, whatever day it is, and he's still on hold with us.</p>
+    <p>Agent 44-C went out on a routine job and never came back. He has a logbook, half a cookie and almost no battery. He writes every day, whatever day it is, and he's still on hold with us.</p>
     <p>We know exactly where he is. He's in the queue.</p>
     <a class="btn btn-glass" href="{C['helpdesk_fb']}" rel="noopener">Follow him on Facebook</a></div>
 </div></section>
@@ -1220,7 +1224,7 @@ def helpdesk_page():
 '''
     return page('helpdesk.html', 'AI Helpdesk 2.0 | A comedy about working with AI',
                 "Nervous about working alongside AI? AI Helpdesk 2.0 is a comedy helpdesk with useless answers, straight ones to go with them, and one agent stuck under a couch.",
-                b, sec='hub', share_image='brand/agent-44c.jpg')
+                b, sec='hub', share_image='brand/scene-agent-44c.jpg')
 
 def about():
     b = f'''
@@ -1251,7 +1255,7 @@ def about():
     <p>Every venture is expected to pay its own way: a real product, a real audience or a real service, with nothing hidden in the fine print.</p>
     <div class="ctas"><a class="btn btn-glass" href="ecosystem.html">See every venture {I('arrow')}</a></div>
   </div>
-  <figure class="glass dog-panel reveal">{art('profits-dog', '', 'A dog in a suit and tie holding a clipboard chart that reads PROFITS', w=512, h=512)}<figcaption class="dog-plaque">Employee of the Month: Harrison, CFO. Every month since the company started.</figcaption></figure>
+  <figure class="glass dog-panel reveal">{art('harrison-cfo', '', 'Harrison, the dog in the pinstripe suit, with his clipboard', w=640, h=640)}<figcaption class="dog-plaque">Employee of the Month: Harrison, CFO. Every month since the company started.</figcaption></figure>
 </div></section>
 '''
     return page('about.html', 'About | SGT Ecosystems', 'SGT Ecosystems is the parent company of a family of independent ventures: tech services, games, entertainment, creative projects and merch.', b, 'about', [ORG], sec='hub')
@@ -1517,7 +1521,7 @@ def games():
         else:
             state, label = ' coming', 'Coming soon'
             button = ''  # the badge above the name already says it
-        return f'''<article class="glass arcade-card{state} reveal"><div class="arcade-art">{art(g["art"], "", "", w=1680, h=720)}</div>
+        return f'''<article class="glass arcade-card{state} reveal"><div class="arcade-art">{art(g["art"], "", "", w=1280, h=560)}</div>
       <div class="arcade-body"><span class="kicker">{label}</span><h3>{g['title']}</h3><p>{g['text']}</p>
       <div class="pill-row">{tags}</div>{button}</div></article>'''
     cards = ''.join(card(g) for g in GAMES if not g['open'])  # the open one has the big spot on top
@@ -1525,16 +1529,16 @@ def games():
 <div class="page-hero"><div class="wrap reveal">
   <span class="eyebrow">Free Games · SGT Ecosystems</span>
   <h1>The arcade is <span class="gold-text">free.</span></h1>
-  <p>Browser games from SGT Ecosystems. No downloads, no sign-ups. Orbit Suck is open now, and five more are in the workshop.</p>
+  <p>Browser games from SGT Ecosystems. No downloads, no sign-ups. Orbit Suck and PAPYRUS are open now, and five more are in the workshop.</p>
 </div></div>
 <section style="padding-top:6px"><div class="wrap"><div class="feature-game reveal">
-  {art(GAMES[0]['art'], '', 'Orbit Suck key art', w=1680, h=720, lazy=False)}
+  {art(GAMES[0]['art'], '', 'Orbit Suck key art', w=1280, h=560, lazy=False)}
   <div class="feature-game-copy"><span class="kicker-pill">Featured · Free</span><h2>Orbit Suck</h2>
   <p>Match the planets. Drop the gold Saturn. Chase your best score.</p>
   <div class="ctas">{(f'<a class="btn btn-gold btn-lg" href="{C["game_url"]}" target="_blank" rel="noopener">{I("play")}Play free</a>' if C['game_url'] else '<a class="btn btn-gold btn-lg" href="games/orbit-suck/index.html">Play free</a>')}<a class="btn btn-glass" href="game/index.html">How to play</a></div><span data-visitors="orbit-suck"></span></div>
 </div></div></section>
+{papyrus_arcade_card()}
 <section style="padding-top:10px" id="soon"><div class="wrap"><div class="head reveal"><span class="eyebrow">In the workshop</span><h2>Coming soon</h2><p>We finish them one at a time, and nothing opens until it\'s right.</p></div><div class="arcade-grid">{cards}
-  {papyrus_arcade_card()}
 </div></div></section>
 <script src="games/kit/counter.js" defer></script>
 <section style="padding-top:0"><div class="wrap"><div class="glass merch-band reveal">
@@ -1586,47 +1590,38 @@ def news():
 '''
     return page('news.html', 'Updates | SGT Ecosystems', 'News and launches from across SGT Ecosystems.', b, '', [ORG], sec='hub')
 
-GALLERY = {  # file in build/brand/gallery/ -> (caption, alt). Identity of people not named unless Ronald says.
- '01-tycoon-empire': ('Welcome to the Tycoon Empire', 'Movie-style poster: an astronaut on a golden throne above piles of gold, The Golden Dream Begins Soon'),
- '02-everyone-is-watching': ('Everyone is watching', 'Poster: a golden monocled Saturn in a top hat, Everyone Is Watching, Except You'),
- '03-wanted-captain-rewind': ('Wanted: Captain Rewind', 'Wanted poster for Ron "Chrono" Tempus, Captain of the Clockhand Pirates'),
- '04-thor-viking': ('Thunder on call', 'Saturn Gold Tycoon as a Norse warrior with a lightning-charged hammer'),
- '05-gold-eyes': ('Gold eyes', 'Saturn Gold Tycoon grinning with glowing gold eyes'),
- '06-dnd-portrait': ('Roll for initiative', 'Saturn Gold Tycoon holding a gold d20, Saturn behind him'),
- '07-dnd-beanie': ('Campaign night', 'Saturn Gold Tycoon in a beanie with a d20 and ringed planet'),
- '08-gold-sketch': ('Gold ink', 'Gold and charcoal sketch portrait of Saturn Gold Tycoon'),
- '09-thor-gold-sketch': ('Hammer time', 'Gold-etched sketch of Saturn Gold Tycoon as Thor with his hammer'),
- '10-astro-pup': ('Mission control', 'Cartoon puppy in a space suit at a control console'),
- '11-halo-pup': ('Movie night', 'Cartoon pup with a gold halo, popcorn and a drink'),
- '12-sorceress': ('Sorceress', 'Cartoon sorceress in purple sunglasses casting lightning'),
- '13-profits-dog': ('Chief Profit Officer', 'Dog in a suit holding a PROFITS chart'),
- '14-scream-sketch': ('Raw', 'Scratch-art portrait, mid-shout'),
- '15-grin-sketch': ('Grin', 'Scratch-art portrait, grinning'),
- '16-agent-44c': ('Agent 44-C', 'Comic page: Agent 44-C log from AI Helpdesk 2.0'),
- '17-symbol-mark': ('The mark', 'The Saturn Gold Tycoon symbol in molten gold over a galaxy'),
- '18-sgt-nebula': ('SGT', 'SGT ringed-planet logo over a purple nebula'),
- '19-thor-sheet': ('Thor emote sheet', 'Sheet of Thor-style Saturn Gold Tycoon emotes, including RAID! and ERROR!'),
- '20-tech-difficulties': ('Please stand by', 'Technical Difficulties screen with flying Thor, Sorry! Sincerely, Saturn Gold Tycoon'),
+GALLERY = {  # file in build/brand/art/ -> (caption, what the picture shows)
+ '01-me-hype': ('Keep it golden', 'Cartoon Ronald grinning with stars in his eyes'),
+ '02-harrison': ('Harrison, CFO', 'Harrison the dog in a pinstripe suit with a clipboard'),
+ '03-dusty': ('Dusty, mission control', 'Dusty in a space helmet and cape, pressing a big red button'),
+ '04-cody': ('Cody, allegedly good', 'Cody with a halo and a spilled bucket of popcorn'),
+ '05-curia': ('Curia Charm', 'Curia Charm in purple glasses with a swirl of magic in her hand'),
+ '06-thor': ('Thunder on call', 'Cartoon Ronald as Thor with a stone hammer'),
+ '07-me-gamer': ('One more game', 'Cartoon Ronald in a headset with very tired eyes'),
+ '08-me-angry': ('Frrr', 'Cartoon Ronald red in the face with steam coming out of his ears'),
+ '09-me-smug': ('Be golden', 'Cartoon Ronald with a smug smile'),
+ '10-me-dizzy': ('Well, damn', 'Cartoon Ronald dizzy, with swirly eyes'),
+ '11-me-sleep': ('Before coffee', 'Cartoon Ronald asleep on his feet with an empty cup'),
+ '12-swirl': ('One of those days', 'A sad poop swirl with a beard, sunglasses and a gold chain'),
 }
 
 def media():
-    gal_dir = os.path.join(HERE, 'brand', 'gallery')
+    gal_dir = os.path.join(HERE, 'brand', 'art')
     extra = sorted(f[:-5] for f in os.listdir(gal_dir) if f.endswith('.webp')) if os.path.isdir(gal_dir) else []
     def tile(g):
         cap, alt = GALLERY.get(g, (g.split('-', 1)[-1].replace('-', ' ').title(), g.replace('-', ' ')))
-        return f'<figure class="gal-item reveal">{art("gallery/" + g, "", alt, w=800, h=1000)}<figcaption>{cap}</figcaption></figure>'
+        return f'<figure class="gal-item reveal">{art("art/" + g, "", alt, w=800, h=850)}<figcaption>{cap}</figcaption></figure>'
     tiles = ''.join(tile(g) for g in extra)
+    covers = ''.join(f'<figure class="gal-item reveal">{art(g["art"], "", "Cover art for " + g["title"], w=1280, h=560)}<figcaption>{g["title"]}</figcaption></figure>' for g in GAMES)
     photos = ''.join(f'<figure class="gal-item reveal">{art(p, "", "Saturn Gold Tycoon, stream-room portrait", w=640, h=800)}<figcaption>Stream room</figcaption></figure>' for p in C['creator_photos'])
     tracks = ''.join(player(t) for t in C['tracks'])
     em = ''.join(emote(n, '', a) for n, a in C['emotes'])
-    em += f'<span class="emote-tile sq">{art("thor-raid", "", "Thor RAID! emote", w=260, h=258)}</span>'
-    em += f'<span class="emote-tile sq">{art("thor-shades", "", "Thor in sunglasses emote", w=250, h=248)}</span>'
     b = f'''
 <div class="page-hero"><div class="wrap split page-split">
   <div class="reveal">
     <span class="eyebrow">Media · Saturn Gold Tycoon</span>
     <h1>The brand, the art, the music.</h1>
-    <p>Posters, portraits, channel emotes and original tracks from Saturn Gold Tycoon.</p>
+    <p>The crew, the emotes, the game covers and original tracks from Saturn Gold Tycoon.</p>
     <div class="ctas"><a class="btn btn-violet" href="{C['twitch']}" rel="noopener">{I('live')}Follow on Twitch</a><a class="btn btn-glass" href="game/index.html">{I('game')}Play Orbit Suck</a></div>
   </div>
   <div class="mascot-visual sm reveal">{art(C['mascot'], '', 'Saturn Gold Tycoon mascot', lazy=False)}</div>
@@ -1640,13 +1635,13 @@ def media():
   <div class="emote-wall reveal">{em}</div>
 </div></section>
 <section style="padding-top:0"><div class="wrap">
-  <div class="head reveal"><span class="eyebrow">Gallery</span><h2>Posters, portraits &amp; art</h2></div>
-  <div class="gallery masonry">{papyrus_tile()}{tiles}{photos}</div>
+  <div class="head reveal"><span class="eyebrow">Gallery</span><h2>The crew &amp; the covers</h2></div>
+  <div class="gallery masonry">{tiles}{papyrus_tile()}{covers}{photos}</div>
 </div></section>
 {merch_band()}
 '''
     return page('media.html', 'Media & Music | Saturn Gold Tycoon · SGT Ecosystems',
-                'Posters, portraits, channel emotes and original music from Saturn Gold Tycoon and SGT Ecosystems.',
+                'The crew, channel emotes, game covers and original music from Saturn Gold Tycoon and SGT Ecosystems.',
                 b, 'media', [BRAND], sec='brand')
 
 

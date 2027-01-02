@@ -242,17 +242,25 @@ function setUpSurvey() {
 // Press: up up down down left right left right B A
 // Every word on the page turns to the Papyrus font for 30 seconds.
 // (Gamers call this "the Konami code".)
+// Phones have no arrow keys, so there you tap the big gold logo five times.
 function setUpSecretCode() {
   if (!find('[data-papyrus-code]')) return; // only the Home page has this marker
   const secretCode = 'arrowup arrowup arrowdown arrowdown arrowleft arrowright arrowleft arrowright b a';
-  let lastKeys = [], timer;
-  document.addEventListener('keydown', (event) => {
-    if (!event.key) return;
-    lastKeys = [...lastKeys, event.key.toLowerCase()].slice(-10); // remember only the last ten keys
-    if (lastKeys.join(' ') !== secretCode) return;
+  let lastKeys = [], timer, taps = 0, lastTap = 0;
+  const turnPapyrus = () => {
     document.body.classList.add('papyrus-mode');
     clearTimeout(timer);
     timer = setTimeout(() => document.body.classList.remove('papyrus-mode'), 30000); // 30 seconds
+  };
+  find('[data-secret-taps]')?.addEventListener('click', () => {
+    taps = Date.now() - lastTap < 900 ? taps + 1 : 1; // a slow tap starts the count over
+    lastTap = Date.now();
+    if (taps >= 5) turnPapyrus();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (!event.key) return;
+    lastKeys = [...lastKeys, event.key.toLowerCase()].slice(-10); // remember only the last ten keys
+    if (lastKeys.join(' ') === secretCode) turnPapyrus();
   });
 }
 
@@ -260,7 +268,7 @@ function setUpSecretCode() {
 // It is hidden almost all the time, so finding it is a surprise.
 function setUpRareEgg() {
   const egg = find('[data-rare-egg]');
-  const ONE_VISIT_IN = 12; // a bigger number makes it harder to find
+  const ONE_VISIT_IN = 3; // a bigger number makes it harder to find
   if (egg) egg.hidden = Math.random() >= 1 / ONE_VISIT_IN;
 }
 
