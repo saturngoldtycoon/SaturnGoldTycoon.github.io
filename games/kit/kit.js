@@ -35,7 +35,7 @@
 //   kit.won({ heading, lines, points }) or kit.lost({ heading, lines })
 //   kit.showScore(points)   points so far in this level. They only count if you win it
 // =====================================================================
-import { clamp } from "./numbers.js";
+import { clamp, oneOf } from "./numbers.js";
 import { sound } from "./sound.js";
 import { titlePage, startTitlePage } from "./opening.js";
 export * from "./numbers.js";
