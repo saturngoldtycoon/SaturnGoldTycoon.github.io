@@ -29,7 +29,7 @@ const OUT_THERE = [
   { rock: 8, pirate: 2.6, bolt: 1.6, moon: 1, ice: 2 },
 ];
 // ...and from these levels on, they can show up anywhere.
-const ANYWHERE = { ice: 7, pirate: 12, moon: 17, bolt: 26 };
+const ANYWHERE = { ice: 7, pirate: 8, moon: 10, bolt: 14 };
 export const GIFT_NAMES = { shield: "SHIELD", wrench: "FIXED", double: "DOUBLE POINTS", bomb: "BOOM" };
 
 let f = null; // this flight
@@ -216,10 +216,10 @@ function fillSpace(seconds) {
   const isNearlyThere = f.time > f.seconds - 3;
   if (f.boss || isNearlyThere) return;
   if ((f.nextThing -= seconds) <= 0) {
-    f.nextThing = (mix(0.9, 0.29, f.hard) / f.danger) * between(0.6, 1.4);
+    f.nextThing = (mix(f.level === 1 ? 1.5 : 0.9, 0.29, f.hard) / f.danger) * between(0.6, 1.4);
     const list = { ...OUT_THERE[f.place] };
     for (const [kind, from] of Object.entries(ANYWHERE))
-      if (f.level >= from) list[kind] = Math.max(list[kind] ?? 0, kind === "ice" ? 3 : 1.3);
+      if (f.level >= from) list[kind] = Math.max(list[kind] ?? 0, f.level === from ? 5 : kind === "ice" ? 3 : 1.3); // a new one shows up a lot
     MAKE[byWeight(list)]();
   }
   if ((f.nextCrate -= seconds) <= 0) {

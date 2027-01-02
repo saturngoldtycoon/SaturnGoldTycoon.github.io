@@ -16,14 +16,14 @@
 // left to right toward the gate. Pick ANY planet on the orbit, then
 // tap ANY column to launch it up into that column (tapping a column
 // with nothing picked launches the front planet). A planet that
-// reaches the gate auto-places into the roomiest column. Groups of 3
+// reaches the gate goes into a random lane. Groups of 3
 // or more matching planets touching each other clear, columns compact
 // upward, and chains score generously. A gold Saturn clears the 8
 // planets around where it lands. If a column stacks past the line
 // below the grid, the game is over.
 //
 // It is a solo score-chase: one player, a score and a level, best
-// score saved. Difficulty (Easy / Normal / Hard) only changes the
+// score saved. Difficulty (Simple / Normal / Genius) only changes the
 // orbit's speed. Selecting or dragging a planet never pauses the
 // orbit — planets keep rolling, and one that reaches the gate while
 // picked or dragged still auto-places.
@@ -111,9 +111,9 @@ export const DIFFICULTY_OPTIONS: Record<
   DifficultyChoice,
   { label: string; blurb: string; paceMultiplier: number }
 > = {
-  easy: { label: "Easy", blurb: "Slower orbit", paceMultiplier: 1.3 },
+  easy: { label: "Simple", blurb: "Slower orbit", paceMultiplier: 1.3 },
   normal: { label: "Normal", blurb: "Standard pace", paceMultiplier: 1 },
-  hard: { label: "Hard", blurb: "Faster orbit", paceMultiplier: 0.78 },
+  hard: { label: "Genius", blurb: "Faster orbit", paceMultiplier: 0.78 },
 };
 
 // The whole game at one moment: which moment it is in, the board, and
@@ -193,6 +193,10 @@ export function createEmptyBoard(): PlayerBoard {
 export function tallestColumnHeight(board: PlayerBoard): number {
   return Math.max(0, ...board.columns.map((column) => column.length));
 }
+
+// Somebody reached the gate. It throws him into any of the five lanes,
+// full or not, so there is no way to steer it.
+export const laneForGate = (): number => Math.floor(Math.random() * NUMBER_OF_COLUMNS);
 
 // ----- ROLLING THE NEXT PLANET COLORS -----
 

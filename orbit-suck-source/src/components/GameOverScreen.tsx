@@ -10,6 +10,7 @@
 
 import { TARGET_SCORE, type DifficultyChoice } from "../game/gameRules";
 import { DifficultyBlurbLine, DifficultyPicker } from "./DifficultyPicker";
+import { TellUs } from "./TellUs";
 import emoteDizzy from "../assets/brand/emote-dizzy.png";
 import emoteHype from "../assets/brand/emote-hype.png";
 import sgtAvatar from "../assets/brand/sgt-avatar.jpg";
@@ -41,7 +42,7 @@ export function GameOverScreen({
           className="mx-auto -mt-1 mb-1 h-20 object-contain [filter:drop-shadow(0_6px_14px_rgba(0,0,0,0.6))]"
         />
         <p className="font-display gold-text text-[28px] [filter:drop-shadow(0_2px_10px_rgba(0,0,0,0.8))]">Board full</p>
-        <p className="mt-2 text-[64px] leading-none font-black text-white tabular-nums [text-shadow:0_0_26px_rgba(125,211,252,0.55)]">
+        <p className="mt-2 text-[64px] leading-none font-black text-white tabular-nums [text-shadow:0_0_26px_rgba(190,120,255,0.55)]">
           {score.toLocaleString()}
         </p>
         <p className="mt-1.5 text-[15px] font-bold text-[var(--dim)]">
@@ -65,6 +66,7 @@ export function GameOverScreen({
         >
           Play again
         </button>
+        <TellUs level={currentLevel} />
         <div className="mt-5">
           <p className="pb-1 text-center text-[11px] font-black tracking-[0.34em] text-[var(--dim)] uppercase">
             Difficulty

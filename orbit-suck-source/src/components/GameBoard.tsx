@@ -14,9 +14,7 @@
 // previews where the active planet would land. Score popups float
 // up over the lane they were earned in.
 //
-// Before a game starts, the difficulty panel floats over the empty
-// beams — so the board is exactly the same size before, during, and
-// after a run. Under the lanes: the dashed red line no stack may
+// Under the lanes: the dashed red line no stack may
 // cross, and the lane numbers 1–5 (the keyboard keys that place
 // into them).
 //
@@ -27,7 +25,6 @@
 import type { RefObject } from "react";
 import {
   NUMBER_OF_ROWS,
-  type DifficultyChoice,
   type GamePhase,
   type PlanetDrag,
   type PlanetOnBoard,
@@ -35,14 +32,14 @@ import {
   type ScorePopup,
 } from "../game/gameRules";
 import { appearanceForColor } from "../game/planetTypes";
-import { DifficultyBlurbLine, DifficultyPicker } from "./DifficultyPicker";
+import { LessonBubble } from "./LessonBubble";
 import { PlanetPicture } from "./PlanetArtwork";
-import sgtAvatar from "../assets/brand/sgt-avatar.jpg";
 
 export function GameBoard({
   columns,
   phase,
   centerBanner,
+  lesson,
   scorePopups,
   justPlacedPlanetId,
   shakingColumn,
@@ -53,9 +50,8 @@ export function GameBoard({
   onColumnPressed,
   onColumnHoverChange,
   boardElementRef,
-  difficulty,
-  onDifficultyChange,
 }: {
+  lesson: string | null;
   columns: PlanetOnBoard[][];
   phase: GamePhase;
   centerBanner: string | null;
@@ -69,8 +65,6 @@ export function GameBoard({
   onColumnPressed: (columnIndex: number) => void;
   onColumnHoverChange: (columnIndex: number | null) => void;
   boardElementRef: RefObject<HTMLDivElement | null>;
-  difficulty: DifficultyChoice;
-  onDifficultyChange: (difficulty: DifficultyChoice) => void;
 }) {
   // Where the picked/dragged planet would land: a ghost preview
   // there. While dragging, the ghost follows the drag; otherwise it
@@ -86,9 +80,10 @@ export function GameBoard({
 
   return (
     <section aria-label="Your grid" className="relative mt-1.5 flex min-h-0 flex-1 flex-col">
-      {/* The level-up banner, popping in the middle of the board */}
+      {lesson && phase === "playing" && <LessonBubble text={lesson} />}
+      {/* The level-up banner, popping up high on the board */}
       {centerBanner && (
-        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-start justify-center pt-24">
           <p className="banner-pop space-primary font-display rounded-full px-7 py-3 text-center text-[20px] sm:text-2xl">
             {centerBanner}
           </p>
@@ -175,38 +170,11 @@ export function GameBoard({
         </div>
       </div>
 
-      {/* Ready screen: the difficulty panel floats over the empty
-          beams, so the board is exactly the same size before,
-          during, and after a run. */}
-      {phase === "ready" && (
-        <div className="absolute inset-x-0 bottom-12 z-10 flex justify-center px-3">
-          <section
-            aria-label="Choose difficulty"
-            className="space-panel max-h-full w-full max-w-[400px] overflow-y-auto rounded-[28px] p-5"
-          >
-            <p className="text-center text-[11px] font-black tracking-[0.34em] text-[var(--dim)] uppercase">
-              Difficulty
-            </p>
-            <p className="pt-1 pb-3 text-center text-[17px] font-bold text-[#ffe9a8]" aria-live="polite">
-              <DifficultyBlurbLine difficulty={difficulty} />
-            </p>
-            <DifficultyPicker value={difficulty} onChange={onDifficultyChange} />
-            <p className="pt-4 text-center text-[14px] leading-snug font-semibold text-[var(--dim)]">
-              Tap a planet then tap a column, or drag it in — the orbit never stops.
-            </p>
-            <p className="pt-3 text-center text-[11px] font-black tracking-[0.18em] text-[#e8c766] uppercase">
-              <img src={sgtAvatar} alt="" aria-hidden="true" className="mr-1.5 inline-block h-4 w-4 rounded-full object-cover align-[-3px] ring-1 ring-[#e8c766]/60" />
-              Free game from SGT Ecosystems · saturngoldtycoon.com
-            </p>
-          </section>
-        </div>
-      )}
-
       {/* The line no stack may cross, and the lane numbers */}
       <div aria-hidden="true" className="mt-2 shrink-0 border-t-2 border-dashed border-red-500/80 [filter:drop-shadow(0_0_5px_rgba(239,68,68,0.8))]" />
       <div aria-hidden="true" className="flex gap-1.5 px-[2px] pt-1">
         {[1, 2, 3, 4, 5].map((laneNumber) => (
-          <span key={laneNumber} className="h-5 flex-1 text-center text-[13px] leading-5 font-black text-[#8fa8cf]">
+          <span key={laneNumber} className="h-5 flex-1 text-center text-[13px] leading-5 font-black text-[#cdb0ee]">
             {laneNumber}
           </span>
         ))}

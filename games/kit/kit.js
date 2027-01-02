@@ -9,8 +9,8 @@
 //   - You can always see what is hurting you.
 //   - Things you touch do something. What opens also shuts.
 //   - Every game has its own world and its own lettering.
-//   - Every game opens on the gold ring with its name inside (opening.js),
-//     then goes to its own start page.
+//   - Every game opens on the same title page: the gold ring turning around its name (opening.js, ring.js).
+//   - Level 1 explains how to play, and the next levels each teach one new thing.
 //   - It fits the screen, upright and sideways.
 //   - No AI pictures. Code a beginner can read.
 //
@@ -18,7 +18,9 @@
 //   const kit = begin(game);
 // The game gives:
 //   id, title, lead     its name, and one line for the opening
-//   enter               what the button on the opening says
+//   enter               what the button on the title page says
+//   ring                the marks cut into the gold ring: see MARKS in ring.js
+//   name.webp           a picture of its name, next to game.js
 //   help                what the ? button says (a list of lines)
 //   places              the six places it goes to, 70 levels each
 //   hasScore            true if it counts points (see kit.points)
@@ -35,7 +37,7 @@
 // =====================================================================
 import { clamp } from "./numbers.js";
 import { sound } from "./sound.js";
-import { showOpening } from "./opening.js";
+import { titlePage, startTitlePage } from "./opening.js";
 export * from "./numbers.js";
 export * from "./sound.js";
 
@@ -108,9 +110,17 @@ export function drawHand(pen, x, y, what, time) {
   pen.restore();
 }
 
+// ----- TELL US: every page asks players what's broken and what would be better -----
+const ASKS = ["Found a bug? Tell us.", "Got a better idea? Tell us.", "Too hard? Too easy? Tell us."];
+const tellUs = (words) => `<a class="tell-us" href="../../help.html#tell-us" target="_blank" rel="noopener">${words}</a>`;
+// The form already knows which game and which level. It opens beside the game, so nobody loses their place.
+function fillTellUs(game, level) {
+  const about = new URLSearchParams({ game: game.title.join(" "), ...(level && { level }) });
+  for (const link of document.querySelectorAll(".tell-us")) link.href = `../../help.html?${about}#tell-us`;
+}
+
 // ----- THE PAGES: start, level over, ending and help -----
 function buildPages(game) {
-  const footer = `<a class="foot" href="../../games.html">Free game from SGT Ecosystems</a>`;
   const pages = document.createElement("div");
   pages.innerHTML = `
     <div id="bar" hidden>
@@ -119,17 +129,17 @@ function buildPages(game) {
       <span id="score"></span>
     </div>
     <div id="say" role="status"></div>
-    <div class="screen" id="title"><div>
-      <h2 class="name">${game.title.map((line) => `<span>${line}</span>`).join(" ")}</h2>
-      <div class="foot-of-title">
-        <div id="skills">${SKILLS.map((name, i) => `<button class="main" data-skill="${i}">${name}<small></small></button>`).join("")}</div>
+    <div id="title" class="title-page">${titlePage({
+      title: game.title,
+      lead: game.lead,
+      enter: game.enter,
+      buttons: `<div id="skills">${SKILLS.map((name, i) => `<button class="main" data-skill="${i}">${name}<small></small></button>`).join("")}</div>
         <div id="looks"></div>
         <p id="found"></p>
         <button class="quiet" id="wipe" hidden></button>
-        <span data-visitors="${game.id}"></span>
-        ${footer}
-      </div>
-    </div></div>
+        ${tellUs("Found a bug? Got an idea? Tell us.")}
+        <span data-visitors="${game.id}"></span>`,
+    })}</div>
     <div class="screen middle" id="over" hidden><div>
       <p class="presents" id="kicker"></p>
       <h2 id="heading"></h2>
@@ -137,6 +147,7 @@ function buildPages(game) {
       <p id="total"></p>
       <button class="main" id="next"></button>
       <button class="quiet" id="leave">Start page</button>
+      ${tellUs(ASKS[0])}
     </div></div>
     <div class="screen middle" id="help" hidden><div>
       <h2>How it works</h2>
@@ -144,6 +155,7 @@ function buildPages(game) {
       <button class="main" id="back">Back to the game</button>
       <button class="quiet" id="restart">Start again from level 1</button>
       <button class="quiet" id="quit">Start page</button>
+      ${tellUs("Something not working? Tell us.")}
     </div></div>`;
   document.body.append(...pages.children);
 }
@@ -217,6 +229,7 @@ export function begin(game) {
     for (const id of ["over", "help", "bar"]) $(id).hidden = true;
     game.clear?.();
     say("");
+    fillTellUs(game);
     $("title").hidden = false;
     for (const button of $("skills").children) {
       const { level } = loadRun(button.dataset.skill);
@@ -236,6 +249,7 @@ export function begin(game) {
     $("bar").hidden = false;
     isPlaying = true;
     isPaused = false;
+    fillTellUs(game, run.level);
     run.tries++;
     showBar();
     showScore();
@@ -255,6 +269,7 @@ export function begin(game) {
     $("lines").textContent = lines;
     $("next").textContent = button;
     $("next").onclick = then;
+    $("over").querySelector(".tell-us").textContent = oneOf(ASKS);
     $("over").hidden = false;
   }
   function won({ heading, lines, points = 0 }) {
@@ -369,7 +384,7 @@ export function begin(game) {
     const seconds = Math.min(0.05, (now - before) / 1000);
     before = now;
     if (isOn() && !document.hidden) game.update(seconds);
-    game.draw(pen, size.wide, size.high, isPlaying);
+    if ($("title").hidden) game.draw(pen, size.wide, size.high, isPlaying); // the title page covers the game
     requestAnimationFrame(loop);
   }
 
@@ -409,8 +424,7 @@ export function begin(game) {
   };
   window.game = kit; // for testing
   showStart();
-  const { title, lead, enter } = game;
-  showOpening({ title, lead, enter, way: game.way, onEnter: () => sound.start() });
+  startTitlePage($("title"), { ring: game.ring, way: game.way, onEnter: () => sound.start() });
   requestAnimationFrame(loop);
   return kit;
 }

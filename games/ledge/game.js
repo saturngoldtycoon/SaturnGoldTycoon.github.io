@@ -10,7 +10,7 @@
 //   arcade.js and places.js   the old arcade machine
 //   stick.js                  stick figures on paper
 // Levels, endings and buttons are in ../kit/kit.js.
-import { begin, say, sound, drawHand, clamp, mix, between, $ } from "../kit/kit.js";
+import { begin, say, sound, drawHand, clamp, mix, between, oneOf, $ } from "../kit/kit.js";
 import { C, screen, fitScreen, newPerson } from "../kit/pixels.js";
 import { PLACES, clockSpin } from "./places.js";
 import { POWERS, powersAt } from "./powers.js";
@@ -28,7 +28,7 @@ const SOFT = 8.5; // a push this small feels soft
 const OUCH = 12.5; // a push this big throws people off
 const SLOWEST = 2.0; // how fast people arrive at level 1
 // Each list is for Simple, Normal and Genius.
-const FASTEST = [2.9, 3.1, 3.3]; // how fast they arrive at level 420
+const FASTEST = [2.4, 2.5, 2.55]; // how fast they arrive at level 420
 const BEDS = [3, 2, 1]; // how many may hit the ground
 const SHOWS_SPOT = [9, 0.9, 0]; // how many seconds early you see where they will land
 // POINTS
@@ -49,11 +49,23 @@ const MOST_COMBO = 5; // every soft catch in a row counts for more, up to 5 time
 // Who can fall, and from which level.
 const KINDS = {
   plain: { from: 1, heavy: 1 },
-  gold: { from: 6, heavy: 1.5 }, // carries a sack of gold: pull tighter
-  kid: { from: 14, heavy: 0.65 }, // light: keep it looser
+  gold: { from: 3, heavy: 1.5 }, // carries a sack of gold: pull tighter
+  kid: { from: 7, heavy: 0.65 }, // light: keep it looser
 };
-const ROCKS_FROM = 24; // the first level with falling rocks
-const PAIRS_FROM = 10; // the first level where two can fall close together
+const ROCKS_FROM = 9; // the first level with falling rocks
+const PAIRS_FROM = 5; // the first level where two can fall close together
+// Level 2 to 10 each start with one of these. Level 1 is in teach().
+const LESSONS = {
+  2: "Catch the parachute! Cody brings popcorn.",
+  3: "Gold is heavy. Pull the blanket TIGHTER!",
+  4: "Catch Curia. She brings another bed.",
+  5: "Two at once! One blanket fits them both.",
+  6: "Catch Harrison. Double points!",
+  7: "Kids are light. Keep it LOOSER.",
+  8: "Catch Dusty. He gets the ones you miss.",
+  9: "Falling rocks! Keep the blanket away.",
+  10: "Catch the feather. Nobody bounces off.",
+};
 const WALK = 1.7; // how many people-lengths they walk in a second
 const UH_OH = 0.5; // how long they look down before they fall
 
@@ -81,27 +93,21 @@ const isAt = (name) => placeNow().name === name;
 // =====================================================================
 // WHERE THINGS ARE, in dots
 // =====================================================================
-// As parts of how high the screen is. demo is for the start page, where the buttons need room.
+// As parts of how high the screen is.
 // Upright, the ledge is never so high that somebody's head is behind the score.
 const HEAD_ROOM = 76; // dots
-const UPRIGHT = { ledge: 0.235, ground: 0.865, thick: 26, demoLedge: 0.3, demoGround: 0.645 };
-const SIDEWAYS = { ledge: 0.34, ground: 0.9, thick: 20, demoLedge: 0.6, demoGround: 0.95 };
+const UPRIGHT = { ledge: 0.235, ground: 0.865, thick: 26 };
+const SIDEWAYS = { ledge: 0.34, ground: 0.9, thick: 20 };
 // Everything happens in a strip in the middle, so it plays the same on every screen.
 function view() {
   const { wide, high } = screen;
   const isSideways = wide > high;
   const part = isSideways ? SIDEWAYS : UPRIGHT;
-  const strip = Math.round(isDemo && isSideways ? wide * 0.5 : Math.min(wide, high * 1.5));
-  const left = isDemo && isSideways ? 0 : Math.round((wide - strip) / 2);
-  let ground = Math.round(high * (isDemo ? part.demoGround : part.ground));
-  let ledgeY = Math.round(high * (isDemo ? part.demoLedge : part.ledge)); // the top of the ledge
-  if (!isSideways && !isDemo) ledgeY = Math.max(HEAD_ROOM, ledgeY);
-  if (!isSideways && isDemo) {
-    // On the start page it all fits between the name and the buttons.
-    const name = document.querySelector("#title .name");
-    ledgeY = Math.round((name.offsetTop + name.offsetHeight) / screen.zoom) + 44;
-    ground = Math.round($("skills").offsetTop / screen.zoom) - 12;
-  }
+  const strip = Math.round(Math.min(wide, high * 1.5));
+  const left = Math.round((wide - strip) / 2);
+  const ground = Math.round(high * part.ground);
+  let ledgeY = Math.round(high * part.ledge); // the top of the ledge
+  if (!isSideways) ledgeY = Math.max(HEAD_ROOM, ledgeY);
   const ledgeLow = ledgeY + part.thick; // the bottom of the ledge
   return { wide, high, strip, left, ground, ledgeY, ledgeLow, blanketY: ground - Math.round(TALL * HOLD) };
 }
@@ -121,9 +127,9 @@ const sagOf = (tight) => (numb > 0 ? 0.97 : 0.62 * (1 - tight) ** 1.5); // how l
 const game = {
   id: "ledge",
   title: ["Gold Cliff", "Catch"],
-  way: "upright",
   lead: "People are falling. You have a blanket.",
   enter: "To the cliff",
+  ring: "rocks", // the marks cut into the gold ring
   hasScore: true,
   help: [
     "Put one thumb on each rescuer.",
@@ -175,7 +181,6 @@ const game = {
   },
 
   startLevel() {
-    if (kit.isPlaying) isDemo = sound.isQuiet = false;
     fit();
     const half = onePerson() * 1.0;
     rescuers = [0.52 - half, 0.52 + half].map((x) => ({ x, goal: x, speed: 0, hasMoved: false }));
@@ -186,7 +191,7 @@ const game = {
     notes = [];
     fingers = new Map();
     count = {
-      total: isDemo ? 9 : Math.round(mix(5, 14, kit.hard)),
+      total: kit.level === 1 ? 4 : Math.round(mix(5, 12, kit.hard)),
       sent: 0,
       saved: 0,
       soft: 0,
@@ -204,6 +209,10 @@ const game = {
     wind = { now: 0, goal: 0, wait: 2 };
     ending = null;
     showCount();
+    lastWords = "";
+    howWasIt = "";
+    const lesson = LESSONS[kit.level];
+    if (lesson) say(lesson, 7);
   },
 
   update(realSeconds) {
@@ -212,7 +221,8 @@ const game = {
     shake = Math.max(0, shake - realSeconds);
     moveRescuers(realSeconds);
     // In slow motion, everything is slow except the two of you.
-    const seconds = realSeconds * (powers.gamer ? 0.45 : 1);
+    const seconds = realSeconds * (powers.gamer ? 0.45 : kit.level === 1 ? 0.75 : 1);
+    if (kit.level === 1) teach();
     clock += seconds;
     for (const drop of drops) moveDrop(drop, seconds);
     sendPeople();
@@ -308,6 +318,24 @@ function moveRescuers(seconds) {
 }
 
 // =====================================================================
+// LEVEL 1: it talks you through a catch
+// =====================================================================
+let lastWords = "";
+let howWasIt = ""; // what to say about the last catch
+function teach() {
+  const [left, right] = rescuers;
+  const next = people.filter((one) => ["land", "fall", "uhoh", "walk"].includes(one.doing)).sort((a, b) => (b.fell ?? 0) - (a.fell ?? 0))[0];
+  const isUnder = next && next.x > left.x && next.x < right.x;
+  let words = howWasIt;
+  if (!left.hasMoved || !right.hasMoved) words = "One thumb on each rescuer. Slide them!";
+  else if (next?.doing === "land") words = "NOW! Bring them together!";
+  else if (next?.doing === "fall" && !isUnder) words = "Get under him!";
+  else if (next?.doing === "fall") words = tightness() < 0.55 ? "Pull them APART. Make it tight!" : "Good! Hold it there...";
+  else if (next && !howWasIt) words = "Somebody's coming. Get ready!";
+  if (words && words !== lastWords) say((lastWords = words), 600);
+}
+
+// =====================================================================
 // PEOPLE
 // =====================================================================
 function newKind() {
@@ -322,15 +350,16 @@ function newKind() {
 function planLevel(total) {
   const one = onePerson();
   const isFloaty = isAt("The Space Station"); // hardly any gravity up there
-  const fallFor = mix(2.0, 1.35, kit.hard) * (isFloaty ? 1.45 : 1);
+  const fallFor = (kit.level === 1 ? 2.8 : mix(2.0, 1.35, kit.hard)) * (isFloaty ? 1.45 : 1);
   const pairs = kit.level < PAIRS_FROM ? 0 : mix(0.1, 0.26, kit.hard) + (isAt("The Long Bridge") ? 0.15 : 0);
   const list = [];
   let landsAt = 0;
   let spot = 0.5;
   let wasPair = false;
   for (let i = 0; i < total; i++) {
-    const isPair = i > 0 && !wasPair && Math.random() < pairs;
-    let gap = between(mix(2.9, 1.75, kit.hard), mix(4.8, 3.2, kit.hard));
+    const isNew = kit.level === PAIRS_FROM && i === 1; // the first two come right away
+    const isPair = isNew || (i > 0 && !wasPair && Math.random() < pairs);
+    let gap = kit.level === 1 ? 5.5 : between(mix(2.7, 2.15, kit.hard), mix(4.4, 3.5, kit.hard));
     let reach = (gap - 1.1) * 4 * one; // how far the rescuers can run between two catches
     if (isPair) {
       gap = between(0.15, 0.4);
@@ -353,7 +382,7 @@ function sendPeople() {
     if (each.isSent || clock < each.leavesAt) continue;
     each.isSent = true;
     count.sent++;
-    const arrives = mix(SLOWEST, FASTEST[kit.skill], kit.hard) * (isAt("The Space Station") ? 0.85 : 1);
+    const arrives = mix(SLOWEST, FASTEST[kit.skill], kit.hard) * (isAt("The Space Station") ? 1.05 : 1);
     people.push({
       ...each,
       name: count.sent,
@@ -471,9 +500,11 @@ function land(one, seconds) {
   if (one.hardest > OUCH) {
     Object.assign(one, { doing: "flung", up: 2.6, across: (one.along < 0.5 ? -1 : 1) * 0.18, time: 0 });
     note(one.x, "TOO TIGHT", "rose");
+    howWasIt = "He bounced off! Let them come together as he lands.";
     sound.tone(300, 900, 0.25, 0.15, "square");
   } else if (one.depth >= 1) {
     note(one.x, "TOO LOOSE", "rose");
+    howWasIt = "Too loose! Pull them apart before he lands.";
     hitGround(one);
   } else if (one.down <= 0) {
     caught(one);
@@ -481,6 +512,7 @@ function land(one, seconds) {
 }
 function caught(one) {
   one.isSoft = one.hardest <= SOFT;
+  howWasIt = one.isSoft ? "SOFT! That's the whole game." : "A bit rough. Give more as he lands.";
   one.doing = "off";
   one.time = 0;
   count.saved++;
@@ -493,7 +525,7 @@ function caught(one) {
     sound.tone(240, 180, 0.16, 0.15, "square");
   }
   scoreCatch(one);
-  if (!isDemo) navigator.vibrate?.(one.isSoft ? 12 : 40);
+  navigator.vibrate?.(one.isSoft ? 12 : 40);
   showCount();
 }
 function hitGround(one) {
@@ -505,7 +537,7 @@ function hitGround(one) {
   shake = 0.3;
   puff(X(one.x), view().ground, 12, C.fog);
   sound.bad();
-  if (!isDemo) navigator.vibrate?.([60, 40, 60]);
+  navigator.vibrate?.([60, 40, 60]);
   showCount();
 }
 
@@ -562,8 +594,8 @@ function planDrops() {
   const ends = Math.max(...plan.map((each) => each.leavesAt)) + 4;
   const many = Math.round(mix(1.3, 4, kit.hard) + Math.random() * 0.6);
   return Array.from({ length: many }, (_, i) => {
-    const isNew = i === 0 && POWERS[kinds.at(-1)].from === kit.level; // a new one always shows up right away
-    const kind = isNew ? kinds.at(-1) : kinds[Math.floor(Math.random() * kinds.length)];
+    const isNew = (one) => POWERS[one].from === kit.level;
+    const kind = (i === 0 && kinds.find(isNew)) || oneOf(kinds); // a new one always shows up right away
     return {
       kind,
       x: between(0.15, 0.85),
@@ -589,7 +621,7 @@ function getPower(drop) {
   if (lasts) powers[drop.kind] = lasts;
   else count.beds++;
   earn(POINTS.power);
-  if (!isDemo) say(says, 2.6);
+  say(says, 2.6);
   puff(X(drop.x), view().blanketY, 10, C.ice);
   [523, 659, 784, 1047].forEach((pitch, i) => sound.tone(pitch, pitch, 0.1, 0.13, "square", i * 0.06));
   showCount();
@@ -603,7 +635,7 @@ function dropRocks(seconds) {
   rockWait -= seconds;
   const isOn = kit.level >= ROCKS_FROM && count.sent < count.total;
   if (isOn && rockWait <= 0) {
-    rockWait = mix(8, 4.5, kit.hard) * between(0.8, 1.2) * (isAt("The Old Mine") ? 0.7 : 1);
+    rockWait = mix(8, 5.2, kit.hard) * between(0.8, 1.2) * (isAt("The Old Mine") ? 0.7 : 1);
     // It shakes and crumbles first, right above where the rock will fall.
     rocks.push({ x: X(between(0.15, 0.85)), y: v.ledgeLow, speed: 0, warn: 0.9 });
     shake = 0.25;
@@ -643,7 +675,7 @@ function blowWind(seconds) {
   wind.wait -= seconds;
   if (wind.wait <= 0) {
     wind.wait = between(1.6, 3.4);
-    wind.goal = between(-1, 1) * mix(0.06, 0.16, kit.hard);
+    wind.goal = between(-1, 1) * mix(0.05, 0.09, kit.hard);
     if (Math.abs(wind.goal) > 0.04) sound.hiss(500, 1.4, 0.22);
   }
   wind.now += (wind.goal - wind.now) * Math.min(1, seconds * 2);
@@ -675,7 +707,6 @@ function checkOver(seconds) {
 }
 function finish() {
   ending = 99;
-  if (isDemo) return;
   const { run } = kit;
   const { saved, soft, hurt, total } = count;
   run.saved += saved;
@@ -701,7 +732,7 @@ function finish() {
 }
 function showCount() {
   const beds = Math.max(0, count.beds - count.hurt);
-  $("right").textContent = `${count.saved}/${count.total}  Beds ${beds}`;
+  $("right").innerHTML = `Saved <b>${count.saved}/${count.total}</b> &nbsp;Beds <b>${beds}</b>`;
 }
 // row: 1 puts it above another one.
 const note = (x, text, color, row = 0) => notes.push({ x, text, color, row, time: 0 });
@@ -719,35 +750,9 @@ const fit = () => {
   return fitScreen(wide, high, isSideways ? 195 : (high / wide) * 156);
 };
 
-// On the start page the game plays itself, like the old machines did when nobody was there.
-let isDemo = false;
-let demoTime = 0;
-function playDemo() {
-  const now = performance.now() / 1000;
-  const seconds = Math.min(0.05, now - demoTime);
-  demoTime = now;
-  sound.isQuiet = true;
-  const isNew = !isDemo;
-  isDemo = true;
-  if (isNew || ending !== null || Math.abs(count.wide - screen.wide) > 0) {
-    game.startLevel();
-    count.wide = screen.wide;
-  }
-  // Two robots hold the blanket. They go to whoever lands next, and give a little.
-  const next = people
-    .filter((one) => ["fall", "land"].includes(one.doing))
-    .sort((a, b) => b.fell - a.fell)[0];
-  const tight = next?.doing === "land" ? Math.max(0.15, 0.62 - (next.time ?? 0)) : 0.62;
-  const middle = next ? next.x : 0.5;
-  const half = (mix(BLANKET.shortest, BLANKET.longest, tight) * onePerson()) / 2;
-  rescuers[0].goal = middle - half;
-  rescuers[1].goal = middle + half;
-  game.update(seconds);
-}
 function draw(pen, wide, high, isPlaying) {
   if (!kit) return;
   fit();
-  if (!isPlaying && !$("title").hidden) playDemo();
   const v = view();
   const isOn = !!rescuers;
   // Everything a look needs to know. Lengths are in dots. zoom turns them into screen sizes.
@@ -784,7 +789,7 @@ function draw(pen, wide, high, isPlaying) {
   }
   if (kit.look === "stick") drawStick(pen, now);
   else drawArcade(pen, now);
-  if (!isPlaying || isDemo || kit.level > 1) return;
+  if (!isPlaying || kit.level > 1) return;
   rescuers.forEach((one, i) => {
     if (!one.hasMoved)
       drawHand(

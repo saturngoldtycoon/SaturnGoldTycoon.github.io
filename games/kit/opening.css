@@ -1,9 +1,8 @@
-/* THE OPENING: black marble, a double gold frame, and the gold ring around the name. */
-/* It looks the same in every game. Each game's own css only styles .name. */
-/* #opening measures itself (container), so it also works in a game that turns its own screen. */
+/* THE TITLE PAGE: black marble, a double gold frame, and the gold ring around the name. */
+/* It looks the same in every game. */
 /* How far to stay from the edges of the phone. */
 :root { --safe-top: env(safe-area-inset-top); --safe-right: env(safe-area-inset-right); --safe-bottom: env(safe-area-inset-bottom); --safe-left: env(safe-area-inset-left); }
-#opening { position: fixed; inset: 0; z-index: 30; overflow: hidden; container-type: size; }
+.title-page { position: fixed; inset: 0; z-index: 30; overflow: hidden; container-type: size; }
 .opening-page { position: absolute; inset: 0; text-align: center; color: #f3e9cf;
   display: flex; flex-direction: column; align-items: center; justify-content: space-between;
   padding: max(38px, var(--safe-top)) 24px max(34px, var(--safe-bottom));
@@ -14,32 +13,41 @@
     repeating-linear-gradient(24deg, transparent 0 170px, rgba(212, 175, 55, .035) 170px 171px, transparent 171px 340px),
     linear-gradient(180deg, #0a0908 0%, #030303 55%, #070605 100%); }
 .opening-page::after { content: ""; position: absolute; inset: 12px; border: 1px solid rgba(212, 175, 55, .4); outline: 1px solid rgba(212, 175, 55, .2); outline-offset: -7px; pointer-events: none; }
-#opening p { margin: 0; }
-#opening .presents, #opening .from { font: 800 12px/1.3 Inter, system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #e8c766; }
-#opening .from { letter-spacing: .06em; }
+.title-page p { margin: 0; }
+.title-page .presents, .title-page .from { font: 800 12px/1.3 Inter, system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #e8c766; }
+.title-page .from { letter-spacing: .06em; text-decoration: none; }
 
-/* The ring. --ring is how wide it is. */
-.ring-and-name { --ring: min(100cqw, 760px); position: relative; width: var(--ring); aspect-ratio: 16 / 9; flex-shrink: 0; }
-.ring { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.16); mix-blend-mode: screen; pointer-events: none;
-  -webkit-mask-image: radial-gradient(ellipse 108% 98% at 50% 50%, #000 58%, transparent 99%); mask-image: radial-gradient(ellipse 108% 98% at 50% 50%, #000 58%, transparent 99%); }
-.ring.front { -webkit-mask-image: linear-gradient(transparent 52%, #000 74%); mask-image: linear-gradient(transparent 52%, #000 74%); }
-.ring-and-name .name { position: absolute; left: 50%; top: 44%; margin: 0; white-space: nowrap; transform: translate(-50%, -50%) rotate(-3deg); font-size: calc(var(--ring) * var(--name-in-ring, .13)); }
-.name { font-family: var(--letters); font-weight: 400; line-height: .92; }
-.name span { display: block; color: transparent; }
+/* The ring and the name. --ring is how wide the ring is. */
+.ring-and-name { --ring: min(100cqw, 108cqh, 760px); position: relative; width: var(--ring); aspect-ratio: 16 / 11; flex-shrink: 1; min-height: 0; }
+.ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.no-ring .ring { display: none; }
+.name { margin: 0; }
+.ring-and-name .name { position: absolute; left: 50%; bottom: var(--name-low, 38%); width: var(--name-wide, 60%); transform: translateX(-50%); animation: name-floats 5s ease-in-out infinite alternate; }
+.name img { display: block; width: 100%; filter: drop-shadow(0 5px 12px rgba(0, 0, 0, .9)); }
+@keyframes name-floats { from { transform: translate(-50%, 1.5%) rotate(-2.2deg); } to { transform: translate(-50%, -2.5%) rotate(1.4deg); } }
 
-.opening-words { width: min(384px, 100%); display: grid; gap: 16px; justify-items: center; }
-.opening-words > p:not(.from) { font: 700 18px/1.35 Inter, system-ui, sans-serif; text-wrap: balance; text-shadow: 0 1px 8px rgba(0, 0, 0, .9); }
+.opening-words { width: min(384px, 100%); display: grid; gap: 14px; justify-items: center; }
+.opening-words .lead { font: 700 18px/1.35 Inter, system-ui, sans-serif; text-wrap: balance; text-shadow: 0 1px 8px rgba(0, 0, 0, .9); }
 .diamond { width: 9px; height: 9px; background: #e9c558; transform: rotate(45deg); box-shadow: 0 0 10px rgba(240, 188, 46, .9); }
-#enter { width: 100%; min-height: 62px; margin-top: 8px; border: 0; border-radius: 16px; cursor: pointer; font: 400 24px/1.1 var(--letters); text-transform: uppercase; color: #1a1405; text-shadow: none;
+#enter, #skills .main { border: 0; border-radius: 16px; cursor: pointer; font: 400 24px/1.1 var(--letters); text-transform: uppercase; color: #1a1405; text-shadow: none;
   background: linear-gradient(#ffedb0, #e9c558 38%, #c99a26 72%, #a87c14); box-shadow: 0 0 32px rgba(240, 188, 46, .55), 0 0 0 1px rgba(255, 233, 168, .7), 0 0 0 5px #0a0908, 0 0 0 6px rgba(212, 175, 55, .5); }
-#enter:active { transform: translateY(2px); }
+#enter { width: 100%; min-height: 62px; margin: 8px 0 4px; }
+#enter:active, #skills .main:active { transform: translateY(2px); }
+.after-enter { display: none; gap: 14px; width: 100%; justify-items: center; }
+.entered .after-enter { display: grid; animation: come-in .35s ease-out; }
+.entered #enter { display: none; }
+@keyframes come-in { from { opacity: 0; transform: translateY(14px); } }
+/* The smallest phones */
+@container (max-width: 340px) { .title-page .presents { font-size: 10px; letter-spacing: .14em; } }
 
 /* Sideways: the ring on the left, the words on the right */
 @container (orientation: landscape) and (max-height: 560px) {
   .opening-page { display: grid; grid-template-columns: 56% 1fr; grid-template-rows: auto 1fr; align-items: center; justify-items: center; padding: 28px max(34px, var(--safe-right)) 28px max(20px, var(--safe-left)); }
-  #opening .presents { grid-column: 1 / 3; }
-  .ring-and-name { --ring: min(56cqw, 130cqh); }
+  .title-page .presents { grid-column: 1 / 3; }
+  .ring-and-name { --ring: min(56cqw, 118cqh); }
+  .opening-words { gap: 10px; }
 }
+@media (prefers-reduced-motion: reduce) { .ring-and-name .name, .entered .after-enter { animation: none; } }
 
 /* TURN YOUR PHONE: a little phone that shows you which way this game is played */
 #turn { position: fixed; inset: 0; z-index: 99; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 30px; border: 0; width: 100%; background: rgba(4, 4, 6, .93); color: #f6efdd; font: 700 20px/1.35 Inter, system-ui, sans-serif; text-align: center; cursor: pointer; }

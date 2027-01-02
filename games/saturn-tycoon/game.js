@@ -31,6 +31,7 @@ const game = {
   way: "upright",
   lead: "One battered ship. A lot of rocks.",
   enter: "Take off",
+  ring: "planet", // the marks cut into the gold ring
   hasScore: true,
   help: [
     "Pick a job. A harder road pays more, and so does cargo that breaks easily.",
@@ -97,7 +98,7 @@ const game = {
     points = crates = shake = 0;
     kit.run.parts = { ...NO_PARTS, ...kit.run.parts };
     hangUp();
-    openPort(kit, makeJobs(kit.level, kit.place), takeOff);
+    openPort(kit, makeJobs(kit.level, kit.place), takeOff, LESSONS[kit.level]);
   },
   clear() {
     closePort();
@@ -117,10 +118,12 @@ const game = {
     if (!flying.flightNow()) return;
     useKeys(seconds);
     flying.moveFlight(seconds);
-    watchTheSky();
+    if (kit.level === 1) teach(seconds);
+    else watchTheSky();
     if (!flying.flightNow()) return;
     showPay();
-    chatter(seconds);
+    showHurt();
+    if (kit.level > 1) chatter(seconds);
   },
 
   press(at) {
@@ -193,7 +196,45 @@ function takeOff(job) {
   addCuria();
   seen = new Set();
   nextTalk = 7;
-  radio("dusty", `${CARGO_TALK[job.kind]} It goes to ${job.to}.`, 4);
+  step = -1;
+  if (kit.level === 1) hasSteered = false;
+  if (kit.level > 1) radio("dusty", `${CARGO_TALK[job.kind]} It goes to ${job.to}.`, 4);
+}
+
+// ----- THE FIRST TEN LEVELS -----
+// Every level has one new thing. Dusty tells you about it before you pick a job.
+const LESSONS = {
+  1: "Welcome aboard! Pick a job. The harder the road, the more it pays. Start with Easy Street.",
+  2: "New cargo: ore. It's heavy, so the ship turns slowly. Heavy pays more.",
+  3: "You've got money! Tap Cody for a better ship, or Curia so she can heal you.",
+  4: "New cargo: a goat. It walks around and the ship leans with it. Steer against it.",
+  5: "Every fifth trip the Tax Man shows up for half your pay. Beat him and you get double.",
+  6: "New cargo: glass. Every bump breaks a third. It pays a lot, if you can fly.",
+  7: "There's ice out there now. Shoot it and it breaks in two.",
+  8: "Pirates! They aim at you, so keep moving. Shoot back.",
+  9: "New cargo: fireworks. One bump and they all go off. Best pay there is.",
+  10: "Big moons ahead. They pull you in. Stay wide.",
+};
+// Level 1: the crew talks you through flying. Each step waits until you've done it, or for so many seconds.
+const STEPS = [
+  { who: "dusty", says: "Slide your finger anywhere. The ship goes with it.", isDone: () => hasSteered, wait: 20 },
+  { who: "cody", says: "She shoots by herself! Get in front of a rock. Pew pew!", isDone: () => points > 0, wait: 9 },
+  { who: "cody", says: "Crates! Fly through them. They're free money!", isDone: () => crates > 0, wait: 9 },
+  { who: "dusty", says: "See the box behind you? That's your cargo. Hit something and it breaks.", wait: 5 },
+  { who: "harrison", says: "Less cargo, less pay. So don't hit anything. That's the job.", wait: 5 },
+];
+let step = -1;
+let stepTime = 0;
+function teach(seconds) {
+  stepTime += seconds;
+  const now = STEPS[step];
+  if (now && stepTime < 3) return; // long enough to read it
+  if (now && stepTime < now.wait && !now.isDone?.()) return;
+  const next = STEPS[step + 1];
+  if (!next || flying.flightNow().arriving) return;
+  step++;
+  stepTime = 0;
+  radio(next.who, next.says, next.isDone ? Math.min(next.wait, 9) : next.wait);
 }
 
 // ----- THE CREW ON THE RADIO -----
@@ -347,13 +388,22 @@ function addCuria() {
     button.innerHTML = `${portrait("curia")}<b>Heal</b><i>${heals}</i>`;
     button.disabled = heals <= 0;
   };
-  button.addEventListener("click", () => {
+  // Not "click": a phone doesn't send one while your other thumb is flying the ship.
+  button.addEventListener("pointerdown", () => {
     if (flying.callCuria()) {
       radio("curia", oneOf(["Hold still.", "There. Good as you were.", "I said duck."]));
       show();
-    } else sound.tap();
+    } else {
+      sound.tap();
+      radio("curia", "You're fine. Save me for later.", 1.6);
+    }
   });
   show();
+}
+// It jumps up and down when you need it.
+function showHurt() {
+  const { hull, mostHull, heals } = flying.flightNow();
+  $("curia")?.classList.toggle("hurt", heals > 0 && hull <= Math.ceil(mostHull / 2));
 }
 // Takes the radio and the flying buttons off the screen.
 function hangUp() {
@@ -364,7 +414,7 @@ function addBoxButton() {
   const button = document.createElement("button");
   button.id = "open-box";
   button.innerHTML = `${picture("box")}<span>Open it?</span>`;
-  button.addEventListener("click", () => {
+  button.addEventListener("pointerdown", () => {
     kit.run.boxes++;
     flying.openBox();
     if (flying.flightNow()?.boxIsOpen) button.remove();
@@ -567,8 +617,7 @@ function draw(pen, wide, high, isPlaying) {
   screen.dots.set(painted.dots);
   const flight = flying.flightNow();
   if (flight) drawFlight(flight, time);
-  else if (isPlaying) art.drawPort(place, kit.run, time, portFloor());
-  else drawTitle(place, time);
+  else art.drawPort(place, kit.run, time, portFloor());
   const words = notes.map((one) => ({
     text: one.text,
     color: one.color,
@@ -588,29 +637,6 @@ function draw(pen, wide, high, isPlaying) {
 const keepIn = ({ x, text }) => Math.max(text.length * 3, Math.min(screen.wide - text.length * 3, x));
 // The dock sits right on top of the buttons.
 const portFloor = () => Math.round(($("port")?.offsetTop ?? kit.size.high * 0.5) / screen.zoom) - 12;
-
-// Where the name ends, in dots.
-function nameEnds() {
-  const name = document.querySelector("#title .name");
-  return (name.offsetTop + name.offsetHeight) / screen.zoom;
-}
-function drawTitle(place, time) {
-  const isWide = screen.wide > screen.high;
-  art.drawMovingSpace(place, time * 20);
-  art.drawPlanet(
-    place,
-    Math.round(screen.wide * (isWide ? 0.24 : 0.5)),
-    // Upright, the planet sits under the name.
-    isWide ? Math.round(screen.high * 0.55) : Math.round(nameEnds() + screen.wide * 0.24),
-    Math.round(Math.min(screen.wide, screen.high) * 0.21),
-  );
-  const far = ((time * 0.09) % 1.3) - 0.15;
-  art.drawShip(
-    art.acrossSize() * (isWide ? 0.8 : 0.5 + Math.sin(time) * 0.2),
-    isWide ? far * art.alongSize() : art.alongSize() * (0.34 + Math.sin(time * 0.7) * 0.03),
-    { time, tilt: 0 },
-  );
-}
 
 const DRAW = {
   rock: (one, place) => art.drawRock(one, one.isIce ? 1 : place),

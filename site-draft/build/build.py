@@ -193,7 +193,7 @@ GAMES = [
     {'title': 'Orbit Suck', 'href': 'games/orbit-suck/index.html', 'open': True, 'art': 'cover-orbit-suck',
      'text': 'Planets roll in along an orbit. Place them into the lanes, match and clear chains to score, and drop the rare gold Saturn to clear the board. Your best score is saved.',
      'tags': ['Puzzle', 'Score-chase', 'Phone & desktop']},
-    {'title': 'Pup Quoin', 'href': 'games/vault-patrol/index.html', 'open': False, 'art': 'cover-vault-patrol',
+    {'title': 'Pup Quoin', 'href': 'games/vault-patrol/index.html', 'open': True, 'art': 'cover-vault-patrol',
      'text': 'Three good boys. One vault. All the treats. Cody leaps, Dusty charges, Harry zooms, and nobody gets out unless they help each other.',
      'tags': ['Heist', 'Teamwork', 'Dogs']},
     {'title': 'The Gold Standard', 'href': 'games/gold-standard/index.html', 'open': False, 'art': 'cover-gold-standard',
@@ -205,7 +205,7 @@ GAMES = [
     {'title': 'Saturn Tycoon', 'href': 'games/saturn-tycoon/index.html', 'open': True, 'art': 'cover-saturn-tycoon',
      'text': 'One battered ship, a lot of rocks. Haul goats, glass and fireworks around Saturn, buy more ships, and beat the Tax Man before he gets half your pay.',
      'tags': ['Arcade shooter', 'Tycoon', 'Bosses']},
-    {'title': 'Gold Cliff Catch', 'href': 'games/ledge/index.html', 'open': False, 'art': 'cover-cliff-catch',
+    {'title': 'Gold Cliff Catch', 'href': 'games/ledge/index.html', 'open': True, 'art': 'cover-cliff-catch',
      'text': 'People are falling. You have a blanket. Put one thumb on each rescuer and stretch it just right. Too tight and they bounce off. Too loose and they hit the ground.',
      'tags': ['Two thumbs', 'Classic arcade']},
 ]
@@ -975,7 +975,7 @@ def game():
 <div class="page-hero"><div class="wrap reveal">
   <span class="eyebrow">Free game · SGT Ecosystems</span>
   <h1>Orbit Suck</h1>
-  <p>Planets roll in one at a time along an orbit. Place them into the lanes, match and clear chains to score, and drop the rare gold Saturn to clear the board. Solo score-chase: beat your own best.</p>
+  <p>The crew got turned into planets, and they're stuck in orbit. Match three, chain them up, and drop the gold Saturn when it gets ugly. Solo score-chase: beat your own best.</p>
 </div></div>
 <section style="padding-top:10px"><div class="wrap split" style="align-items:start">
   <div class="embed game-slot reveal">
@@ -988,7 +988,7 @@ def game():
         <li>{I('check')}<span>Planets travel the orbit one at a time. <b style="color:var(--ink)">Drag</b> any planet into a column, or <b style="color:var(--ink)">tap</b> a planet and then a column.</span></li>
         <li>{I('check')}<span>Three or more of the same planet touching up, down or sideways clear. Diagonals don't count.</span></li>
         <li>{I('check')}<span>Clear six or more at once for <b style="color:var(--ink)">double points</b>.</span></li>
-        <li>{I('check')}<span>From level 5, Pluto joins in and the rare <b class="gold-text">gold Saturn</b> shows up. Drop it to blast the eight planets around it.</span></li>
+        <li>{I('check')}<span>From level 5, the rare <b class="gold-text">gold Saturn</b> shows up. Drop it to blast the eight planets around it.</span></li>
         <li>{I('check')}<span>The orbit speeds up every level. If a planet reaches the gate, it lands on its own. Stack past the line and it's game over.</span></li>
       </ul>
       <div class="ctas"><a class="btn btn-glass" href="../games/orbit-suck/index.html" target="_blank" rel="noopener">Open full screen</a></div>
@@ -1289,7 +1289,7 @@ MERCH = [
   ('Stickers', 'Good Boy, Allegedly', 'sticker', 'sticker-crew-good-boy-allegedly', 'Gold sticker: Cody with a halo and spilled popcorn, and the words Good boy. Allegedly.'),
   ('Stickers', 'Harrison, CFO (Round)', 'sticker', 'sticker-round-harrison-cfo', 'Round cream sticker: Harrison in a suit, with Harrison, CFO on top and Chief Food Officer stamped in red below'),
   ('Stickers', 'Houston, We Have Treats (Round)', 'sticker', 'sticker-round-houston-we-have-treats', 'Round orange sticker: Dusty in a space helmet, with Houston, we have treats on top and Dusty, mission control below'),
-  ('Stickers', 'Good Boy, Allegedly (Round)', 'sticker', 'sticker-round-good-boy-allegedly', 'Round purple sticker: Cody with a halo, popcorn and a gold name tag, with Good boy on top and Allegedly below'),
+  ('Stickers', 'Good Boy, Allegedly (Round)', 'sticker', 'sticker-round-good-boy-allegedly', 'Round purple sticker: Cody with a halo and spilled popcorn, with Cody, Copilot on top and Good boy! Allegedly. below'),
   ('Stickers', 'Let’s Get Dazzled', 'sticker', 'sticker-crew-lets-get-dazzled', 'Gold burst sticker: cartoon Ronald grinning, with the words Let’s get dazzled'),
   ('Stickers', 'Well, Damn', 'sticker', 'sticker-crew-well-damn', 'Gold sticker: cartoon Ronald dizzy with swirly eyes, and the words Well, damn.'),
   ('Stickers', 'Frrr Fu** Sake!', 'sticker', 'sticker-crew-frrr-sake', 'Purple burst sticker: cartoon Ronald red in the face with steam from his ears, and the words Frrr fu** sake!'),
@@ -1538,7 +1538,7 @@ def games():
 <div class="page-hero"><div class="wrap reveal">
   <span class="eyebrow">Free Games · SGT Ecosystems</span>
   <h1>The arcade is <span class="gold-text">free.</span></h1>
-  <p>Browser games from SGT Ecosystems. No downloads, no sign-ups. Orbit Suck, PAPYRUS and Saturn Tycoon are open now, and four more are in the workshop.</p>
+  <p>Browser games from SGT Ecosystems. No downloads, no sign-ups. Orbit Suck, PAPYRUS, Pup Quoin, Saturn Tycoon and Gold Cliff Catch are open now, and two more are in the workshop.</p>
 </div></div>
 <section style="padding-top:6px"><div class="wrap"><div class="feature-game reveal">
   {art(GAMES[0]['art'], '', 'Orbit Suck key art', w=1280, h=560, lazy=False)}
@@ -1551,6 +1551,11 @@ def games():
 <section style="padding-top:10px" id="soon"><div class="wrap"><div class="head reveal"><span class="eyebrow">In the workshop</span><h2>Coming soon</h2><p>We finish them one at a time, and nothing opens until it\'s right.</p></div><div class="arcade-grid">{cards}
 </div></div></section>
 <script src="games/kit/counter.js" defer></script>
+<section style="padding-top:0"><div class="wrap"><div class="glass reveal" style="padding:28px 24px">
+  <span class="eyebrow">Help us make them better</span><h2 style="margin:10px 0 10px">Break something? Good.</h2>
+  <p>Tell us what broke, what was too easy, or what you'd add. We read every message, and the good ideas go into the games.</p>
+  <div class="ctas"><a class="btn btn-gold" href="help.html#tell-us">Send feedback {I('arrow')}</a></div>
+</div></div></section>
 <section style="padding-top:0"><div class="wrap"><div class="glass merch-band reveal">
   <figure class="merch-band-photo">{art('merch/keep-it-golden-sleeve-tee', '', 'Black tee with Keep It Golden! across the back and little Ronald on both sleeves', w=900, h=900)}</figure>
   <div><span class="eyebrow">SGT Merch</span><h2 style="margin:10px 0 10px">Win a round, wear the crew.</h2>
@@ -1561,7 +1566,7 @@ def games():
     gs = [{"@context": "https://schema.org", "@type": "VideoGame", "name": g['title'], "isAccessibleForFree": True,
            "gamePlatform": "Web browser", "publisher": {"@type": "Organization", "name": C['company']}} for g in GAMES if g['open']]
     return page('games.html', 'Free Games | SGT Ecosystems Arcade',
-                'Play Orbit Suck, PAPYRUS and Saturn Tycoon free in your browser. No downloads, no sign-ups. Coming soon: Pup Quoin, The Gold Standard, Immortal Portal and Gold Cliff Catch.',
+                'Play Orbit Suck, PAPYRUS, Pup Quoin, Saturn Tycoon and Gold Cliff Catch free in your browser. No downloads, no sign-ups. Coming soon: The Gold Standard and Immortal Portal.',
                 b, 'games', gs, sec='games')
 
 def art_img(name):
@@ -1667,7 +1672,7 @@ FAQS = [
     ("Are the games really free?",
      "Yes. Every game here is free to play in your browser, with no download, no account and no ads. Start on the <a href=\"{R}games.html\">Free Games</a> page."),
     ("How do I play Orbit Suck?",
-     "Planets roll along the orbit toward the portal. Tap a planet, then tap a column to place it. Match groups of three or more to clear them and chain for bigger scores. The rare gold Saturn clears the planets around it. Easy, Normal and Hard change the orbit speed."),
+     "Planets roll along the orbit toward the portal. Tap a planet, then tap a column to place it. Match groups of three or more to clear them and chain for bigger scores. The rare gold Saturn clears the planets around it. Simple, Normal and Genius change the orbit speed."),
     ("The game won't load. What do I try?",
      "Refresh the page first. If it still won't load, try a private or incognito window, or a different browser. An old saved copy is the usual cause. Still stuck? Tell us below, with your phone or computer model and your browser."),
     ("Does Orbit Suck save my best score?",
@@ -1698,6 +1703,8 @@ def help_page():
     else:
         form_open = f'<form class="fb-form" method="post" action="mailto:{C["email"]}?subject=Website%20feedback" enctype="text/plain">'
         form_note = 'The button opens your email app with your message addressed to us. We read everything.'
+    about = ''.join(f'<option>{what}</option>' for what in ['Orbit Suck', 'PAPYRUS', *(g['title'] for g in GAMES[1:] if g['open']),
+                                                            'Tech-Hub', 'The store', 'The stream', 'Something else'])
     faq_schema = {"@context": "https://schema.org", "@type": "FAQPage",
                   "mainEntity": [{"@type": "Question", "name": q,
                                   "acceptedAnswer": {"@type": "Answer", "text": a.replace('<a href=\"{R}games.html\">Free Games</a>', 'Free Games').replace('<a href=\"{R}news.html\">Updates</a>', 'Updates').replace('<a href=\"{R}tech-hub/services.html\">services page</a>', 'services page').replace('<a href=\"{R}tech-hub/book.html\">booking page</a>', 'booking page')}}
@@ -1711,22 +1718,34 @@ def help_page():
 <section style="padding-top:10px"><div class="wrap" style="max-width:820px">
   {faq_html}
 </div></section>
-<section><div class="wrap" style="max-width:820px">
+<section id="tell-us" style="scroll-margin-top:80px"><div class="wrap" style="max-width:820px">
   <span class="eyebrow">Feedback</span>
-  <h2 style="margin:12px 0 10px">Tell us what you think.</h2>
-  <p>A bug, a broken page, an idea or a kind word: all of it helps. {form_note}</p>
+  <h2 style="margin:12px 0 10px">Found a bug? Got an idea?</h2>
+  <p>Tell us what broke, what was too hard, or what would make it better. {form_note}</p>
   {form_open}
-    <label>Your name <input type="text" name="name" autocomplete="name"></label>
-    <label>Your email <input type="email" name="email" autocomplete="email" required></label>
     <label>What's it about?
-      <select name="topic">
-        <option>A game</option><option>Tech-Hub</option><option>The store</option>
-        <option>The stream</option><option>Something else</option>
-      </select></label>
-    <label>Your message <textarea name="message" rows="6" required></textarea></label>
+      <select name="topic">{about}</select></label>
+    <label>What kind of message?
+      <select name="kind"><option>Something broke</option><option>An idea</option><option>Something I liked</option><option>Something else</option></select></label>
+    <label>Which level, if it's a game? <input type="text" name="level" maxlength="20"></label>
+    <label>Your message <textarea name="message" rows="6" required placeholder="What did you do, and what happened?"></textarea></label>
+    <label>Your name, if you like <input type="text" name="name" autocomplete="name"></label>
+    <label>Your email, only if you want an answer <input type="email" name="email" autocomplete="email"></label>
+    <p style="margin:0;font-size:.9rem">Under 18? Ask a parent before you send your name or email. If you send an idea, you're saying we can use it for free.</p>
     <button class="btn btn-gold" type="submit">Send feedback</button>
   </form>
 </div></section>
+<script>
+  // A game's "Tell us" link brings its name and level along, so fill those in.
+  const form = document.querySelector('.fb-form');
+  const from = new URLSearchParams(location.search);
+  const game = [...form.topic.options].find((option) => option.text === from.get('game'));
+  if (game) form.topic.value = game.value;
+  form.level.value = (from.get('level') || '').slice(0, 20);
+  // An empty email box is left out, so the form still sends.
+  form.addEventListener('submit', () => {{ form.email.disabled = !form.email.value; }});
+  addEventListener('pageshow', () => {{ form.email.disabled = false; }});
+</script>
 '''
     return page('help.html', 'Help & feedback | SGT Ecosystems',
                 'Frequently asked questions and a feedback form for SGT Ecosystems, its free games and SGT Tech-Hub.',

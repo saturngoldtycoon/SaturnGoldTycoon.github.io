@@ -1,68 +1,51 @@
 // =====================================================================
-// THE OPENING — the first thing you see in every SGT game
+// THE TITLE PAGE — the first thing you see in every SGT game
 // =====================================================================
-// Ronald's gold ring turning on black marble, with the game's name inside it.
-// It's the same page in every game. Only the name's lettering changes.
-// Tap the button and you go to the game's own start page.
-//
-// The ring video plays twice: once behind the name, and once in front of it
-// with the top half faded out. That's how the ring goes around the letters.
-// The video is gold on black. The "screen" blend in opening.css hides the black.
-const RING = "../orbit-suck/assets/gold-ring-smooth.mp4";
-const STILL = "../orbit-suck/assets/gold-ring-poster.png";
+// The name of the game on black marble, with Ronald's gold ring turning around it.
+// The page is the same in every game. What changes is:
+//   name.webp       the game's own hand made lettering, next to its game.js
+//   game.ring       the marks cut into the gold: see MARKS in ring.js
+// First there is one big button. Tap it, and the ring stays and the buttons change.
+import { turnRing } from "./ring.js";
 
-const ring = (which) =>
-  `<video class="ring ${which}" src="${RING}" poster="${STILL}" autoplay loop muted playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>`;
-
-// title: one or two lines. lead: one sentence. enter: what the button says.
-// way: "sideways" or "upright" if the game only plays one way. Then it tells you to turn your phone.
-// onEnter runs when the button is tapped. inside: which part of the page to fill.
-export function showOpening({ title, lead, enter, onEnter, way, inside = document.body }) {
-  if (way) askToTurn(way);
-  const page = document.createElement("div");
-  page.id = "opening";
-  page.innerHTML = `<div class="opening-page">
+// title: one or two lines. lead: one sentence. enter: what the button says. ring: which marks.
+// buttons: what comes after you tap Enter.
+export const titlePage = ({ title, lead, enter, buttons = "" }) => `<div class="opening-page">
     <p class="presents">Saturn Gold Tycoon presents</p>
     <div class="ring-and-name">
-      ${ring("back")}
-      <h1 class="name">${title.map((line) => `<span>${line}</span>`).join(" ")}</h1>
-      ${ring("front")}
+      <canvas class="ring"></canvas>
+      <h1 class="name" aria-label="${title.join(" ")}"><img src="name.webp" alt=""></h1>
+      <canvas class="ring"></canvas>
     </div>
     <div class="opening-words">
       <i class="diamond"></i>
-      <p>${lead}</p>
+      <p class="lead">${lead}</p>
       <button id="enter">${enter}</button>
-      <p class="from">Free game from SGT Ecosystems</p>
+      <div class="after-enter">${buttons}</div>
+      <a class="from" href="../../games.html">Free game from SGT Ecosystems</a>
     </div></div>`;
-  inside.append(page);
-  const [back, front] = page.querySelectorAll("video");
 
-  // Phones sometimes stop a video by themselves. This starts it again.
-  const spin = () => {
-    for (const video of [back, front]) if (video.paused) video.play().catch(() => {});
-  };
-  // Keeps the two rings together by playing the front one a tiny bit faster or slower.
-  const keepTogether = () => {
-    const ahead = front.currentTime - back.currentTime;
-    front.playbackRate = Math.abs(ahead) < 1 / 30 ? 1 : ahead > 0 ? 0.92 : 1.08;
-  };
-  const wantsStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let timer = null;
-  if (wantsStill) {
-    for (const video of [back, front]) video.autoplay = false;
-  } else {
-    spin();
-    timer = setInterval(keepTogether, 120);
-    addEventListener("pointerdown", spin);
-    document.addEventListener("visibilitychange", spin);
-  }
-
+// page is the element that titlePage was put into.
+export function startTitlePage(page, { ring, way, onEnter }) {
+  if (way) askToTurn(way);
+  turnRing(...page.querySelectorAll(".ring"), ring);
   page.querySelector("#enter").addEventListener("click", () => {
-    clearInterval(timer);
-    removeEventListener("pointerdown", spin);
-    document.removeEventListener("visibilitychange", spin);
-    page.remove();
+    page.classList.add("entered");
     onEnter?.();
+  });
+}
+// For a game with its own start page: the title page comes first, and goes away when you tap Enter.
+export function showOpening({ onEnter, inside = document.body, ...game }) {
+  const page = document.createElement("div");
+  page.className = "title-page";
+  page.innerHTML = titlePage(game);
+  inside.append(page);
+  startTitlePage(page, {
+    ...game,
+    onEnter: () => {
+      page.remove();
+      onEnter?.();
+    },
   });
 }
 

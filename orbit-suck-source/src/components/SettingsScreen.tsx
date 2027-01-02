@@ -85,9 +85,9 @@ export function SettingsScreen({
           Settings
         </p>
         <div className="mx-auto mt-2 flex w-40 items-center gap-2" aria-hidden="true">
-          <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#7dd3fc]/70" />
+          <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#c98bff]/70" />
           <span className="h-1.5 w-1.5 rounded-full bg-[#e9c558] shadow-[0_0_8px_rgba(240,188,46,0.9)]" />
-          <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#7dd3fc]/70" />
+          <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#c98bff]/70" />
         </div>
 
         {/* Music on/off, and which of Ronald's songs plays */}

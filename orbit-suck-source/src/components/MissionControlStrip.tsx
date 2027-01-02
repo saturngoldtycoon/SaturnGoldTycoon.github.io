@@ -11,12 +11,12 @@
 // transmissions the bay sits empty — just a faint panel outline.
 //
 // When a transmission is showing, the Mission Control pup (the
-// headset emote) delivers one of the proof facts from
+// Dusty) delivers one of the proof facts from
 // game/proofFacts.ts. It rises in, lingers about thirteen seconds,
 // and fades on its own (the timing is run by App.tsx; the fade
 // animation is the .fact-pop style in theme.css).
 
-import emoteGamer from "../assets/brand/emote-gamer.png";
+import dusty from "../assets/brand/dusty.webp";
 
 // The transmission currently on air, if any.
 export type MissionControlFact = {
@@ -38,21 +38,21 @@ export function MissionControlStrip({
         <div key={currentFact.id} role="status" className="fact-pop flex h-full justify-center">
           <div className="space-panel flex w-full max-w-md items-start gap-3 rounded-2xl px-4 py-3 text-left">
             <img
-              src={emoteGamer}
+              src={dusty}
               alt=""
               aria-hidden="true"
-              className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-[#e9c558]/70"
+              className="-my-1 h-24 w-24 shrink-0 object-contain"
             />
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-black tracking-[0.22em] text-[#7dd3fc] uppercase">
-                  Mission Control
+                <span className="text-[11px] font-black tracking-[0.22em] text-[#c98bff] uppercase">
+                  Dusty, Mission Control
                 </span>
                 <span className="rounded-full border border-[#e9c558]/60 bg-[#e9c558]/15 px-2.5 py-0.5 text-[11px] font-black tracking-[0.18em] text-[#ffe9a8] uppercase">
                   {currentFact.tag}
                 </span>
               </p>
-              <p className="pt-1.5 text-[14px] leading-snug font-bold text-[#f4f7ff]">
+              <p className="pt-1.5 text-[14px] leading-snug font-bold text-[#fbf5ff]">
                 {currentFact.text}
               </p>
             </div>

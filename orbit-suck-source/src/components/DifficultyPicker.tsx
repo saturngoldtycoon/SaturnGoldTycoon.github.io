@@ -3,22 +3,19 @@
 // =====================================================================
 //
 // Difficulty is chosen before a run (and again on the game-over
-// screen): three small ringed planets — teal for Easy, blue for
-// Normal, red for Hard — and the picked one wears a gold ring like
+// screen): Cody for Easy, Dusty for Normal, the angry Tycoon for
+// Hard — and the picked one wears a gold ring like
 // Saturn's and swells a little. The choice is remembered between
 // visits (see game/savedSettings.ts).
 //
 // This component only shows the choice and reports taps; what the
 // difficulty MEANS (orbit speed only) lives in game/gameRules.ts.
 
+import { PlanetPicture } from "./PlanetArtwork";
 import { DIFFICULTY_OPTIONS, type DifficultyChoice } from "../game/gameRules";
 
-// Each difficulty planet's colors: a lit glass marble.
-const DIFFICULTY_ORB_STYLES: Record<DifficultyChoice, string> = {
-  easy: "radial-gradient(circle at 34% 28%, #a7f3ea, #14b8a6 46%, #0b4f4a 100%)",
-  normal: "radial-gradient(circle at 34% 28%, #c7d8ff, #4f6fe0 46%, #16235c 100%)",
-  hard: "radial-gradient(circle at 34% 28%, #ffb59d, #c1442e 48%, #571d10 100%)",
-};
+// Who stands for what: Cody is easy, Dusty is normal, and the Tycoon is angry.
+const DIFFICULTY_PLANETS: Record<DifficultyChoice, number> = { easy: 0, normal: 1, hard: 4 };
 
 // The "Normal — Standard pace"-style line that names the current
 // choice, shown above the picker on the start and game-over panels.
@@ -57,16 +54,8 @@ export function DifficultyPicker({
                   : "border-white/15"
               }`}
             />
-            <span
-              className={`flex h-[52px] w-[52px] items-center justify-center rounded-full text-[19px] font-black text-white transition-transform [text-shadow:0_1px_4px_rgba(0,0,0,0.7)] ${
-                value === difficulty ? "scale-110" : "opacity-75 group-active:scale-105"
-              }`}
-              style={{
-                backgroundImage: DIFFICULTY_ORB_STYLES[difficulty],
-                boxShadow: "inset -8px -10px 18px rgba(0,0,0,0.55), 0 8px 22px rgba(0,0,0,0.6)",
-              }}
-            >
-              {difficulty === "easy" ? "I" : difficulty === "normal" ? "II" : "III"}
+            <span className={`relative h-[60px] w-[60px] transition-transform ${value === difficulty ? "scale-115" : "opacity-60 group-active:scale-105"}`}>
+              <PlanetPicture color={DIFFICULTY_PLANETS[difficulty]} />
             </span>
           </span>
           <span

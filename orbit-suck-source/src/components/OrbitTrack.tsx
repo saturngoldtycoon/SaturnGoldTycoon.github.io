@@ -14,11 +14,7 @@
 // butter-smooth. This component draws the stage, the path, the
 // gate, and the planet buttons; App.tsx moves them.
 //
-// THE GATE is the one element Orbit Suck shares with Immortal
-// Portal: a polished gold ring turning slowly one way around a
-// swirling golden spiral disc turning the other, a bright breathing
-// core, and the SGT symbol faint at its heart. The gate's centre is
-// the path's exact end point, 13px in from the stage's right edge.
+// THE GATE is a black hole in a gold ring: one picture, turning.
 
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import {
@@ -30,12 +26,11 @@ import {
   ORBIT_PEAK_HEIGHT,
   ORBIT_STAGE_HEIGHT,
   pointOnOrbitPath,
-  PORTAL_SPIRAL_DOTS,
   transformForOrbitPlanet,
 } from "../game/orbitPath";
 import { appearanceForColor, GOLD_SATURN_COLOR } from "../game/planetTypes";
 import { PlanetPicture } from "./PlanetArtwork";
-import sgtSymbol from "../assets/brand/sgt-mark.png";
+import portal from "../assets/brand/portal.webp";
 
 export function OrbitTrack({
   phase,
@@ -124,7 +119,7 @@ export function OrbitTrack({
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          <g fill="none" stroke="#7dd3fc">
+          <g fill="none" stroke="#c98bff">
             <ellipse cx="50" cy="24" rx="52" ry="17" strokeWidth="0.18" opacity="0.20" transform="rotate(-4 50 24)" />
             <ellipse cx="50" cy="24" rx="56" ry="20" strokeWidth="0.15" opacity="0.12" transform="rotate(3 50 24)" />
           </g>
@@ -140,49 +135,15 @@ export function OrbitTrack({
             aria-hidden="true"
           >
             <path d={orbitPathData} fill="none" stroke="#e9c558" strokeWidth="3" opacity="0.16" />
-            <path d={orbitPathData} fill="none" stroke="#bfdbfe" strokeWidth="2" strokeLinecap="round" strokeDasharray="0.1 7" opacity="0.9" />
+            <path d={orbitPathData} fill="none" stroke="#e0beff" strokeWidth="2" strokeLinecap="round" strokeDasharray="0.1 7" opacity="0.9" />
           </svg>
         )}
         {/* Entry star, at the path's exact starting point */}
-        <span aria-hidden="true" className="absolute bottom-8 left-[5.5%] h-2 w-2 -translate-x-1/2 rounded-full bg-[#bfdbfe] shadow-[0_0_10px_rgba(125,211,252,0.95)]" />
+        <span aria-hidden="true" className="absolute bottom-8 left-[5.5%] h-2 w-2 -translate-x-1/2 rounded-full bg-[#e0beff] shadow-[0_0_10px_rgba(190,120,255,0.95)]" />
 
         {/* ----- THE GATE ----- */}
-        <div aria-hidden="true" className="absolute top-1/2 right-0 h-[88px] w-[88px]" style={{ transform: "translate(31px, -50%)" }}>
-          <div
-            className="absolute inset-0 rounded-full"
-            style={{ backgroundImage: "radial-gradient(circle, transparent 52%, rgba(233,197,88,0.32) 76%, transparent 92%)" }}
-          />
-          {/* The swirling disc, turning one way */}
-          <div className="portal-spin absolute inset-[7px] overflow-hidden rounded-full">
-            <svg viewBox="0 0 100 100" className="block h-full w-full">
-              <circle cx="50" cy="50" r="50" fill="#0a0602" />
-              {PORTAL_SPIRAL_DOTS.map((dot, dotIndex) => (
-                <circle key={dotIndex} cx={dot.centerX} cy={dot.centerY} r={dot.radius} fill={dot.fillColor} opacity={dot.opacity} />
-              ))}
-            </svg>
-          </div>
-          <div className="absolute inset-[7px] rounded-full shadow-[inset_0_0_16px_rgba(0,0,0,0.85)]" />
-          {/* The bright breathing core */}
-          <div
-            className="portal-breathe absolute top-1/2 left-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{ backgroundImage: "radial-gradient(circle, rgba(255,252,240,0.95) 0%, rgba(247,224,138,0.5) 45%, transparent 72%)" }}
-          />
-          {/* The SGT symbol, faint at the portal's heart */}
-          <img
-            src={sgtSymbol}
-            alt=""
-            className="portal-sym-sway absolute top-1/2 left-1/2 w-[36px] opacity-55 [filter:drop-shadow(0_0_6px_rgba(0,0,0,0.65))]"
-          />
-          {/* The polished gold ring, turning slowly the other way */}
-          <div
-            className="portal-spin-slow absolute inset-0 rounded-full"
-            style={{
-              backgroundImage:
-                "conic-gradient(from 210deg, #8a6408, #f5c542 12%, #fff0b8 22%, #c9971c 38%, #8a6408 55%, #e9c558 72%, #fff0b8 82%, #8a6408 100%)",
-              WebkitMaskImage: "radial-gradient(closest-side, transparent 79%, black 80%)",
-              maskImage: "radial-gradient(closest-side, transparent 79%, black 80%)",
-            }}
-          />
+        <div aria-hidden="true" className="absolute top-1/2 right-0 h-[92px] w-[92px]" style={{ transform: "translate(33px, -50%)" }}>
+          <img src={portal} alt="" className="portal-spin h-full w-full" />
         </div>
 
         {/* ----- THE PLANETS ON THE ORBIT ----- */}

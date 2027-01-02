@@ -58,8 +58,8 @@ export function HelpScreen({ onClose }: { onClose: () => void }) {
             there. Keys 1–5 place, arrow keys cycle your pick.
           </li>
           <li>
-            If the front planet reaches the gate, it auto-places into your roomiest
-            column — even if it's the one you picked or are dragging. Don't let the line
+            If the front planet reaches the gate, the gate throws it into a
+            random lane — even if it's the one you picked or are dragging. It can hit a full lane, and it never pays. Don't let the line
             push you around.
           </li>
           <li>
@@ -75,18 +75,17 @@ export function HelpScreen({ onClose }: { onClose: () => void }) {
             saves it. Tall columns glow red as a warning.
           </li>
           <li>
-            At level 5, icy <strong>Pluto</strong> joins — and so does the rare <strong>gold Saturn</strong>.
+            At level 5 the rare <strong>gold Saturn</strong> joins.
             Place it in a column and it clears the 8 planets around where it lands.
           </li>
           <li>
-            Score raises your level, and new planets keep joining as it climbs — Pluto at
-            level 5, then Jupiter, Uranus and Neptune. Your car wash mark is {TARGET_SCORE.toLocaleString()}{" "}
+            Score raises your level, and more of the crew keeps joining as it climbs. Your car wash mark is {TARGET_SCORE.toLocaleString()}{" "}
             points at level {TARGET_LEVEL}.
           </li>
           <li>
             <strong>Solo score-chase:</strong> it's just you against the orbit. Your best
             score and best level are saved. <strong>Difficulty</strong> is orbit speed
-            only — Easy rolls slower, Normal is the standard pace, Hard rolls faster —
+            only — Simple rolls slower, Normal is the standard pace, Genius rolls faster —
             and your choice is remembered.
           </li>
           <li>
@@ -115,7 +114,7 @@ export function HelpScreen({ onClose }: { onClose: () => void }) {
         </p>
         <p className="mt-1.5 text-[13px] font-semibold text-[var(--dim)]">
           The Moon landings happened and the Earth is round — here's the
-          proof, one line at a time. The Mission Control pup also radios
+          proof, one line at a time. Dusty also radios
           these in above the board as you play:
         </p>
         <FactFamilyList familyTag="Moon landing" />

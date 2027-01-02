@@ -1,800 +1,751 @@
 // =====================================================================
-// PUP QUOIN: VAULT PATROL — three pups, one vault, all the treats
+// PUP QUOIN — three pups rob a vault, and each one moves on his own
 // =====================================================================
-// Pick a pup, then tap where he should go. Each one gets past something the
-// other two can't, and once he has, it's open for everybody.
-//   Harrison  zooms through lasers, and that shuts them off
-//   Dusty     charges through gates, and hides from cameras in a box
-//   Cody      leaps over gaps, and knows the best way in
-// Get all three to the vault.
-//   plan.js    makes the building, and knows the best way through it
-//   board.js   everything you see
+// Tap a pup to be him. Touch a place and he runs there. Tap him again and he does his move:
+//   Cody    the leaper.  He leaps over robots, and off bouncy beds up through the ceiling
+//   Dusty   the charger. He charges through cracked walls, and knocks robots out cold
+//   Harry   the zoomer.  He zooms past robots, and through gates that snap shut
+// Nobody can do it alone.
+// When a robot gets one of them, it turns into a cage around him until another pup breaks him out,
+// and it takes a photo. Somebody has to eat it: nobody leaves while there's evidence.
+// Every treat you get is one more lock off the vault door. When it opens, everybody gets out through it.
+//   plan.js   makes the building, and can always solve it
+//   art.js    draws it
 // Levels, points, endings and buttons are in ../kit/kit.js.
-import { begin, sound, drawHand, mix, clamp, pick, oneOf, $ } from "../kit/kit.js";
-import { PUPS, BLOCKS, makePlan, bestWay, roomAt, tilesIn, middleOf, robotLoop } from "./plan.js";
-import * as board from "./board.js";
+import { begin, say, sound, mix, clamp, oneOf, between, $ } from "../kit/kit.js";
+import { WIDE, HOME, PUPS, colOf, floorOf, makePlan, solve, walkFrom, heldDoors, isOpen, lessonAt } from "./plan.js";
+import * as art from "./art.js";
 
 // ----- NUMBERS YOU CAN CHANGE -----
-const ALARMS = [5, 4, 3]; // the last one is the end. Simple, Normal, Genius
-const SPEED = { harrison: 3.6, dusty: 2.9, cody: 3.3 }; // tiles in a second
-const ZOOMIES = { seconds: 3.5, times: 2.3, rest: 5 };
-const SNIFF = { seconds: 5, rest: [3, 8, 14] };
-const CLOCK_FROM = 12; // the first level with a guard on the way
-const POINTS = { treat: 100, open: 50, vault: 500, quiet: 300, second: 5 };
-const GIFTS = {
-  toy: { says: "Squeaky toy! The robots love it.", seconds: 8 },
-  coffee: { says: "Coffee! Everybody's fast.", seconds: 8 },
-  badge: { says: "A badge. That's one alarm off." },
-};
-// What they say. Every pup has his own way of talking.
-const TALK = {
-  harrison: {
-    hello: ["Point me at it.", "Fine. But I want it in writing.", "I'm on the clock."],
-    does: ["ZOOMIES!", "ZOOM ZOOM ZOOM", "CAN'T CATCH THIS"],
-    done: ["Laser's off. You're welcome.", "That's going on my invoice."],
-    no: {
-      gate: "That's a gate. Dusty likes gates.",
-      gap: "I don't jump. Get Cody.",
-      camera: "It's looking at me. Send Dusty.",
-    },
-  },
-  dusty: {
-    hello: ["Houston, I'm going in.", "Ready for launch.", "Which wall?"],
-    does: ["CHAAARGE!", "LIFTOFF!", "COMING THROUGH!"],
-    done: ["Was that locked?", "One small step for me. Bad day for that gate."],
-    no: { laser: "Lasers? That's Harrison's thing.", gap: "That's a hole. Cody does holes." },
-  },
-  cody: {
-    hello: ["I know a way.", "Is there popcorn?", "I can smell the vault."],
-    does: ["WHEEE!", "PARKOUR!", "BYE, FLOOR!"],
-    done: ["I found a bridge. It was heavy.", "Ta-da."],
-    no: {
-      laser: "Nope. Hot lights. Get Harrison.",
-      gate: "It's shut. Dusty can open it. Loudly.",
-      camera: "I'm too cute for cameras. Send Dusty.",
-    },
-  },
-};
-const SHUT = {
-  door: "Somebody has to push the button that color.",
-  plate: "Somebody has to stand on the plate that color.",
-};
+// For Cody, Dusty and Harry, in that order:
+const WALK = [3.5, 3.1, 4.4]; // rooms in a second
+const POWER = [5.6, 8, 12]; // and while he leaps, charges or zooms
+const REACH = [2, 3, 6]; // how many rooms his move takes him
+const REST_SECONDS = 0.7; // before he can do it again
+const CLIMB = 2.1; // floors in a second
+const WIND_UP = 0.3; // Dusty paws the ground first
+const OUT_SECONDS = 8; // how long a robot is out cold
+const HEARTS = [4, 3, 3]; // Simple, Normal, Genius
+const SECONDS = [0, 7, 5]; // time for every move it takes. 0 means no clock
+const EXTRA_SECONDS = 25;
+const GETAWAY = [0, 5, 4]; // once the alarm is on, seconds to get out for every floor
+const HELP_AFTER = [30, Infinity, Infinity]; // stand around this long and it shows the next move
+const ALARM = 1.6; // how much faster the robots go once the alarm is on
+const SEES = [1.8, 2.3, 2.8]; // how far a robot sees, in rooms
+const NOTICE = [0.55, 0.36, 0.2]; // seconds in the light before a robot comes after you
+const CHASE = [2.1, 2.8, 3.6]; // how fast he comes, in rooms a second. Look at WALK: who can outrun him?
+const TOUCH = 0.42; // closer than this and he has you
+const TURNS_INTO_CAGE = 0.9; // seconds it takes a robot to do that
+const LAST_LESSON = 10; // up to this level the hand shows you how to break somebody out
+const BATTERY = 15; // can nobody get to the cage? After this many seconds its battery is empty
+const MORE_TIME = 8; // extra seconds when it happens after the alarm
+const FREEZE_SECONDS = 9; // Curia's potion
+const POINTS = { treat: 100, unseen: 300, second: 5, hint: 50, robot: 50 };
 
-let plan = null,
-  made = null; // the plan, and its 3D parts
-let builtFor = "";
-let pups = {},
-  chosen = "harrison";
-let ways = []; // one for each way: { isOpen, part }. part moves from 0 to 1 as it opens
-let things = [],
-  robots = [];
-let alarms = 0,
-  left = 0,
-  points = 0,
-  treats = 0,
-  moves = 0;
-let time = 0,
-  powers = {},
-  rests = {},
-  trail = [],
-  trailSeconds = 0;
-let ending = null; // { kind, seconds }
-let red = 0; // the lights go red for a moment
+// What they say. Each one is [who, words].
+const TALK = {
+  start: [[2, "In and out. I have a nine o'clock."], [0, "I smell treats. So many treats."], [1, "Houston, we're going in."], [2, "If anybody asks, we're the cleaners."]],
+  treat: [[0, "TREEEATS!"], [1, "Got one!"], [2, "For evidence."]],
+  crack: [[1, "CHAAARGE!"], [1, "Ramming speed!"]],
+  robot: [[1, "Bonk!"], [1, "Houston, robot down."]],
+  lever: [[0, "What does this do?"], [1, "Lasers off!"], [2, "Done. Efficient."]],
+  free: [[0, "You came back for me!"], [1, "Houston, we have a prison break!"], [2, "That never happened."]],
+  ate: [[0, "Tastes like guilty."], [1, "Evidence? What evidence?"], [2, "I have filed it. In me."]],
+  seen: [[0, "It saw me! It SAW me!"], [1, "Abort! Abort!"], [2, "I work here."]],
+  all: [[1, "That's all of them! The vault's open!"], [0, "Run away! Run away!"], [2, "Everybody out. Casually. RUN."]],
+  win: [[1, "Liftoff!"], [0, "Again! Again!"], [2, "Drive. Casually."]],
+};
+// Level 2 to 10 each start with one of these. Level 1 is in teach().
+const LESSONS = {
+  leap: "Cody leaps! Send him to the bouncy bed, then tap him again.",
+  crack: "Dusty charges! Touch the room behind the cracked wall.",
+  snap: "Harry zooms! Only he gets through the gate that snaps shut.",
+  robot: "Robots chase you! Touch one: Dusty smashes it, Cody leaps, Harry zooms.",
+  box: "See the box? Stand still in it and no robot can find you.",
+  laser: "Somebody has to pull the lever. Then the laser is off for good.",
+  heavy: "Two paw prints on the button? It takes two pups.",
+  potion: "Curia's purple potion puts every robot to sleep for a while.",
+  all: "That's all of it. No more lessons. Good luck, pups.",
+};
+const SKILL_WORDS = ["Leap!", "Charge!", "Zoom!"];
+
+let plan = null;
+let pups = []; // { who, spot, x, y, path, way, pose, time }
+let robots = [];
+let state = { levers: 0, cracks: 0, treats: 0 };
+let active = 0;
+let hearts = 3, left = 0, timesSeen = 0, points = 0, frozen = 0, hints = 0;
+let phase = "play", phaseTime = 0, time = 0, still = 0;
+let dragging = null;
+let photos = []; // the evidence: { spot }
+let flash = 0; // the camera, 1 is bright
+let bubble = null, tip = null, mark = null, hasPotion = false, builtFor = "", pops = [];
 
 const game = {
   id: "vault-patrol",
-  title: ["Pup Quoin", "Vault Patrol"],
-  lead: "Three good boys. One vault. All the treats.",
+  version: 3,
+  title: ["Pup", "Quoin"],
+  lead: "Three pups. One vault. All the treats.",
   enter: "Break in",
+  ring: "paw", // the marks cut into the gold ring
   hasScore: true,
   help: [
-    "Pick a pup at the bottom, then tap where he should go.",
-    "Red lasers: Harrison. Gold gates and cameras: Dusty. Holes in the floor: Cody.",
-    "Once one pup gets past something, it's open for everybody.",
-    "Tap a pup who's already picked and he does his trick. Zoomies, hide, or sniff.",
-    "When the yellow light comes around, hide Dusty in his box.",
-    "Robots only notice a pup who's moving. Wait for a gap, then go.",
-    "Stuck? Cody can sniff out the best way.",
-    "All three have to make it to the vault.",
+    "Tap a pup to be him. Touch a place and he runs there.",
+    "Tap him again and he does his move.",
+    "Cody leaps. Over robots, and off bouncy beds to the next floor.",
+    "Dusty charges. Through cracked walls, and he knocks robots out cold. Touch a robot and he goes for it.",
+    "Harry zooms. Past robots, and through gates that snap shut.",
+    "A door stays open while a pup is on the button with the same color.",
+    "Robots turn into a cage around you. Touch the cage with another pup to break him out.",
+    "They take your photo, too. That's evidence. Somebody has to eat it before you can leave.",
+    "Get every treat and the alarm trips: every door opens, and so does the vault. Tap the vault and everybody runs for it.",
+    "On a computer: 1, 2 and 3 pick a pup. Arrows or W A S D move him, and Space is his move.",
+    "Stuck? Close this page and the next move will be shown.",
   ],
-  places: board.PLACES.map((place) => place.name),
-  newRun: () => ({ quiet: 0, treats: 0, zoomies: 0, boxes: 0 }),
+  places: ["The Bank", "The Museum", "The Treat Factory", "The Penthouse", "The Secret Lab", "The Gold Reserve"],
+  newRun: () => ({ treats: 0, quiet: 0, solo: 0 }),
   endings: {
-    legends: {
-      title: "The perfect crime.",
-      text: "420 vaults. Nobody suspects a thing, because they're dogs.",
-      when: (run) => run.isFinished && run.lost < 60,
-    },
-    caught: {
-      title: "Worth it.",
-      text: "420 vaults, and they've been caught at a lot of them. Every time, somebody gave them a treat.",
-      when: (run) => run.isFinished && run.lost >= 60,
-    },
-    quiet: {
-      title: "Ghosts with tails.",
-      text: "Fifteen vaults in a row without one alarm. The guard thinks the building is haunted by something that sheds.",
-      when: (run) => run.quiet >= 15,
-    },
-    full: {
-      title: "Please stop.",
-      text: "They've eaten 200 treats. Harrison wrote a memo about it. He ate the memo.",
-      when: (run) => run.treats >= 200,
-    },
-    box: {
-      title: "Nobody suspects the box.",
-      text: "Dusty has hidden in that box 100 times. The cameras wave at it now.",
-      when: (run) => run.boxes >= 100,
-    },
-    jail: {
-      title: "Good boy jail.",
-      text: "Caught 20 times. It's just the kitchen with the gate up. Dusty is looking at the gate.",
-      when: (run) => run.lost >= 20,
-    },
+    legends: { title: "The perfect crime.", text: "420 vaults. Nobody suspects a thing, because they're dogs.", when: (run) => run.isFinished && run.lost < 60 },
+    caught: { title: "Worth it.", text: "420 vaults, and they got caught at a lot of them. Every time, somebody gave them a treat.", when: (run) => run.isFinished && run.lost >= 60 },
+    quiet: { title: "Ghosts with tails.", text: "Fifteen vaults in a row and nobody saw them. The robots think the building is haunted by something that sheds.", when: (run) => run.quiet >= 15 },
+    full: { title: "Please stop.", text: "They've eaten 200 treats. Harry wrote a memo about it. He ate the memo.", when: (run) => run.treats >= 200 },
+    team: { title: "No pup left behind.", text: "Fifty vaults with no hints. They don't even talk anymore. They just look at each other and nod.", when: (run) => run.solo >= 50 },
+    jail: { title: "Good boy jail.", text: "Caught 20 times. It's just the kitchen with the gate up. Dusty is looking at the gate.", when: (run) => run.lost >= 20 },
   },
 
   startLevel() {
     const name = `${kit.skill} ${kit.level}`;
-    if (builtFor !== name) {
-      plan = makePlan(kit.level, kit.hard, kit.skill);
-      builtFor = name;
-    }
-    made = board.buildBoard(plan, kit.place);
-    board.holdPups();
-    ways = plan.ways.map((way) => ({ isOpen: way.kind === "open", part: way.kind === "open" ? 1 : 0 }));
-    things = plan.things.map((thing, i) => ({ ...thing, mesh: made.things[i], isGone: false }));
-    robots = plan.robots.map((robot, i) => ({
-      ...robot,
-      loop: robotLoop(robot.room),
-      at: robot.step,
-      mesh: made.robots[i],
-    }));
-    pups = {};
-    PUPS.forEach((who, i) => {
-      const [x, y] = middleOf(plan.start[i]);
-      pups[who] = {
-        name: who,
-        x: x - 1 + i,
-        y,
-        path: [],
-        safe: 0,
-        hop: 0,
-        lean: 0,
-        flip: 1,
-        room: plan.start[i],
-      };
-    });
-    chosen = plan.ways.some((way) => way.kind === "laser") ? "harrison" : "dusty";
-    alarms = points = treats = moves = red = trailSeconds = 0;
-    powers = {};
-    rests = {};
-    trail = [];
-    ending = null;
-    left =
-      kit.level >= CLOCK_FROM ? Math.round((plan.moves * 4.2 + 26) * [1.7, 1.3, 1.05][kit.skill]) : Infinity;
-    showPups();
-    showDials();
+    if (builtFor !== name) plan = makePlan(kit.level, kit.hard, kit.skill);
+    builtFor = name;
+    setUp();
+    const lesson = lessonAt(kit.level);
+    if (kit.level === 1) return teach();
+    if (!lesson) return chat("start");
+    say(LESSONS[lesson], 14);
+    const at = lessonSpot(lesson);
+    if (at) tip = { ...at, left: 14, isLesson: true };
   },
   clear() {
-    $("pups")?.remove();
-    hush();
-    makeStartBoard();
+    builtFor = "";
+    plan = null;
   },
-  update,
+  hint() {
+    if (kit.level === 1) return;
+    hints++;
+    showNextMove();
+  },
+
   press(at) {
-    if (ending) return;
-    const near = PUPS.map((who) => ({ who, ...board.spotOf(pups[who].x, pups[who].y, 0.45) }))
-      .map((one) => ({ ...one, far: Math.hypot(one.x - at.x, one.y - at.y) }))
-      .sort((a, b) => a.far - b.far)[0];
-    const tile = board.tileAt(at.x, at.y, kit.size.wide, kit.size.high);
-    if (near.far < 24) return choose(near.who);
-    if (tile) send(chosen, tile);
+    if (phase !== "play") return;
+    still = 0;
+    const who = art.pupButtonAt(at);
+    if (who >= 0) return who === active ? usePower(pups[who]) : choose(who);
+    const spot = art.spotAt(at, plan);
+    if (spot === null) return;
+    if (isAllDone() && art.isOnDoor(at)) return everybodyOut();
+    // Somebody else on that button? Then the one you are goes there too, if he can. To be the other pup, tap his picture.
+    const isButton = plan.buttons.some((button) => button.spot === spot) && pups[active].spot !== spot && route(pups[active], spot);
+    const other = !isButton && pups.find((pup) => pup.who !== active && isFree(pup) && !pup.path.length && art.isOnPup(at, pup));
+    if (other) return choose(other.who);
+    if (art.isOnPup(at, pups[active])) return usePower(pups[active]);
+    // Touch a robot, and he goes for it with his move.
+    const robot = robots.find((one) => !one.holds && !(one.out > 0) && art.isOnRobot(at, one));
+    if (robot && robotNear(pups[active]) === robot) return usePower(pups[active]);
+    dragging = spot;
+    send(pups[active], spot);
   },
-  draw,
-  get state() {
-    return {
-      time,
-      plan,
-      pups,
-      ways,
-      robots,
-      alarms,
-      left,
-      ending,
-      chosen,
-      spot: (x, y) => board.spotOf(x, y),
-    };
-  }, // for testing
-  send: (who, tile) => {
-    chosen = who;
-    return send(who, tile);
+  // Keep your finger down and he follows it.
+  move(at) {
+    if (phase !== "play" || dragging === null) return;
+    const spot = art.spotAt(at, plan);
+    if (spot === null || spot === dragging) return;
+    dragging = spot;
+    send(pups[active], spot, true);
   },
-  trick: (who) => trick(who),
+  lift() {
+    dragging = null;
+  },
+
+  update(seconds) {
+    time += seconds;
+    phaseTime += seconds;
+    if (bubble && (bubble.left -= seconds) <= 0) bubble = null;
+    if (tip && (tip.left -= seconds) <= 0) tip = null;
+    for (const pop of pops) pop.time += seconds;
+    pops = pops.filter((pop) => pop.time < 0.9);
+    if (phase !== "play") return finish();
+    readKeys();
+    for (const pup of pups) movePup(pup, seconds);
+    frozen = Math.max(0, frozen - seconds);
+    flash = Math.max(0, flash - seconds * 2.5);
+    for (const robot of robots) if (robot.holds) checkCage(robot, seconds);
+    const eaten = photos.find(({ spot }) => standing().includes(spot));
+    if (eaten) eat(eaten);
+    for (const robot of robots) moveRobot(robot, seconds);
+    still += seconds;
+    const isResting = pups.every((pup) => !pup.path.length && !pup.riding && !(pup.scared > 0));
+    if (kit.level === 1) teach();
+    else if (!tip && isResting && still > HELP_AFTER[kit.skill]) showNextMove(); // somebody looks stuck
+    if (isResting && still > 3 && still - seconds <= 3) regroupIfStuck();
+    if (SECONDS[kit.skill]) {
+      left -= seconds;
+      if (left <= 0) return lose("time");
+    }
+    showBar();
+    if (isAllDone() && pups.every((pup) => pup.cage || (pup.spot === HOME && !pup.path.length && isFree(pup)))) {
+      if (!photos.length && pups.every(isFree)) win();
+      else if (!tip) showNextMove(); // they can't leave yet
+    }
+  },
+
+  draw(pen, wide, high, isOn) {
+    if (!plan) return;
+    const held = heldNow();
+    art.drawGame(pen, wide, high, { plan, pups, robots, state, held, active, time, tip, mark, bubble, frozen, hasPotion, pops, photos, flash, turnsIntoCage: TURNS_INTO_CAGE, phase, phaseTime, place: kit.place, level: kit.level, isOpen: isAllDone(), words: SKILL_WORDS, sees: SEES[kit.skill], notice: NOTICE[kit.skill] });
+  },
 };
 
 // =====================================================================
-// PICKING A PUP AND SENDING HIM
+// SETTING UP
 // =====================================================================
+function setUp() {
+  state = { levers: 0, cracks: 0, treats: 0 };
+  pups = PUPS.map((_, who) => ({ who, spot: HOME, x: 0, y: 0, path: [], way: 1, pose: "idle", time: who * 3, push: 0, scared: 0, power: false, rest: 0, after: 0, cage: false }));
+  robots = plan.robots.map(({ from, to }) => ({ from: colOf(from), to: colOf(to), floor: floorOf(from), x: between(colOf(from) + 1, colOf(to)), way: Math.random() < 0.5 ? 1 : -1, wait: 0, sees: 0, out: 0, isChasing: false }));
+  active = plan.moves[0].who;
+  lastWords = "";
+  hearts = HEARTS[kit.skill];
+  left = EXTRA_SECONDS + SECONDS[kit.skill] * plan.moves.length;
+  timesSeen = points = frozen = hints = still = 0;
+  hasPotion = plan.potion !== null;
+  phase = "play";
+  phaseTime = 0;
+  bubble = tip = mark = null;
+  pops = [];
+  photos = [];
+  flash = 0;
+  showBar();
+}
+let shown = "";
+function showBar() {
+  const many = plan.treats.length;
+  let got = 0;
+  for (let i = 0; i < many; i++) if (state.treats & (1 << i)) got++;
+  const clock = SECONDS[kit.skill] ? `<span class="clock ${left < 10 ? "late" : ""}">${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}</span>` : "";
+  const html = `<span class="got">${got}/${many}</span>${clock}<span class="hearts">${"<u class='on'></u>".repeat(hearts)}${"<u></u>".repeat(HEARTS[kit.skill] - hearts)}</span>`;
+  if (html !== shown || !$("right").firstChild) $("right").innerHTML = shown = html;
+  kit.showScore(points);
+}
+function chat(about) {
+  const [who, words] = oneOf(TALK[about]);
+  bubble = { who, words, left: 2.6 };
+}
+const isAllDone = () => state.treats === (1 << plan.treats.length) - 1;
+
+// =====================================================================
+// THE PUPS
+// =====================================================================
+// ----- LEVEL 1 -----
+// It talks you through the whole game, one tap at a time. It looks at where everybody is,
+// so it still makes sense when you try something else first. firstPlan() in plan.js is the building.
+const BUTTON = 2, LOW_TREAT = 6, HIGH_TREAT = 12;
+let lastWords = "";
+function teach() {
+  const has = (number) => !!(state.treats & (1 << number));
+  const go = (who, spot, pickWords, goWords) => {
+    tip = { who, spot, left: 1, isLesson: true };
+    return active === who ? goWords : pickWords;
+  };
+  const isHolding = pups[0].spot === BUTTON && !pups[0].path.length;
+  let words;
+  if (isAllDone()) {
+    tip = { who: active, spot: HOME, left: 1, isLesson: true };
+    words = "ALARM! Tap the vault and everybody runs for it!";
+  } else if (!has(0) && !isHolding) words = go(0, BUTTON, "Tap Cody's picture to be him.", "You are Cody. Touch the red button and he runs to it.");
+  else if (!has(0)) words = go(1, LOW_TREAT, "He holds the door open! Now tap Dusty's picture.", "You are Dusty. Touch the treat behind the door.");
+  else words = go(2, HIGH_TREAT, "Got one! One more upstairs. Tap Harry's picture.", "You are Harry. Touch the treat and he climbs up.");
+  if (words !== lastWords) say((lastWords = words), 600);
+}
+// Where the new thing is, and which pup should go there first.
+function lessonSpot(lesson) {
+  const gate = Object.keys(plan.gates).find((spot) => plan.gates[spot].kind === lesson);
+  const heavy = plan.buttons.find((button) => button.isHeavy);
+  const first = plan.moves[0].who;
+  const places = {
+    leap: () => ({ who: 0, spot: plan.links.find((link) => link.kind === "leap").a }),
+    crack: () => ({ who: 1, spot: Number(gate) + 1 }),
+    snap: () => ({ who: 2, spot: Number(gate) + 1 }),
+    box: () => plan.boxes.length && { who: first, spot: plan.boxes[0] },
+    laser: () => ({ who: first, spot: plan.levers[0] }),
+    heavy: () => ({ who: first, spot: heavy.spot }),
+    potion: () => ({ who: first, spot: plan.potion }),
+  };
+  return places[lesson]?.();
+}
+// The vault is open, and so is every door. One tap and they all run for it.
+function everybodyOut() {
+  for (const pup of pups) if (isFree(pup) && !pup.riding) send(pup, HOME, true);
+  tip = null;
+  still = 0;
+  sound.tap();
+  say("RUN!", 1.5);
+}
+const NAMES = ["Cody", "Dusty", "Harry"];
 function choose(who) {
-  if (chosen === who) return trick(who);
-  chosen = who;
-  sound.tone({ harrison: 190, dusty: 300, cody: 420 }[who], 150, 0.13, 0.2, "sawtooth"); // woof
-  talk(who, oneOf(TALK[who].hello), 1.3);
-  showPups();
+  if (!isFree(pups[who])) return send(pups[who], HOME); // he only asks for help
+  if (active === who) return;
+  active = who;
+  sound.tap();
 }
-const wayAt = (x, y) => plan.ways.findIndex(({ tile }) => tile[0] === x && tile[1] === y);
-const isFloor = (x, y) =>
-  x >= 0 && y >= 0 && roomAt(x, y) !== null && roomAt(x, y) < plan.rooms && y <= plan.rows * 3 - 1;
-const canPass = (who, i) => ways[i].isOpen || BLOCKS[plan.ways[i].kind].who === who;
-// The shortest way there. blocked says what to do about something in the way.
-function findPath(who, from, to, canGo) {
-  const key = ([x, y]) => `${x},${y}`;
-  const seen = new Map([[key(from), null]]);
-  const line = [from];
-  while (line.length) {
-    const tile = line.shift();
-    if (key(tile) === key(to)) {
-      const path = [];
-      for (let at = tile; at; at = seen.get(key(at))) path.unshift(at);
-      return path.slice(1);
-    }
-    for (const [dx, dy] of [
-      [0, 1],
-      [1, 0],
-      [-1, 0],
-      [0, -1],
-    ]) {
-      const next = [tile[0] + dx, tile[1] + dy];
-      if (seen.has(key(next))) continue;
-      const i = wayAt(...next);
-      if (i < 0 ? !isFloor(...next) : !canGo(i)) continue;
-      seen.set(key(next), tile);
-      line.push(next);
-    }
-  }
-  return null;
-}
-function send(who, [x, y]) {
-  const pup = pups[who];
-  const i = wayAt(x, y);
-  if (i < 0 && !isFloor(x, y)) return knock();
-  if (pup.isHiding) hide(pup, false);
-  const from = pup.path[0] ?? [Math.round(pup.x), Math.round(pup.y)];
-  const path = findPath(who, from, [x, y], (way) => canPass(who, way));
-  if (path) {
-    pup.path = pup.path.length ? [from, ...path] : path;
-    moves++;
-    return sound.tone(520, 640, 0.06, 0.1);
-  }
-  // He can't. Walk up to whatever is in the way, and say who can.
-  const through = findPath(who, from, [x, y], () => true);
-  if (!through) return knock();
-  const stop = through.findIndex((tile) => {
-    const way = wayAt(...tile);
-    return way >= 0 && !canPass(who, way);
-  });
-  pup.path = [...(pup.path.length ? [from] : []), ...through.slice(0, stop)];
-  const { kind } = plan.ways[wayAt(...through[stop])];
-  talk(who, TALK[who].no[kind] ?? SHUT[kind], 2.4);
-  sound.tone(240, 170, 0.2, 0.16, "sawtooth");
-}
-const knock = () => sound.tap();
+// Where everybody is standing. A pup on a ladder, in a bubble or in the air isn't standing anywhere.
+const standing = () => pups.map((pup) => (pup.riding || !isFree(pup) ? -1 : Math.round(pup.y) * WIDE + Math.round(pup.x)));
+// With the last treat, every door in the building opens.
+const heldNow = () => (isAllDone() ? new Set([0, 1, 2, 3]) : heldDoors(plan, standing()));
+// For Dusty a cracked wall isn't a wall.
+const asSeenBy = (who) => (who === 1 ? { ...state, cracks: 63 } : state);
 
-// ----- TRICKS -----
-const TRICKS = { harrison: "Zoomies", dusty: "Hide", cody: "Sniff" };
-function trick(who) {
-  if (rests[who] > 0 || ending) return knock();
-  const pup = pups[who];
-  if (who === "harrison") {
-    pup.zoom = ZOOMIES.seconds;
-    rests[who] = ZOOMIES.seconds + ZOOMIES.rest;
-    kit.run.zoomies++;
-    talk(who, oneOf(TALK.harrison.does), 1.2);
-    sound.tone(300, 1300, 0.45, 0.16, "sawtooth");
-  } else if (who === "dusty") hide(pup, !pup.isHiding);
-  else sniff();
-  showPups();
-}
-function hide(pup, isHiding) {
-  pup.isHiding = isHiding;
-  if (isHiding) kit.run.boxes++;
-  sound.hiss(isHiding ? 300 : 600, 0.12, 0.3);
-}
-// Cody works out the next move from where everybody is right now.
-function sniff() {
-  const where = PUPS.map((who) => pups[who].room);
-  const [next, ...rest] =
-    bestWay(
-      plan,
-      where,
-      ways.map((way, i) => way.isOpen && plan.ways[i].kind !== "plate"),
-    ) ?? [];
-  if (!next) return;
-  rests.cody = SNIFF.rest[kit.skill] + SNIFF.seconds;
-  trailSeconds = SNIFF.seconds;
-  const pup = pups[next.pup];
-  // Keep going while it's the same pup's turn.
-  let last = next;
-  for (const move of rest) {
-    if (move.pup !== next.pup) break;
-    last = move;
-  }
-  const button = plan.ways.find((way, i) => way.button === last.to && !ways[i].isOpen)?.buttonTile;
-  trail =
-    findPath(next.pup, [Math.round(pup.x), Math.round(pup.y)], button ?? middleOf(last.to), () => true) ?? [];
-  const names = { harrison: "Harrison", dusty: "Dusty", cody: "Me" };
-  talk(
-    "cody",
-    next.pup === "cody" ? "Me first. I smell it." : `${names[next.pup]} goes next. That way.`,
-    2.6,
-  );
-  [700, 900, 700, 1000].forEach((pitch, i) => sound.hiss(pitch * 2, 0.07, 0.25, i * 0.12));
-}
+// Not in the cage, and not on his way there.
+const isFree = (pup) => !pup.cage && !(pup.scared > 0);
 
-// =====================================================================
-// EVERY MOMENT
-// =====================================================================
-function update(seconds) {
-  time += seconds;
-  red = Math.max(0, red - seconds);
-  for (const list of [powers, rests])
-    for (const name of Object.keys(list)) list[name] = Math.max(0, list[name] - seconds);
-  trailSeconds = Math.max(0, trailSeconds - seconds);
-  if (ending) return finishUp(seconds);
-  if (left !== Infinity) {
-    left -= seconds;
-    showDials();
-    if (left <= 0) return end("guard", 1.6);
-  }
-  for (const who of PUPS) movePup(pups[who], seconds);
-  openWays(seconds);
-  for (const robot of robots) moveRobot(robot, seconds);
-  lookAround();
-  pickUp();
-  if (PUPS.every((who) => pups[who].room === plan.vault && !pups[who].path.length)) end("vault", 2.6);
-}
-function movePup(pup, seconds) {
-  pup.safe = Math.max(0, pup.safe - seconds);
-  pup.zoom = Math.max(0, (pup.zoom ?? 0) - seconds);
-  if (pup.fly) return leap(pup, seconds);
-  if (!pup.path.length || pup.isHiding) {
-    pup.walk = 0;
+function send(pup, spot, isQuiet = false) {
+  if (!isFree(pup)) {
+    if (!isQuiet) bubble = { who: pup.who, words: "Little help? Send somebody to the cage!", left: 2.5 };
     return;
   }
-  const [x, y] = pup.path[0];
-  const i = wayAt(x, y);
-  const way = plan.ways[i];
-  if (i >= 0 && !ways[i].isOpen) {
-    if (!canPass(pup.name, i)) return void (pup.path = []); // it shut again
-    if (way.kind === "gap") return void startLeap(pup, i);
-    if (!pup.isRushing && way.kind !== "camera") {
-      pup.isRushing = true;
-      talk(pup.name, oneOf(TALK[pup.name].does), 1.1);
-      sound.tone(
-        pup.name === "harrison" ? 400 : 120,
-        pup.name === "harrison" ? 1500 : 320,
-        0.3,
-        0.2,
-        "sawtooth",
-      );
+  const held = heldNow();
+  const here = pup.path.length ? pup.path[0].to : pup.spot;
+  const from = walkFrom(plan, here, pup.who, held, asSeenBy(pup.who));
+  if (from.has(spot)) {
+    const path = [];
+    for (let at = spot; from.get(at); at = from.get(at).spot) path.unshift({ to: at, by: from.get(at).by });
+    pup.path = pup.path.length ? [pup.path[0], ...path] : path;
+    mark = { spot, time: 0, isGood: true };
+    if (!isQuiet) sound.tap();
+    return;
+  }
+  if (isQuiet) return;
+  // No way there. Say what's in the way.
+  mark = { spot, time: 0, isGood: false };
+  sound.tone(190, 150, 0.14, 0.14, "square");
+  bubble = { who: pup.who, words: whyNot(pup, here, spot), left: 2.8 };
+}
+function whyNot(pup, here, spot) {
+  const everything = { levers: 15, cracks: 63 };
+  const allDoors = new Set([0, 1, 2, 3]);
+  if (!walkFrom(plan, here, pup.who, allDoors, everything).has(spot))
+    return ["Too fast or too solid for me.", "Cody could leap up there. Or Harry could zoom.", "That one's for Cody. Or Dusty's head."][pup.who];
+  const held = heldNow();
+  const withLevers = walkFrom(plan, here, pup.who, allDoors, asSeenBy(pup.who)).has(spot);
+  if (withLevers) return "The door! Somebody stand on the button.";
+  if (walkFrom(plan, here, pup.who, held, { ...asSeenBy(pup.who), levers: 15 }).has(spot)) return "Ow, lasers. Who's got the lever?";
+  return pup.who === 1 ? "Not yet. Something's shut." : "That wall is cracked. Dusty! Charge!";
+}
+
+function movePup(pup, seconds) {
+  pup.time += seconds;
+  pup.rest = Math.max(0, pup.rest - seconds);
+  pup.after = Math.max(0, pup.after - seconds);
+  if (pup.scared > 0) {
+    pup.scared -= seconds;
+    if (pup.scared <= 0) lockUp(pup);
+    return;
+  }
+  if (pup.cage) return void (pup.pose = "scared");
+  const step = pup.path[0];
+  if (!step) {
+    if (pup.power) {
+      pup.power = false;
+      pup.after = 0.4;
     }
+    pup.pose = pup.after ? "after" : "idle";
+    return;
   }
-  const fast =
-    SPEED[pup.name] *
-    (pup.zoom > 0 ? ZOOMIES.times : 1) *
-    (powers.coffee > 0 ? 1.5 : 1) *
-    (pup.isRushing ? 2.4 : 1);
-  const far = Math.hypot(x - pup.x, y - pup.y);
-  const go = Math.min(far, fast * seconds);
-  if (far > 0) {
-    if (Math.abs(x - pup.x) > 0.01) pup.flip = Math.sign(x - pup.x);
-    pup.x += ((x - pup.x) / far) * go;
-    pup.y += ((y - pup.y) / far) * go;
-  }
-  pup.walk = (pup.walk ?? 0) + go;
-  if (far - go > 0.001) return;
-  pup.path.shift();
-  const room = roomAt(x, y);
-  if (room !== null) {
-    if (room !== pup.room) leaveWay(pup, room);
-    pup.room = room;
-  }
-  if (i >= 0 && !ways[i].isOpen && way.kind !== "camera") {
-    clear(i, pup);
-    if (way.kind === "gate") {
-      red = 0;
-      shake = 0.35;
-      sound.hiss(240, 0.4, 0.7);
-      sound.tone(180, 60, 0.35, 0.3, "square");
-    }
-  }
-  pup.isRushing = false;
-}
-// Dusty pulls the plug on a camera once he's through.
-function leaveWay(pup, room) {
-  plan.ways.forEach((way, i) => {
-    if (
-      way.kind === "camera" &&
-      !ways[i].isOpen &&
-      pup.name === "dusty" &&
-      [way.a, way.b].includes(room) &&
-      [way.a, way.b].includes(pup.room)
-    )
-      clear(i, pup);
-  });
-}
-function clear(i, pup) {
-  ways[i].isOpen = true;
-  earn(POINTS.open, pup);
-  talk(pup.name, oneOf(TALK[pup.name].done), 1.8);
-  sound.good();
-}
-function startLeap(pup, i) {
-  const [x, y] = pup.path[0];
-  const to = pup.path[1] ?? [x + Math.sign(x - pup.x), y + Math.sign(y - pup.y)];
-  pup.fly = { from: [pup.x, pup.y], to: [Math.round(to[0]), Math.round(to[1])], part: 0, way: i };
-  pup.path = pup.path.slice(2);
-  talk("cody", oneOf(TALK.cody.does), 1);
-  sound.tone(300, 900, 0.35, 0.18, "sine");
-}
-function leap(pup, seconds) {
-  const { from, to, way } = pup.fly;
-  pup.fly.part = Math.min(1, pup.fly.part + seconds * 1.9);
-  const { part } = pup.fly;
-  pup.x = mix(from[0], to[0], part);
-  pup.y = mix(from[1], to[1], part);
-  pup.hop = Math.sin(part * Math.PI) * 0.9;
-  if (part < 1) return;
-  pup.fly = null;
-  pup.hop = 0;
-  pup.room = roomAt(...to) ?? pup.room;
-  clear(way, pup);
-  sound.hiss(300, 0.12, 0.4);
-}
-let shake = 0;
-function openWays(seconds) {
-  shake = Math.max(0, shake - seconds);
-  const isOn = ([x, y]) =>
-    PUPS.some((who) => !pups[who].fly && Math.hypot(pups[who].x - x, pups[who].y - y) < 0.5);
-  plan.ways.forEach((way, i) => {
-    const now = ways[i];
-    if (way.buttonTile) {
-      const isPressed = isOn(way.buttonTile);
-      made.buttons[i].press(isPressed || (way.kind === "door" && now.isOpen));
-      if (way.kind === "door" && isPressed && !now.isOpen) {
-        now.isOpen = true;
-        earn(POINTS.open);
-        sound.good();
-      }
-      if (way.kind === "plate") {
-        const isOpen = isPressed || isOn(way.tile); // it never shuts on anybody
-        if (isOpen !== now.isOpen) sound.tone(isOpen ? 300 : 420, isOpen ? 420 : 260, 0.16, 0.16, "square");
-        now.isOpen = isOpen;
+  const c = colOf(step.to),
+    f = floorOf(step.to);
+  if (step.by === "walk") {
+    const way = Math.sign(c - colOf(pup.spot));
+    const wall = way > 0 ? pup.spot : pup.spot - 1;
+    const gate = plan.gates[wall];
+    const isPast = (pup.x - (colOf(wall) + 0.5)) * way > -0.28;
+    const isCracked = gate?.kind === "crack" && !(state.cracks & (1 << gate.number));
+    if (gate && (!isPast || isCracked)) {
+      if (gate.kind === "crack" && pup.who === 1 && isCracked) {
+        // paw the ground, then go
+        if ((pup.x - (colOf(wall) + 0.5)) * way > (pup.power ? -0.45 : -0.56)) {
+          pup.pose = "ready";
+          pup.way = way;
+          if (!pup.power && (pup.push += seconds) < WIND_UP) return;
+          pup.power = true;
+          pup.push = 0;
+          state.cracks |= 1 << gate.number;
+          pops.push({ kind: "crack", x: colOf(wall) + 0.5, y: f, time: 0, way });
+          sound.hiss(180, 0.5, 0.5);
+          chat("crack");
+        }
+      } else if (!isOpen(gate, pup.who, heldNow(), state)) {
+        if ((pup.x - (colOf(wall) + 0.5)) * way > -0.42) {
+          pup.path = [];
+          pup.x = clamp(pup.x, colOf(pup.spot) - 0.2, colOf(pup.spot) + 0.2);
+          return;
+        }
       }
     }
-    now.part = clamp(now.part + (now.isOpen ? seconds : -seconds) * 3.2);
-  });
-}
-function pickUp() {
-  for (const thing of things) {
-    if (thing.isGone) continue;
-    const pup = PUPS.map((who) => pups[who]).find(
-      (one) => !one.isHiding && Math.hypot(one.x - thing.tile[0], one.y - thing.tile[1]) < 0.55,
-    );
-    if (!pup) continue;
-    thing.isGone = true;
-    thing.mesh.visible = false;
-    if (thing.kind === "treat") {
-      treats++;
-      kit.run.treats++;
-      earn(POINTS.treat, pup);
-      sound.tone(700, 1100, 0.1, 0.16);
-      continue;
-    }
-    const { says, seconds } = GIFTS[thing.kind];
-    if (seconds) powers[thing.kind] = seconds;
-    else alarms = Math.max(0, alarms - 1);
-    talk(pup.name, says, 2.2);
-    sound.win();
-    showDials();
+    if (gate?.kind === "snap" && !pup.power) startPower(pup);
+    pup.pose = pup.power ? "power" : "walk";
+    pup.way = way;
+    const before = pup.x;
+    pup.x += way * Math.min(Math.abs(c - pup.x), (pup.power ? POWER : WALK)[pup.who] * seconds);
+    if (Math.floor(before * 2) !== Math.floor(pup.x * 2)) sound.tone(150 + pup.who * -25, 90, 0.04, 0.05);
+    if (Math.abs(pup.x - c) < 0.001) arrive(pup);
+    return;
   }
-}
-
-// ----- ROBOTS, CAMERAS AND THE ALARM -----
-function moveRobot(robot, seconds) {
-  const isBusy = powers.toy > 0;
-  if (!isBusy) robot.at += robot.way * seconds * mix(0.9, 1.9, kit.hard);
-  const many = robot.loop.length;
-  const at = ((robot.at % many) + many) % many;
-  const [a, b] = [robot.loop[Math.floor(at)], robot.loop[Math.ceil(at) % many]];
-  robot.x = mix(a[0], b[0], at % 1);
-  robot.y = mix(a[1], b[1], at % 1);
-  robot.mesh.position.set(robot.x, 0, -robot.y);
-  robot.mesh.rotation.y = isBusy
-    ? time * 9
-    : Math.atan2((b[0] - a[0]) * robot.way, -(b[1] - a[1]) * robot.way);
-  for (const who of PUPS) {
-    const pup = pups[who];
-    if (isBusy || pup.fly || Math.hypot(pup.x - robot.x, pup.y - robot.y) > 0.62) continue;
-    // Robots only notice something that moves. Stand still and they drive right past you.
-    if (!pup.path.length && !pup.isHiding) continue;
-    if (pup.isHiding) {
-      // It bumps into the box and turns around.
-      if (!(robot.bump > time)) {
-        robot.way *= -1;
-        sound.tone(160, 120, 0.1, 0.2, "square");
-      }
-      robot.bump = time + 0.8;
-    } else if (!(pup.zoom > 0)) catchPup(pup, "It bit my tail!");
-  }
-}
-// Where each camera is looking. It swings from one side of the way to the other.
-function lookAround() {
-  plan.ways.forEach((way, i) => {
-    if (way.kind !== "camera" || ways[i].isOpen) return;
-    const swing = Math.sin(time * mix(1, 1.7, kit.hard) + i * 2) * 1.3; // the middle of a room is always safe
-    const x = way.tile[0] + (way.isSideways ? swing : 0),
-      y = way.tile[1] + (way.isSideways ? 0 : swing);
-    const reach = 0.72;
-    const seen = PUPS.map((who) => pups[who]).filter(
-      (pup) => Math.hypot(pup.x - x, pup.y - y) < reach - 0.12,
-    );
-    made.ways[i].look(
-      x,
-      y,
-      reach,
-      seen.some((pup) => !pup.isHiding),
-    );
-    for (const pup of seen) if (!pup.isHiding) catchPup(pup, "It saw me!");
-  });
-}
-function catchPup(pup, says) {
-  if (pup.safe > 0 || ending) return;
-  alarms++;
-  red = 1.2;
-  shake = 0.3;
-  for (const wait of [0, 0.25, 0.5]) sound.tone(880, 620, 0.22, 0.2, "square", wait);
-  showDials();
-  if (alarms >= ALARMS[kit.skill]) return end("caught", 1.6);
-  talk(pup.name, says, 1.8);
-  pup.safe = 2;
-  pup.isRushing = false;
-  // Back to the middle of the room he was in.
-  const from = [Math.round(pup.x), Math.round(pup.y)];
-  pup.path = [];
-  const way = wayAt(...from);
-  const start = way >= 0 ? middleOf(pup.room) : from;
-  pup.path =
-    findPath(
-      pup.name,
-      from,
-      tilesIn(pup.room).sort((a, b) => farFromTrouble(b) - farFromTrouble(a))[0] ?? start,
-      (i) => canPass(pup.name, i),
-    ) ?? [];
-}
-const farFromTrouble = ([x, y]) =>
-  Math.min(
-    ...robots.map((one) => Math.hypot(one.x - x, one.y - y)),
-    ...plan.ways
-      .filter((way, i) => way.kind === "camera" && !ways[i].isOpen)
-      .map(({ tile }) => Math.hypot(tile[0] - x, tile[1] - y)),
-    9,
-  );
-
-// ----- THE END -----
-function end(kind, seconds) {
-  ending = { kind, seconds, all: seconds };
-  hush();
-  $("pups")?.remove();
-  if (kind === "vault") {
-    sound.win();
-    sound.hiss(200, 0.8, 0.4);
-  } else sound.bad();
-}
-function finishUp(seconds) {
-  ending.seconds -= seconds;
-  if (ending.seconds > 0) return;
-  const { kind } = ending;
-  ending = null;
-  if (kind !== "vault") {
-    kit.run.quiet = 0;
-    return kit.lost(
-      kind === "guard"
-        ? {
-            heading: "The guard's here",
-            lines: "He gave them each a biscuit and walked them out. Same building. Be quicker.",
-          }
-        : { heading: "Busted", lines: "That's too many alarms. Same building, same traps. Go again." },
-    );
-  }
-  const isQuiet = alarms === 0;
-  kit.run.quiet = isQuiet ? kit.run.quiet + 1 : 0;
-  earn(
-    POINTS.vault + (isQuiet ? POINTS.quiet : 0) + (left === Infinity ? 0 : Math.round(left) * POINTS.second),
-  );
-  builtFor = "";
-  kit.won({
-    heading: isQuiet ? "Not a sound" : alarms > 2 ? "That was loud" : "They're in",
-    lines: `${treats} ${treats === 1 ? "treat" : "treats"} on the way in, and a vault full after that.${alarms ? ` ${alarms} ${alarms === 1 ? "alarm" : "alarms"}.` : ""}`,
-    points,
-  });
-}
-
-// =====================================================================
-// WORDS AND BUTTONS
-// =====================================================================
-function earn(much, pup) {
-  points += much;
-  kit.showScore(points);
-  if (pup) floats.push({ text: `+${much}`, x: pup.x, y: pup.y, time: 0 });
-}
-let floats = [];
-function showDials() {
-  const clock =
-    left === Infinity
-      ? ""
-      : `${Math.floor(Math.max(0, left) / 60)}:${String(Math.floor(Math.max(0, left) % 60)).padStart(2, "0")}`;
-  const lights = Array.from(
-    { length: ALARMS[kit.skill] },
-    (_, i) => `<u class="${i < alarms ? "on" : ""}"></u>`,
-  ).join("");
-  const words = `<span class="clock ${left < 15 ? "late" : ""}">${clock}</span><span class="alarms" aria-label="Alarms">${lights}</span>`;
-  if ($("right").innerHTML !== words) $("right").innerHTML = words;
-}
-let bubble = null;
-function talk(who, words, seconds) {
-  bubble = { who, until: time + seconds };
-  const box =
-    $("bubble") ?? document.body.appendChild(Object.assign(document.createElement("div"), { id: "bubble" }));
-  box.textContent = words;
-  box.hidden = false;
-}
-const hush = () => {
-  bubble = null;
-  $("bubble")?.remove();
-};
-const FACES = { harrison: "harrison", dusty: "dusty", cody: "cody" };
-function showPups() {
-  const box =
-    $("pups") ?? document.body.appendChild(Object.assign(document.createElement("div"), { id: "pups" }));
-  if (!box.children.length) {
-    box.innerHTML = PUPS.map(
-      (who) =>
-        `<button data-pup="${who}" class="${who}"><img src="../kit/crew/${FACES[who]}.webp" alt=""><b>${who}</b><span>${TRICKS[who]}</span><i></i></button>`,
-    ).join("");
-    for (const button of box.children) button.addEventListener("click", () => choose(button.dataset.pup));
-  }
-  for (const button of box.children) button.setAttribute("aria-pressed", button.dataset.pup === chosen);
-}
-function restButtons() {
-  for (const button of $("pups")?.children ?? []) {
-    const who = button.dataset.pup;
-    const all = who === "cody" ? SNIFF.rest[kit.skill] + SNIFF.seconds : ZOOMIES.seconds + ZOOMIES.rest;
-    button.querySelector("i").style.width = `${Math.round(((rests[who] ?? 0) / all) * 100)}%`;
-  }
-}
-
-// =====================================================================
-// DRAWING
-// =====================================================================
-// The start page shows a small building with the three of them in front.
-function makeStartBoard() {
-  plan = makePlan(6, 0.1, 0);
-  builtFor = "";
-  made = board.buildBoard(plan, 0);
-  board.holdPups();
-  ways = plan.ways.map(() => ({ isOpen: false, part: 0 }));
-  things = [];
-  robots = [];
-  ending = null;
-}
-function draw(pen, wide, high, isPlaying) {
-  if (!made) return;
-  const now = performance.now() / 1000;
-  const isSide = wide > high;
-  const free = isPlaying
-    ? isSide
-      ? { left: 14, right: wide - 178, top: 54, bottom: high - 10 }
-      : { left: 8, right: wide - 8, top: 78, bottom: high - ($("pups")?.offsetHeight ?? 130) - 10 }
-    : isSide
-      ? { left: 0, right: wide * 0.5, top: 135, bottom: high - 55 }
-      : { left: -30, right: wide + 30, top: 150, bottom: high * 0.72 };
-  board.aim(wide, high, free, now, !isPlaying);
-  plan.ways.forEach((way, i) => {
-    made.ways[i].open(ways[i].part, now);
-    if (!isPlaying && way.kind === "camera")
-      made.ways[i].look(way.tile[0], way.tile[1] + Math.sin(now), 0.8, false);
-  });
-  made.vault.turn(now);
-  made.vault.open(ending?.kind === "vault" ? 1 - ending.seconds / ending.all : 0);
-  made.things.forEach((mesh, i) => {
-    mesh.position.y = 0.34 + Math.sin(now * 2.5 + i) * 0.06;
-    mesh.rotation.y = now * 1.4 + i;
-  });
-  drawPups(now, isPlaying);
-  board.showPaws(isPlaying && trailSeconds > 0 ? trail : [], now);
-  board.dimLights(isPlaying ? (red > 0 ? Math.abs(Math.sin(now * 10)) * 0.8 : 0) : 0);
-  board.show();
-  pen.clearRect(0, 0, wide, high);
-  if (red > 0) {
-    pen.fillStyle = `rgba(255, 20, 30, ${0.28 * Math.abs(Math.sin(now * 8))})`;
-    pen.fillRect(0, 0, wide, high);
-  }
-  if (!isPlaying) return;
-  drawWords(pen);
-  restButtons();
-  showHand(pen, now);
-}
-function drawPups(now, isPlaying) {
-  PUPS.forEach((who, i) => {
-    const toy = board.pup(who);
-    if (!isPlaying) {
-      const hop = Math.max(0, Math.sin(now * 2.4 + i * 2)) ** 8 * 0.35;
-      toy.group.scale.setScalar(1.45);
-      toy.group.position.set(4 + (i - 1) * 2.2, hop, 1.6 - (i === 1 ? -0.6 : 0));
-      toy.ring.visible = toy.box.visible = false;
-      toy.picture.visible = true;
-      toy.picture.scale.x = toy.picture.scale.y;
-      toy.tilt.rotation.z = Math.sin(now * 1.6 + i) * 0.04;
+  // up, down or through a pipe
+  const a = pup.spot;
+  if (!pup.riding) {
+    if (Math.abs(pup.x - colOf(a)) > 0.02) {
+      pup.x += Math.sign(colOf(a) - pup.x) * Math.min(Math.abs(colOf(a) - pup.x), WALK[pup.who] * seconds);
       return;
     }
-    const pup = pups[who];
-    const isMoving = pup.path.length > 0 && !pup.isHiding;
-    toy.group.scale.setScalar(1);
-    const jolt = shake > 0 ? Math.sin(now * 90) * 0.03 : 0;
-    toy.group.position.set(
-      pup.x + jolt,
-      pup.hop + (isMoving ? Math.abs(Math.sin(pup.walk * 5.5)) * 0.09 : 0),
-      -pup.y,
-    );
-    toy.tilt.rotation.z = isMoving ? Math.sin(pup.walk * 5.5) * 0.13 : Math.sin(now * 2 + i) * 0.02;
-    if (pup.zoom > 0 || pup.isRushing) toy.tilt.rotation.z -= pup.flip * 0.28; // leaning into it
-    toy.box.visible = !!pup.isHiding;
-    toy.picture.visible = !pup.isHiding && !(pup.safe > 0 && Math.floor(now * 12) % 2);
-    toy.ring.visible = who === chosen && !ending;
-    toy.ring.scale.setScalar(1 + Math.sin(now * 5) * 0.07);
-    if (ending?.kind === "vault") toy.group.position.y += Math.abs(Math.sin(now * 7 + i)) * 0.4;
-  });
-}
-function drawWords(pen) {
-  for (const one of floats) one.time += 1 / 60;
-  floats = floats.filter((one) => one.time < 1);
-  pen.textAlign = "center";
-  pen.font = '26px "Luckiest Guy", sans-serif';
-  pen.lineJoin = "round";
-  for (const { text, x, y, time: age } of floats) {
-    const at = board.spotOf(x, y);
-    at.y -= 50 + age * 30;
-    pen.globalAlpha = clamp(2 - age * 2);
-    pen.lineWidth = 7;
-    pen.strokeStyle = "#1a0d2e";
-    pen.fillStyle = "#ffe14a";
-    pen.strokeText(text, at.x, at.y);
-    pen.fillText(text, at.x, at.y);
+    pup.riding = { by: step.by, part: 0 };
+    if (step.by === "leap") sound.tone(220, 760, 0.35, 0.16, "sine");
   }
-  pen.globalAlpha = 1;
-  const box = $("bubble");
-  if (!bubble || !box) return;
-  if (time > bubble.until) return hush();
-  const pup = pups[bubble.who];
-  const at = board.headOf(bubble.who);
-  const half = box.offsetWidth / 2 + 8;
-  box.style.left = `${clamp(at.x, half, kit.size.wide - half)}px`;
-  box.style.top = `${Math.max(84 + box.offsetHeight, at.y - 8)}px`;
-}
-// On the first levels a hand shows you the first move.
-function showHand(pen, now) {
-  if (kit.level > 3 || moves > 0 || ending) return;
-  const i = plan.ways.findIndex((way) => way.a === plan.start[0] || way.b === plan.start[0]);
-  const { kind, tile, a, b } = plan.ways[i];
-  const who = BLOCKS[kind]?.who ?? chosen;
-  if (who !== chosen) {
-    const button = document.querySelector(`[data-pup="${who}"]`).getBoundingClientRect();
-    return drawHand(pen, button.left + button.width / 2, button.top + 20, "tap", now);
+  pup.riding.part = Math.min(1, pup.riding.part + seconds * CLIMB);
+  pup.x = mix(colOf(a), c, pup.riding.part);
+  pup.y = mix(floorOf(a), f, pup.riding.part);
+  pup.pose = step.by === "ladder" ? "walk" : "power";
+  if (pup.riding.part >= 1) {
+    if (pup.riding.by === "leap") pup.after = 0.35;
+    pup.riding = null;
+    arrive(pup);
   }
-  const room = a === plan.start[0] ? b : a;
-  const [x, y] = middleOf(room);
-  const at = board.spotOf(tile[0] === x ? x : x, y);
-  drawHand(pen, at.x, at.y, "tap", now);
+}
+function arrive(pup) {
+  pup.spot = pup.path.shift().to;
+  pup.x = colOf(pup.spot);
+  pup.y = floorOf(pup.spot);
+  still = 0;
+  const thing = plan.things.get(pup.spot);
+  if (thing?.kind === "treat" && !(state.treats & (1 << thing.number))) {
+    state.treats |= 1 << thing.number;
+    points += POINTS.treat;
+    pops.push({ kind: "treat", look: thing.look, x: pup.x, y: pup.y, time: 0 });
+    sound.good();
+    chat(isAllDone() ? "all" : "treat");
+    if (isAllDone()) {
+      state.levers = 15; // the lasers go off
+      state.cracks = 63; // and the cracked walls fall down
+      sound.win();
+      sound.tone(700, 1100, 0.6, 0.12, "square", 0.5);
+      if (SECONDS[kit.skill]) left = Math.min(left, 5 + GETAWAY[kit.skill] * plan.floors); // the vault is swinging shut
+      say(SECONDS[kit.skill] ? "ALARM! The vault is closing. Tap it and RUN!" : "ALARM! Every door is open. Tap the vault and RUN!", 5);
+    }
+    tip = null;
+  }
+  if (thing?.kind === "lever" && !(state.levers & (1 << thing.color))) {
+    state.levers |= 1 << thing.color;
+    sound.tone(500, 120, 0.3, 0.2, "square");
+    chat("lever");
+    tip = null;
+  }
+  if (thing?.kind === "button" && !pup.path.length) sound.tone(300, 200, 0.12, 0.2, "square");
+  if (hasPotion && pup.spot === plan.potion) {
+    hasPotion = false;
+    frozen = FREEZE_SECONDS;
+    sound.win();
+    say("Curia's potion! The robots are asleep.", 3);
+  }
+  if (tip && tip.spot === pup.spot && tip.who === pup.who) tip = null;
+}
+// ----- HIS MOVE -----
+function startPower(pup) {
+  pup.power = true;
+  pup.leapt = pup.time;
+  pup.rest = REST_SECONDS;
+  [() => sound.tone(260, 620, 0.25, 0.16, "sine"), () => sound.tone(110, 60, 0.35, 0.22, "sawtooth"), () => sound.tone(300, 1200, 0.25, 0.12, "sawtooth")][pup.who]();
+}
+const ROBOT_IS_NEAR = 4; // rooms
+function robotNear(pup) {
+  const far = (robot) => Math.abs(robot.x - pup.x);
+  return robots.filter((robot) => !robot.holds && !(robot.out > 0) && robot.floor === Math.round(pup.y) && far(robot) < ROBOT_IS_NEAR).sort((a, b) => far(a) - far(b))[0];
+}
+function usePower(pup) {
+  if (!isFree(pup) || pup.riding || pup.rest || pup.power) return;
+  const spot = pup.path[0]?.to ?? pup.spot;
+  // He always turns toward a robot that's close. Nobody wants to charge the wrong way.
+  const robot = robotNear(pup);
+  if (robot) {
+    pup.way = Math.sign(robot.x - pup.x) || pup.way;
+    pup.path = [];
+  }
+  // On a bouncy bed, Cody goes up (or back down).
+  const link = pup.who === 0 && !pup.path.length && plan.links.find((one) => one.kind === "leap" && (one.a === spot || one.b === spot));
+  if (link) return send(pup, link.a === spot ? link.b : link.a);
+  const from = robot ? pup.spot : spot;
+  const path = pup.path.slice(0, 1);
+  const held = heldNow();
+  for (let at = from, i = path.length; i < (robot ? REACH[2] : REACH[pup.who]); i++) {
+    const next = at + pup.way;
+    if (next < 0 || floorOf(next) !== floorOf(at)) break;
+    if (!isOpen(plan.gates[pup.way > 0 ? at : next], pup.who, held, asSeenBy(pup.who))) break;
+    path.push({ to: next, by: "walk" });
+    at = next;
+  }
+  startPower(pup);
+  pup.path = path;
+  still = 0;
+}
+// ----- THE CAGE AND THE EVIDENCE -----
+// Which pups can walk to this spot right now.
+const whoCanReach = (spot) =>
+  pups.filter((pup) => isFree(pup) && walkFrom(plan, pup.spot, pup.who, heldNow(), asSeenBy(pup.who)).has(spot)).map((pup) => pup.who);
+const cageOf = (pup) => robots.find((robot) => robot.holds === pup);
+// The cage shuts. FLASH! The photo lands at the far end of the floor.
+function lockUp(pup) {
+  const { from, to, floor } = cageOf(pup);
+  Object.assign(pup, { cage: true, scared: 0 });
+  const spot = floor * WIDE + (pup.x - from > to - pup.x ? from : to);
+  if (!photos.some((photo) => photo.spot === spot)) photos.push({ spot });
+  flash = 1;
+  const [helper] = whoCanReach(pup.spot);
+  if (kit.level <= LAST_LESSON && helper !== undefined) tip = { who: helper, spot: pup.spot, left: 12, isLesson: true };
+  sound.tone(180, 70, 0.25, 0.25, "square");
+  sound.hiss(4000, 0.25, 0.4);
+  if (active === pup.who) active = pups.find(isFree)?.who ?? active;
+  still = 0;
+}
+function setFree(pup) {
+  const robot = cageOf(pup);
+  robot.holds = null;
+  robot.out = OUT_SECONDS;
+  robot.sees = 0;
+  robot.isChasing = false;
+  pup.cage = false;
+  pup.pose = "joy";
+  pup.after = 0;
+  pops.push({ kind: "cage", x: pup.x, y: pup.y, time: 0 });
+  sound.good();
+  const [, words] = TALK.free[pup.who];
+  bubble = { who: pup.who, words, left: 2.4 };
+  tip = null;
+  still = 0;
+  if (pups.every(isFree)) regroupIfStuck();
+}
+// Somebody next to the cage breaks it open. If nobody can get there, it runs out of battery.
+function checkCage(robot, seconds) {
+  const pup = robot.holds;
+  if (!pup.cage) return;
+  robot.shutFor += seconds;
+  if (robot.shutFor > 0.6 && pups.some((one) => isFree(one) && !one.riding && one.spot === pup.spot)) return setFree(pup);
+  if ( whoCanReach(pup.spot).length) return;
+  if ((robot.held += seconds) < BATTERY) return;
+  setFree(pup);
+  say("Its battery ran out! The cage is open.", 3);
+}
+// A dog's way of destroying evidence. You get the heart back, too.
+function eat(photo) {
+  photos = photos.filter((one) => one !== photo);
+  hearts = Math.min(HEARTS[kit.skill], hearts + 1);
+  pops.push({ kind: "photo", x: colOf(photo.spot), y: floorOf(photo.spot), time: 0 });
+  sound.hiss(1600, 0.12, 0.3);
+  sound.good();
+  chat("ate");
+  tip = null;
+}
+// If nothing anybody does can work anymore, they all start again from the vault door.
+function regroupIfStuck() {
+  if (isAllDone() || !pups.every(isFree) || nextMoves() !== null) return;
+  for (const one of pups) Object.assign(one, { spot: HOME, x: 0, y: 0, path: [], push: 0 });
+  say("Dead end! Everybody back to the vault door.", 3);
+}
+
+// On a computer. Each press goes one room over.
+let wasDown = new Set();
+function readKeys() {
+  const { keys } = kit;
+  const isNew = (...names) => names.some((name) => keys.has(name) && !wasDown.has(name));
+  for (const i of [0, 1, 2]) if (isNew(String(i + 1))) choose(i);
+  const pup = pups[active];
+  if (isNew(" ", "Shift")) usePower(pup);
+  const press = (c, f) => {
+    still = 0;
+    const c2 = colOf(pup.spot) + c;
+    if (c2 >= 0 && c2 < WIDE) send(pup, pup.spot + c + f * WIDE);
+  };
+  const isHeld = (...names) => names.some((name) => keys.has(name));
+  if (!pup.path.length && isFree(pup)) {
+    if (isHeld("ArrowLeft", "a")) isWayFree(pup, -1) ? press(-1, 0) : isNew("ArrowLeft", "a") && press(-1, 0);
+    else if (isHeld("ArrowRight", "d")) isWayFree(pup, 1) ? press(1, 0) : isNew("ArrowRight", "d") && press(1, 0);
+    else if (isNew("ArrowUp", "w")) useLink(pup, 1);
+    else if (isNew("ArrowDown", "s")) useLink(pup, -1);
+  }
+  wasDown = new Set(keys);
+}
+const isWayFree = (pup, way) => {
+  const gate = plan.gates[way > 0 ? pup.spot : pup.spot - 1];
+  return isOpen(gate, pup.who, heldNow(), asSeenBy(pup.who));
+};
+function useLink(pup, way) {
+  const link = plan.links.find(({ a, b }) => (way > 0 ? a : b) === pup.spot);
+  if (link) send(pup, way > 0 ? link.b : link.a);
+}
+
+// =====================================================================
+// THE ROBOTS
+// =====================================================================
+function moveRobot(robot, seconds) {
+  if (robot.holds) return; // it is a cage right now
+  if (frozen > 0) return void (robot.sees = 0);
+  if (robot.out > 0) return void (robot.out -= seconds);
+  const rammer = pups[1];
+  if (isFree(rammer) && rammer.power && Math.round(rammer.y) === robot.floor && Math.abs(rammer.x - robot.x) < 0.6) {
+    robot.out = OUT_SECONDS;
+    robot.sees = 0;
+    points += POINTS.robot;
+    sound.hiss(300, 0.3, 0.4);
+    return chat("robot");
+  }
+  if (robot.isChasing || (!robot.sees && robot.wait <= 0)) {
+    robot.x += robot.way * seconds * (robot.isChasing ? CHASE[kit.skill] : mix(0.9, 1.4, kit.hard) * (isAllDone() ? ALARM : 1));
+    if (robot.x > robot.to || robot.x < robot.from) {
+      robot.isChasing = false;
+      robot.x = clamp(robot.x, robot.from, robot.to);
+      robot.way *= -1;
+      robot.wait = 0.6;
+    }
+  } else if (!robot.sees) robot.wait -= seconds;
+  let who = null;
+  for (const pup of pups) {
+    if (!isFree(pup) || pup.riding || pup.power || Math.round(pup.y) !== robot.floor) continue;
+    // Bump into him and he has you, even from behind. Only a box is safe.
+    if (Math.abs(pup.x - robot.x) < TOUCH && !isHidden(pup)) {
+      robot.sees = 0;
+      robot.isChasing = false;
+      robot.wait = 0.8;
+      return caught(pup, robot);
+    }
+    const ahead = (pup.x - robot.x) * robot.way;
+    if (ahead < 0 || ahead > SEES[kit.skill]) continue;
+    if (pup.x < robot.from - 0.45 || pup.x > robot.to + 0.45) continue; // there's a wall between
+    if (isHidden(pup)) continue;
+    who = pup;
+  }
+  if (!who) {
+    robot.sees = Math.max(0, robot.sees - seconds * 2);
+    if (!robot.sees) robot.isChasing = false; // lost you
+    return;
+  }
+  if (!robot.sees) sound.tone(620, 940, 0.16, 0.16, "square");
+  robot.sees = Math.min(NOTICE[kit.skill], robot.sees + seconds);
+  if (robot.sees < NOTICE[kit.skill] || robot.isChasing) return;
+  robot.isChasing = true;
+  sound.tone(300, 900, 0.25, 0.18, "sawtooth");
+}
+export const isHiddenIn = (plan, pup) => !pup.path.length && plan.boxes.includes(pup.spot);
+const isHidden = (pup) => isHiddenIn(plan, pup);
+// The robot folds open into a cage around him, and takes his picture.
+function caught(pup, robot) {
+  const spot = robot.floor * WIDE + clamp(Math.round(pup.x), robot.from, robot.to);
+  Object.assign(pup, { spot, x: colOf(spot), y: robot.floor, path: [], push: 0, power: false, riding: null, pose: "scared", scared: TURNS_INTO_CAGE });
+  Object.assign(robot, { x: colOf(spot), holds: pup, held: 0, shutFor: 0 });
+  tip = null;
+  hearts--;
+  timesSeen++;
+  const [, words] = TALK.seen[pup.who];
+  bubble = { who: pup.who, words, left: 2 };
+  sound.tone(880, 440, 0.5, 0.2, "square");
+  sound.tone(880, 440, 0.5, 0.2, "square", 0.3);
+  if (isAllDone() && SECONDS[kit.skill]) left += MORE_TIME;
+  if (hearts <= 0 || !pups.some(isFree)) return lose("robot");
+  say(`${NAMES[pup.who]} got caught! Break him out, and eat that photo.`, 5);
+}
+
+// =====================================================================
+// HINTS
+// =====================================================================
+function nextMoves() {
+  const spots = pups.map((pup) => (pup.path.length ? pup.path.at(-1).to : pup.spot));
+  return solve(plan, { spots, ...state }, 90000);
+}
+function showNextMove() {
+  const inCage = pups.find((pup) => pup.cage);
+  if (inCage) {
+    const [who] = whoCanReach(inCage.spot);
+    if (who === undefined) return;
+    active = who;
+    tip = { who, spot: inCage.spot, left: 9 };
+    return say(`${NAMES[who]}: free ${NAMES[inCage.who]}!`, 5);
+  }
+  if (isAllDone() && photos.length) {
+    const [who] = whoCanReach(photos[0].spot);
+    if (who === undefined) return void (photos = []);
+    active = who;
+    tip = { who, spot: photos[0].spot, left: 9 };
+    return say(`The evidence! ${NAMES[who]}: eat that photo, then run!`, 5);
+  }
+  if (isAllDone()) {
+    tip = { who: active, spot: HOME, left: 9 };
+    return say("The vault is open! Tap it and run", 5);
+  }
+  const moves = nextMoves();
+  if (!moves?.length) return;
+  const { who, to, why } = moves[0];
+  tip = { who, spot: to, left: 9 };
+  active = who;
+  still = 0;
+  const what = { button: "stand on the button. It opens the door", lever: "pull the lever. It stops the laser", treat: "get the treat", crack: "charge the cracked wall", home: "back to the vault door" }[why];
+  say(`${NAMES[who]}: ${what}`, 5);
+}
+
+// =====================================================================
+// THE END OF A LEVEL
+// =====================================================================
+let why = "";
+function win() {
+  phase = "win";
+  phaseTime = 0;
+  for (const pup of pups) pup.pose = "joy";
+  if (!timesSeen) points += POINTS.unseen;
+  if (SECONDS[kit.skill]) points += Math.floor(left) * POINTS.second;
+  points = Math.max(0, points - hints * POINTS.hint);
+  sound.win();
+  chat("win");
+}
+function lose(how) {
+  why = how;
+  phase = "lost";
+  phaseTime = 0;
+  for (const pup of pups) pup.pose = "scared";
+  sound.bad();
+}
+function finish() {
+  if (phaseTime < 1.7) return;
+  const { run } = kit;
+  const isWin = phase === "win";
+  phase = "over";
+  if (isWin) {
+    run.treats += plan.treats.length;
+    run.quiet = timesSeen ? 0 : run.quiet + 1;
+    if (!hints) run.solo++;
+    builtFor = "";
+    return kit.won({
+      heading: timesSeen ? "Got the goods" : "Nobody saw a thing",
+      lines: [`${plan.treats.length} treats, and all three pups made it out.`, SECONDS[kit.skill] && `${Math.floor(left)} seconds to spare`, hints && `Hints: ${hints}`].filter(Boolean).join("\n"),
+      points,
+    });
+  }
+  if (phase === "over" && why) {
+    const words = why === "time" ? (isAllDone() ? "The vault shut with you in it." : "The guard came back from lunch.") : "The robots carried everybody outside. Gently.";
+    why = "";
+    kit.lost({ heading: "Busted", lines: words });
+  }
 }
 
 const kit = begin(game);
+const route = (pup, spot) => {
+  const from = walkFrom(plan, pup.spot, pup.who, heldNow(), asSeenBy(pup.who));
+  if (!from.has(spot)) return null;
+  const path = [];
+  for (let at = spot; from.get(at); at = from.get(at).spot) path.unshift({ to: at, by: from.get(at).by });
+  return path;
+};
+kit.state = () => ({ route, photos, plan, pups, robots, state, phase, hearts, left, active, send, choose, usePower, solve, tip, showNextMove, middleOf: art.middleOf, buttonOf: art.buttonOf }); // for testing

@@ -65,12 +65,12 @@
      Orbit Suck is space, no forced crossover look). Gold stays only
      as the subtle brand accent; the title page keeps its own
      black-and-gold styling below, untouched. */
-  --bg: #02040d;
-  --surface: rgba(10, 16, 38, 0.82);
-  --surface-2: rgba(125, 211, 252, 0.12);
-  --text: #f4f7ff;
-  --dim: #a8b8d8;
-  --border: rgba(148, 184, 255, 0.28);
+  --bg: #080312;
+  --surface: rgba(26, 10, 48, 0.82);
+  --surface-2: rgba(190, 120, 255, 0.12);
+  --text: #fbf5ff;
+  --dim: #cdb6e6;
+  --border: rgba(176, 112, 255, 0.28);
   --accent: #e3b83b;
   --on-accent: #241a02;
   --rail: #d4af37;
@@ -177,8 +177,9 @@
 .shake-x { animation: shake-x 220ms ease-in-out; }
 .banner-pop { animation: banner-pop 1400ms ease-out forwards; }
 .speech-in { animation: speech-in 180ms ease-out; }
-.emote-pop { animation: emote-pop 1500ms ease-out forwards; }
+.emote-pop { animation: emote-pop 1900ms ease-out forwards; }
 .fact-pop { animation: fact-pop 13000ms ease-out forwards; }
+.lesson-pop { animation: speech-in 260ms ease-out; }
 .splash-in { animation: splash-in 520ms cubic-bezier(0.2, 0.7, 0.3, 1); }
 .title-glow { animation: title-glow 2600ms ease-in-out infinite; }
 .launch-up { animation: launch-up 420ms cubic-bezier(0.2, 0.7, 0.3, 1); }
@@ -214,57 +215,10 @@
   text-transform: uppercase;
 }
 
-/* The splash title keeps its Saved by the Bell–style wild lettering —
-   chunky block letters tilted and staggered one by one (transforms
-   in the component), thick outlines, hard offset shadows — recolored
-   black & gold to match the game: ORBIT in polished gold with a black
-   outline and a deep bronze echo, SUCK bigger in black marble with a
-   gold outline and a bright gold echo. The whole lockup leans a few
-   degrees into the ring's diagonal. */
-.game-title {
-  font-family: "Bungee", "Arial Black", system-ui, sans-serif;
-  text-transform: uppercase;
-  transform: translate(-50%, -52%) rotate(-3deg);
-}
-.game-title-line {
-  display: block;
-  line-height: 0.98;
-  white-space: nowrap;
-  filter:
-    drop-shadow(0.045em 0.05em 0 #000000)
-    drop-shadow(0.095em 0.105em 0 rgba(122, 82, 10, 0.95));
-}
-.game-title-letter {
-  display: inline-block;
-  background-image: linear-gradient(
-    180deg,
-    #fffbe8 0%,
-    #ffedb0 26%,
-    #f5c542 52%,
-    #d98e06 78%,
-    #8a5a04 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-stroke: 0.055em #050403;
-}
-.game-title-line-suck {
-  filter:
-    drop-shadow(0.045em 0.05em 0 #000000)
-    drop-shadow(0.095em 0.105em 0 rgba(212, 160, 32, 0.95));
-}
-.game-title-line-suck .game-title-letter {
-  background-image: linear-gradient(
-    180deg,
-    #57492e 0%,
-    #2a2113 34%,
-    #100c06 62%,
-    #050403 86%,
-    #000000 100%
-  );
-  -webkit-text-stroke: 0.05em #e9c558;
-}
+/* The name on the title page: a picture that floats a little inside the ring. */
+.title-name { transform: translateX(-50%); animation: title-floats 5s ease-in-out infinite alternate; filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.9)); }
+@keyframes title-floats { from { transform: translate(-50%, 1.5%) rotate(-2.2deg); } to { transform: translate(-50%, -2.5%) rotate(1.4deg); } }
+@media (prefers-reduced-motion: reduce) { .title-name { animation: none; } }
 
 /* Polished gold lettering for headings and score numbers. */
 .gold-text {
@@ -287,39 +241,6 @@
   text-shadow:
     0 2px 0 rgba(0, 0, 0, 0.9),
     0 0 14px rgba(240, 188, 46, 0.85);
-}
-
-/* Ronald's gold ring video, composited around the title. The frame
-   edges feather into the starfield, and the front copy fades in over
-   the letters instead of ending at a hard clip line, so the ring's
-   front arc crosses SUCK with no seam. The black background is
-   normally already gone: gold-ring-loop-smooth-alpha.webm carries the key baked
-   into its own alpha channel (alpha from the red channel, softened),
-   so the browser just decodes and composites it — no per-frame
-   filtering. Browsers without VP9-alpha support (Safari) fall back
-   to the MP4 with mix-blend-mode: screen (.ring-video-screen): the
-   clip is gold on pure black, so screen blending drops the black
-   exactly, and the blend is a single GPU composite. The earlier
-   fallback ran the MP4 through a live SVG key filter instead;
-   Safari rasterizes SVG filters on the CPU per frame, which was
-   the iPhone stutter — the filter is gone for good. */
-.ring-video {
-  transform: scale(1.16);
-  -webkit-mask-image: radial-gradient(ellipse 108% 98% at 50% 50%, black 58%, transparent 99%);
-  mask-image: radial-gradient(ellipse 108% 98% at 50% 50%, black 58%, transparent 99%);
-}
-.ring-video-screen {
-  mix-blend-mode: screen;
-}
-.ring-video-front {
-  -webkit-mask-image:
-    radial-gradient(ellipse 108% 98% at 50% 50%, black 58%, transparent 99%),
-    linear-gradient(to bottom, transparent 48%, black 72%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    radial-gradient(ellipse 108% 98% at 50% 50%, black 58%, transparent 99%),
-    linear-gradient(to bottom, transparent 48%, black 72%);
-  mask-composite: intersect;
 }
 
 /* Black marble: near-black stone with faint pale/gold veining and a
@@ -346,14 +267,14 @@
 /* Starlight glass panel: deep blue, translucent, hairline light edge. */
 .space-panel {
   background-image:
-    linear-gradient(180deg, rgba(148, 184, 255, 0.10), transparent 34%),
+    linear-gradient(180deg, rgba(176, 112, 255, 0.10), transparent 34%),
     radial-gradient(120% 90% at 50% 0%, rgba(124, 58, 237, 0.14), transparent 55%),
-    linear-gradient(180deg, rgba(13, 20, 48, 0.86), rgba(4, 7, 22, 0.90));
-  border: 1px solid rgba(148, 184, 255, 0.24);
+    linear-gradient(180deg, rgba(34, 12, 62, 0.86), rgba(12, 4, 24, 0.90));
+  border: 1px solid rgba(176, 112, 255, 0.24);
   box-shadow:
-    inset 0 1px 0 rgba(219, 234, 254, 0.16),
+    inset 0 1px 0 rgba(240, 222, 255, 0.16),
     0 24px 60px rgba(0, 0, 0, 0.6),
-    0 0 44px rgba(56, 89, 199, 0.16);
+    0 0 44px rgba(110, 40, 190, 0.16);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -369,19 +290,19 @@
 .space-primary:active { filter: brightness(1.07); }
 /* Secondary action: starlight glass. */
 .space-ghost {
-  background-image: linear-gradient(180deg, rgba(148, 184, 255, 0.14), rgba(13, 20, 48, 0.55) 55%, rgba(4, 7, 22, 0.7));
-  border: 1px solid rgba(148, 184, 255, 0.30);
-  box-shadow: inset 0 1px 0 rgba(219, 234, 254, 0.18), 0 10px 26px rgba(0, 0, 0, 0.5);
-  color: #dbeafe;
+  background-image: linear-gradient(180deg, rgba(176, 112, 255, 0.14), rgba(34, 12, 62, 0.55) 55%, rgba(12, 4, 24, 0.7));
+  border: 1px solid rgba(176, 112, 255, 0.30);
+  box-shadow: inset 0 1px 0 rgba(240, 222, 255, 0.18), 0 10px 26px rgba(0, 0, 0, 0.5);
+  color: #f0deff;
 }
-.space-ghost:active { background-color: rgba(125, 211, 252, 0.16); }
+.space-ghost:active { background-color: rgba(190, 120, 255, 0.16); }
 /* Circular glass button (header controls, home). */
 .space-dial {
   border-radius: 9999px;
-  background-image: radial-gradient(circle at 50% 30%, rgba(148, 184, 255, 0.28), rgba(10, 16, 38, 0.88) 70%);
-  border: 1px solid rgba(148, 184, 255, 0.34);
-  box-shadow: inset 0 1px 0 rgba(219, 234, 254, 0.22), 0 8px 22px rgba(0, 0, 0, 0.55);
-  color: #dbeafe;
+  background-image: radial-gradient(circle at 50% 30%, rgba(176, 112, 255, 0.28), rgba(26, 10, 48, 0.88) 70%);
+  border: 1px solid rgba(176, 112, 255, 0.34);
+  box-shadow: inset 0 1px 0 rgba(240, 222, 255, 0.22), 0 8px 22px rgba(0, 0, 0, 0.55);
+  color: #f0deff;
 }
 .space-dial:active { filter: brightness(1.2); }
 /* A gravity beam: a narrow shaft of light down the middle of the
@@ -396,7 +317,7 @@
   position: absolute;
   inset: 0 16%;
   border-radius: 9999px;
-  background-image: linear-gradient(90deg, transparent 0%, rgba(125, 211, 252, 0.10) 32%, rgba(191, 219, 254, 0.20) 50%, rgba(125, 211, 252, 0.10) 68%, transparent 100%);
+  background-image: linear-gradient(90deg, transparent 0%, rgba(190, 120, 255, 0.10) 32%, rgba(224, 190, 255, 0.20) 50%, rgba(190, 120, 255, 0.10) 68%, transparent 100%);
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, black 16%, black 84%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0%, black 16%, black 84%, transparent 100%);
   pointer-events: none;
@@ -430,7 +351,7 @@
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
-.portal-spin { animation: portal-spin 18s linear infinite; }
+.portal-spin { animation: portal-spin 9s linear infinite reverse; }
 .portal-spin-slow { animation: portal-spin 55s linear infinite reverse; }
 @keyframes portal-sym-sway {
   0%, 100% { transform: translate(-50%, -50%) rotate(-2.5deg) scale(1); }
@@ -485,24 +406,6 @@
   }
 }
 
-/* ===== TITLE SCREEN: NO BLACK BOX BEHIND THE RING =====
-   iPhones play a ring video with a black background. "Screen"
-   blending hides that black, but only when the video is allowed to
-   blend with the marble behind it. The z-index numbers on these
-   layers sealed the video off from the marble, so the black showed.
-   Setting z-index to auto unseals them. The layers still stack in
-   the right order: back of ring, title, front of ring. */
-.black-marble:has(.ring-video-screen) .splash-in,
-.black-marble:has(.ring-video-screen) .game-title,
-.black-marble:has(.ring-video-screen) div:has(> .ring-video-screen) {
-  z-index: auto;
-}
-/* The short fade-in would seal the layers again and flash the black
-   box for half a second, so iPhones skip it. */
-.black-marble:has(.ring-video-screen) .splash-in {
-  animation: none;
-}
-
 /* ===== TITLE SCREEN, PHONE SIDEWAYS =====
    A phone on its side isn't tall enough to stack everything, so the
    ring goes on the left and the words and the button on the right. */
@@ -523,6 +426,23 @@
   .black-marble .splash-in > div:nth-of-type(1) > :nth-child(2) { display: none; }
   .black-marble .splash-in > div:nth-of-type(1) > :nth-child(3) { grid-area: 2 / 2; align-self: end; width: auto; margin: 0 0 14px; }
   .black-marble .splash-in > div:nth-of-type(2) { grid-area: 3 / 2; margin: 0 0 54px; }
-  .black-marble .game-title .game-title-line { font-size: min(6.6vw, 15vh); }
-  .black-marble .game-title .game-title-line-suck { font-size: min(8.3vw, 19vh); }
+}
+
+/* ===== THE GAME, PHONE SIDEWAYS =====
+   The lanes get the whole left side, and everything else goes on the right. */
+@media (orientation: landscape) and (max-height: 560px) {
+  main:has(> section[aria-label="Your grid"]) {
+    display: grid;
+    grid-template: auto auto 1fr auto / 1.25fr 1fr;
+    column-gap: 18px;
+    max-width: none;
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  }
+  main > section[aria-label="Your grid"] { grid-area: 1 / 1 / 5 / 2; min-height: 0; margin: 8px 0 2px; }
+  main > section[aria-label="Scoreboard"] { grid-area: 2 / 2; }
+  main > section[aria-label="Your orbit of planets"] { grid-area: 3 / 2; align-self: center; min-width: 0; }
+  main > section[aria-label="Game controls"] { grid-area: 4 / 2; }
+  main > section[aria-label="Mission Control messages"] { display: none; }
+  main > div:first-child { grid-area: 1 / 2; height: 46px; padding-top: 6px; }
+  .emote-pop { bottom: 8px; right: 41%; }
 }

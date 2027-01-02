@@ -5,12 +5,8 @@
 @font-face { font-family: "Pixelify Sans"; src: url(../../assets/fonts/silkscreen.woff2); font-display: swap; unicode-range: U+2B-2D, U+30-39; size-adjust: 82%; }
 :root { --letters: "Silkscreen", monospace; --edge: 2px 0 #0b0a14, -2px 0 #0b0a14, 0 2px #0b0a14, 0 -2px #0b0a14; }
 body, button, #say, .foot, [data-visitors] { font-family: "Pixelify Sans", system-ui, sans-serif; font-size: 18px; }
-.name { line-height: 0.88; letter-spacing: -.06em; text-transform: uppercase; --name-in-ring: .17; }
-#title .name { font-size: clamp(44px, 14cqw, 80px); }
 /* Gold, like the ring. */
-.name span { background: linear-gradient(#fffbe3 12%, #ffe58a 12% 34%, #f2bd3c 34% 58%, #b97a14 58% 82%, #8a5508 82%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(3px 0 0 #0b0704) drop-shadow(-3px 0 0 #0b0704) drop-shadow(0 -3px 0 #0b0704) drop-shadow(0 4px 0 #8a5a10) drop-shadow(0 3px 0 #3a2204) drop-shadow(0 3px 0 #0b0704); }
 /* The start page has gold buttons. Blue is for flying. */
-#skills .main { background: #f2bd3c; color: #1a1005; text-shadow: none; box-shadow: inset 0 -5px 0 #a8701a, inset 0 4px 0 #ffe58a, 0 0 0 4px #0b0a14; }
 .middle h2 { font-size: clamp(30px, 8.5cqw, 48px); line-height: 1; color: #9bdcf0; }
 button { border-radius: 0; }
 .main { background: #4a8fd0; color: #fff; text-shadow: 2px 2px 0 #1a2346; box-shadow: inset 0 -5px 0 #1a2346, inset 0 4px 0 #9bdcf0, 0 0 0 4px #0b0a14; font-size: 19px; }
@@ -68,10 +64,16 @@ button { border-radius: 0; }
 #radio.low { top: 46%; }
 @keyframes call { from { transform: scaleY(.05); opacity: 0; } }
 #radio .call { flex: none; display: grid; width: 92px; height: 92px; place-items: center; overflow: hidden; background: repeating-linear-gradient(rgba(74, 143, 208, .5) 0 2px, rgba(26, 35, 70, .6) 2px 4px); box-shadow: 0 0 0 3px #0b0a14, 0 0 0 5px #4a8fd0; }
+/* Mjolnir and Fenrir are ships, so you see the ship. */
+.face.robot { background-image: url(ships.png); }
 #radio .face { --size: 80px; } #radio.talking .face { transform: translateY(2px); }
 #radio p { margin: 0; flex: 1; font-size: 21px; line-height: 1.05; color: #fff; text-shadow: 2px 0 #0b0a14, -2px 0 #0b0a14, 0 2px #0b0a14, 0 -2px #0b0a14, 2px 2px #0b0a14, -2px 2px #0b0a14, 0 0 9px #0b0a14, 0 0 9px #0b0a14; }
 #radio b { display: block; color: #ffe27a; font-size: 17px; }
 #radio.mjolnir p span, #radio.fenrir p span { color: #9bdcf0; } #radio:is(.mjolnir, .fenrir) .face { --size: 78px; }
+/* The Heal button. It has to sit on top of the game, or nobody can touch it. */
+#curia { position: fixed; z-index: 4; left: 10px; bottom: max(12px, var(--safe-bottom)); width: 78px; min-height: 80px; padding: 4px 2px 6px; gap: 1px; background: #7a2c50; color: #fff; box-shadow: 0 0 0 4px #0b0a14, inset 0 0 0 3px #e86a7c; touch-action: none; }
+#curia.hurt { animation: heal-me .45s ease-in-out infinite alternate; }
+@keyframes heal-me { to { transform: scale(1.12); background: #c23b6a; } }
 #curia .face { --size: 42px; } #curia b { font: 400 14px/1 "Silkscreen", monospace; }
 #curia i { position: absolute; right: 5px; top: 4px; font: 400 16px/1 "Silkscreen", monospace; text-shadow: var(--edge); }
 
@@ -80,7 +82,6 @@ button { border-radius: 0; }
 #open-box img { image-rendering: pixelated; width: 44px; height: 44px; }
 
 @container (orientation: landscape) and (max-height: 560px) {
-  #title .name { font-size: clamp(36px, 7cqw, 66px); }
   #port { left: auto; right: 0; top: 54px; width: 54cqw; max-width: none; margin: 0; padding: 0 max(8px, var(--safe-right)) 8px 0; display: grid; grid-template-rows: auto 1fr; }
   #port nav button { min-height: 44px; grid-template-columns: auto auto; gap: 5px; padding: 2px 4px; font-size: 13px; } #port nav .face { --size: 36px; }
   .page { min-height: 0; padding: 7px; gap: 6px; }
@@ -97,3 +98,9 @@ button { border-radius: 0; }
 .cody .part .own { grid-column: 1 / 3; }
 /* On a computer, the shop goes on the right so it doesn't cover the crew. */
 @container (min-width: 900px) and (min-height: 521px) { #port { left: auto; right: 24px; margin: 0; width: min(46cqw, 560px); } }
+/* The name on the title page: how wide, and how high it sits in the ring. */
+.ring-and-name { --name-wide: 64%; --name-low: 40%; }
+#skills .main { --skill-size: 16px; }
+/* Level 1: the easy job is the one to start with. */
+.first [data-job="0"] { animation: start-here 1s ease-in-out infinite alternate; }
+@keyframes start-here { to { box-shadow: 0 0 0 4px #0b0a14, 0 0 0 8px #ffe27a; } }

@@ -3,8 +3,8 @@
 // =====================================================================
 // It gets everything it needs from game.js in one package, called now.
 import { clamp, mix, between } from "../kit/kit.js";
-import { C, screen, showScreen, dot, box, line, disc, bumps, paste, drawPerson } from "../kit/pixels.js";
-import { lamps } from "./places.js";
+import { C, screen, showScreen, dot, box, line, disc, bumps, paste, loadSheet, pasteCell } from "../kit/pixels.js";
+import { lamps, isReady, paintFar, paintLedge } from "./places.js";
 import { face } from "../kit/faces.js";
 import { POWERS } from "./powers.js";
 
@@ -13,18 +13,20 @@ let now, time;
 
 function paintPlace(place, v) {
   const size = [screen.wide, screen.high, v.ledgeY, v.ground].join();
-  if (painted?.place === place && painted.size === size) return;
-  place.paint(v);
+  if (painted?.place === place && painted.size === size) return true;
+  if (!isReady(place)) return false;
+  paintFar(place, v);
   const behind = screen.dots.slice();
-  place.ledge(v);
+  paintLedge(place, v);
   painted = { place, size, behind, whole: screen.dots.slice() };
+  return true;
 }
 
 export function drawArcade(pen, everything) {
   now = everything;
   time = performance.now() / 1000;
   const { v, X, place, isOn } = now;
-  paintPlace(place, v);
+  if (!paintPlace(place, v)) return showScreen(pen); // the pictures are still loading
   screen.dots.set(painted.whole);
   if (!isOn) {
     place.moving(v, time);
@@ -49,14 +51,14 @@ export function drawArcade(pen, everything) {
   drawPowers(v);
   const words = now.notes.map((note) => ({
     text: note.text,
-    color: note.color,
+    color: note.color === "gold" ? "white" : note.color, // gold disappears in front of a sunset
     x: clamp(X(note.x), note.text.length * 4, screen.wide - note.text.length * 4),
-    y: v.blanketY - 42 - note.row * 12 - note.time * 12,
+    y: v.blanketY - 42 - note.row * 17 - note.time * 12,
   }));
   const jolt = () => (now.shake > 0 ? Math.round(between(-1, 1)) * screen.zoom : 0);
   pen.save();
   pen.translate(jolt(), jolt());
-  showScreen(pen, words, '8px "Press Start 2P"');
+  showScreen(pen, words, '16px "Jersey 10"', true);
   pen.restore();
 }
 // Everybody who is in the blanket right now. It can be two.
@@ -99,53 +101,27 @@ function drawSpot(v, one) {
 }
 
 // ----- THE TWO RESCUERS AND THE BLANKET -----
-const FIRST = {
-  skin: C.honey,
-  dark: C.amber,
-  hair: C.bark,
-  shirt: C.red,
-  shade: C.brick,
-  stripe: C.lemon,
-  pants: C.navy,
-  gloves: C.gold,
-};
-
+// people.png: eight drawings of Ronald, then four each of Dusty, Cody, Harrison and Curia.
+const people = loadSheet("people.png", 48, 46);
+const flyer = loadSheet("flying-dusty.png", 40, 38);
+const RESCUE = { ready: 0, run: 1, pull: 2, dizzy: 3 };
+const RONALD = { walk: 4, fall: 5, sit: 6, run: 7, dizzy: 3 };
+const CREW = Object.fromEntries(
+  ["dusty", "cody", "harrison", "curia"].map((name, i) => [
+    name,
+    { walk: 8 + i * 4, run: 8 + i * 4, fall: 9 + i * 4, sit: 10 + i * 4, dizzy: 11 + i * 4 },
+  ]),
+);
 function drawRescuer(v, one, i) {
   const side = i ? -1 : 1; // which way he faces
-  const { tight } = now;
-  const step = Math.abs(one.speed) > 0.03 ? Math.sin(time * 18 + i) * 3 : 0;
-  const x = Math.round(now.X(one.x)) - side * 9;
-  const lean = Math.round(-tight * 3);
-  const handY = now.numb > 0 ? -5 : -Math.round(now.TALL * now.HOLD) + 1;
-  const bend = (1 - tight) * 3; // loose arms hang a little
-
-  drawPerson(x, v.ground, FIRST, {
-    arms: [
-      [
-        [lean + 1, handY + 3 + bend],
-        [9, handY],
-      ],
-      [
-        [lean + 5, handY + 4 + bend],
-        [9, handY + 1],
-      ],
-    ],
-    legs: [
-      [
-        [-3 - step * 0.5 - tight * 2, -5],
-        [-3 - step - tight * 3, -1],
-      ],
-      [
-        [2 + step * 0.5, -5],
-        [2 + step + tight * 2, -1],
-      ],
-    ],
-    lean,
-    face: face(now.numb > 0 ? "dizzy" : tight > 0.8 ? "angry" : "smug", 28),
-    isFlipped: i === 1,
-  });
+  const isRunning = Math.abs(one.speed) > 0.03;
+  const step = Math.floor(time * 9 + i) % 2;
+  const pose =
+    now.numb > 0 ? "dizzy" : isRunning && step ? "run" : now.tight > 0.8 ? "pull" : "ready";
+  const x = Math.round(now.X(one.x)) - side * 13; // his hands are on the blanket
+  pasteCell(people, RESCUE[pose], x, v.ground + 1 - (isRunning ? step : 0), { isFlipped: i === 1 });
   if (now.powers.helmet) {
-    const top = v.ground - 41;
+    const top = v.ground - 45;
     box(x - 11, top + 7, 23, 3, C.black);
     box(x - 10, top + 7, 21, 2, C.gold);
     for (let k = 0; k < 7; k++)
@@ -169,152 +145,53 @@ function drawBlanket(v, landed) {
 }
 
 // ----- PEOPLE -----
-function poseOf(one, s) {
+function poseOf(one) {
   const { v } = now;
   const deep = v.ground - v.blanketY;
-  const walking = {
-    arms: [
-      [
-        [-5, -12],
-        [-5 - s * 2, -8],
-      ],
-      [
-        [4, -12],
-        [4 + s * 2, -8],
-      ],
-    ],
-    legs: [
-      [
-        [-1 + s, -5],
-        [-1 + s * 3, -1],
-      ],
-      [
-        [-s, -5],
-        [-s * 3, -1],
-      ],
-    ],
-  };
-  const sitting = {
-    arms: [
-      [
-        [-8, -14],
-        [-11, -18],
-      ],
-      [
-        [7, -14],
-        [10, -18],
-      ],
-    ],
-    legs: [
-      [
-        [-4, -6],
-        [-7, -3],
-      ],
-      [
-        [3, -6],
-        [6, -3],
-      ],
-    ],
-  };
-  const shocked = {
-    arms: [
-      [
-        [-7, -12],
-        [-10, -13],
-      ],
-      [
-        [6, -12],
-        [9, -13],
-      ],
-    ],
-    legs: [
-      [
-        [-2, -5],
-        [-3, -1],
-      ],
-      [
-        [1, -5],
-        [2, -1],
-      ],
-    ],
-  };
-  const falling = {
-    arms: [
-      [
-        [-8, -15],
-        [-11 + s, -20],
-      ],
-      [
-        [7, -15],
-        [10 - s, -20],
-      ],
-    ],
-    legs: [
-      [
-        [-4, -6],
-        [-5 + s * 1.5, -2],
-      ],
-      [
-        [3, -6],
-        [5 + s * 1.5, -3],
-      ],
-    ],
-  };
+  const step = Math.floor(time * 7 + one.name) % 2;
+  const walking = step ? "run" : "walk";
   switch (one.doing) {
     case "walk":
-      return { feet: v.ledgeY - now.hopOver(one), pose: walking, feeling: "smug" };
+      return { feet: v.ledgeY + 1 - step - now.hopOver(one), pose: walking };
     case "uhoh":
-      return { feet: v.ledgeY + Math.round(Math.random()), pose: shocked, feeling: "hype" };
+      return { feet: v.ledgeY + 1 + Math.round(Math.random()), pose: "fall" };
     case "fall":
-      return { feet: mix(v.ledgeY, v.blanketY, one.fell), pose: falling, feeling: "hype" };
-    case "off": {
-      const isDown = one.depth >= 0.95;
-      const pose = isDown ? { ...walking, arms: one.isSoft ? sitting.arms : walking.arms } : sitting;
-      return { feet: v.blanketY + deep * one.depth, pose, feeling: one.isSoft ? "hype" : "angry" };
-    }
-    case "dizzy":
+      return { feet: mix(v.ledgeY, v.blanketY, one.fell) + 4, pose: "fall" };
+    case "off":
       return {
-        feet: v.ground,
-        pose: one.time < 1.6 ? sitting : { ...walking, lean: Math.round(s * 2) },
-        feeling: "dizzy",
+        feet: v.blanketY + deep * one.depth + 1 - step,
+        pose: one.depth >= 0.95 ? walking : "sit",
       };
+    case "dizzy":
+      return { feet: v.ground + 1, pose: one.time < 2.4 ? "dizzy" : walking };
     case "carried":
-      return { feet: v.ground - 6 - one.time * 95, pose: falling, feeling: "hype" };
+      return { feet: v.ground - 6 - one.time * 95, pose: "sit" };
     default: // in the blanket, or thrown off it
       return {
-        feet: v.blanketY + deep * one.depth + 3,
-        pose: { ...sitting, turns: one.doing === "flung" ? Math.floor(one.time * 9) : 0 },
-        feeling: "hype",
+        feet: v.blanketY + deep * one.depth + 4,
+        pose: one.doing === "flung" ? "fall" : "sit",
+        turns: one.doing === "flung" ? Math.floor(one.time * 9) : 0,
       };
   }
 }
-// Cody in his hoodie, Dusty in his space suit, Harrison in his work clothes.
-const DOG_CLOTHES = {
-  cody: { skin: C.cream, dark: C.sand, shirt: C.violet, shade: C.dusk, pants: C.dusk },
-  dusty: { skin: C.white, dark: C.fog, shirt: C.white, shade: C.fog, pants: C.fog },
-  harrison: { skin: C.tan, dark: C.bark, shirt: C.ink, shade: C.night, pants: C.night },
-};
 function drawFaller(v, one) {
-  const t = time * 10 + one.name * 3;
-  const { feet, pose, feeling } = poseOf(one, Math.sin(t));
+  const { feet, pose, turns } = poseOf(one);
   const x = now.X(one.x);
   const isFlipped = ["off", "dizzy", "carried"].includes(one.doing) ? one.runs < 0 : one.isFromRight;
-  const look = { ...one.look, skin: C.honey, dark: C.amber };
-  if (one.kind === "kid") {
-    // The small ones are the dogs.
-    const dog = Object.keys(DOG_CLOTHES)[one.name % 3];
-    const legs = pose.legs.map((leg) => leg.map(([a, b]) => [a * 0.7, Math.max(-9, b - 4)]));
-    drawPerson(x, feet + 4, DOG_CLOTHES[dog], { ...pose, legs, isFlipped, isSmall: true, face: face(dog) });
-  } else {
-    // Every so often it's Curia Charm.
-    const isCuria = one.name % 6 === 4;
-    const clothes = isCuria ? { ...look, shirt: C.rose, shade: C.plum, pants: C.night } : look;
-    drawPerson(x, feet, clothes, { ...pose, isFlipped, face: face(isCuria ? "curia" : feeling) });
-  }
-  if (one.doing === "carried") drawFlyingDusty(x, feet - 54, one.runs < 0);
-  if (one.kind === "gold") drawSack(Math.round(x) + (isFlipped ? -11 : 11), Math.round(feet) - 9);
+  // The small ones are the dogs, and every so often it's Curia Charm.
+  const who =
+    one.kind === "kid"
+      ? CREW[["dusty", "cody", "harrison"][one.name % 3]]
+      : one.name % 6 === 4
+        ? CREW.curia
+        : RONALD;
+  const number = who === RONALD && pose === "dizzy" ? 6 : who[pose];
+  pasteCell(people, number, x, feet, { isFlipped, turns });
+  if (one.doing === "carried") drawFlyingDusty(x, feet - 46, one.runs < 0);
+  if (one.kind === "gold") drawSack(Math.round(x) + (isFlipped ? -13 : 13), Math.round(feet) - 9);
   if (one.doing !== "dizzy" || one.time > 1.8) return;
-  // Stars go around his head.
+  // Stars go around their head.
+  const t = time * 10 + one.name * 3;
   for (let i = 0; i < 3; i++) {
     const turn = t * 0.6 + i * 2.1;
     box(Math.round(x + Math.cos(turn) * 12), Math.round(feet - 38 + Math.sin(turn) * 3), 2, 2, C.lemon);
@@ -414,12 +291,7 @@ function drawHelp(v) {
   }
 }
 function drawFlyingDusty(x, y, isFlipped) {
-  x = Math.round(x);
-  y = Math.round(y);
-  for (const side of [-5, 4])
-    for (let i = 0; i < 5 + (Math.floor(time * 30) % 4); i++)
-      box(x + side, y + 10 + i, 2, 1, i < 2 ? C.white : i < 4 ? C.lemon : C.orange);
-  paste(face("dusty", 28), x - 14, y - 16, isFlipped);
+  pasteCell(flyer, 0, x, y + 18 + Math.floor(time * 12) % 2, { isFlipped });
 }
 // In slow motion everything turns blue.
 function makeBlue() {
@@ -449,7 +321,7 @@ function drawWind(v) {
 function makeDark(v) {
   const flicker = Math.sin(time * 11) * 1.2;
   const middle = (now.X(now.rescuers[0].x) + now.X(now.rescuers[1].x)) / 2;
-  const lights = [...lamps(v).map(([x, y]) => [x, y, 30]), [middle, v.blanketY, 40]];
+  const lights = [...lamps(v).map(([x, y]) => [x, y, 34]), [middle, v.blanketY, 54]];
   for (const drop of now.drops)
     if (drop.isOut && !drop.isDone)
       lights.push([now.X(drop.x), mix(v.ledgeLow, v.blanketY, drop.fell) - 10, 16]);
@@ -466,7 +338,7 @@ function makeDark(v) {
       if (near < 1) continue;
       const at = y * screen.wide + x;
       const color = screen.dots[at];
-      const part = near < 1.25 && (x + y) % 2 ? 0.55 : 0.22;
+      const part = near < 1.25 && (x + y) % 2 ? 0.7 : 0.42;
       const red = (color & 255) * part;
       const green = ((color >> 8) & 255) * part;
       const blue = ((color >> 16) & 255) * part;

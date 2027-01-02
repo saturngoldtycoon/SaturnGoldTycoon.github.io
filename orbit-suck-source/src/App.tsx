@@ -3,7 +3,7 @@
 // =====================================================================
 //
 // Orbit Suck is Ronald's planet game for Saturn Gold Tycoon / SGT
-// Ecosystems: planets roll along an orbit into a portal gate, you
+// Ecosystems: the crew rolls along an orbit into a portal gate, each one a planet, you
 // stack them in five lanes, matching groups of 3+ clear and chain,
 // and the rare gold Saturn blasts the planets around it. Solo
 // score-chase — your best score and best level are saved.
@@ -20,6 +20,7 @@
 //                              scoring, chains, levels, difficulty.
 //   game/planetTypes.ts      — the planets' names and colors.
 //   game/proofFacts.ts       — the Mission Control proof facts.
+//   game/lessons.ts          — how Dusty teaches the game.
 //   game/orbitPath.ts        — the curve the planets ride, and the
 //                              portal gate's swirling face.
 //   game/soundEffects.ts     — every sound effect, synthesized live.
@@ -58,7 +59,6 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { SafeAreaTopScrim } from "@hatch/space-sdk/client";
 
 // ----- THE GAME'S OWN FILES -----
 import {
@@ -66,6 +66,7 @@ import {
   currentLevelOf,
   DIFFICULTY_OPTIONS,
   ensureUpcomingColors,
+  laneForGate,
   levelForScore,
   MINIMUM_ORBIT_GAP,
   NUMBER_OF_COLUMNS,
@@ -76,6 +77,7 @@ import {
   PLANETS_ON_ORBIT_AT_ONCE,
   spawnIntervalForLevel,
   START_SCREEN_GAME,
+  tallestColumnHeight,
   type DifficultyChoice,
   type GameState,
   type PlanetDrag,
@@ -84,6 +86,7 @@ import {
 } from "./game/gameRules";
 import { GOLD_SATURN_COLOR, PLANET_APPEARANCES } from "./game/planetTypes";
 import { PROOF_FACTS } from "./game/proofFacts";
+import { FIRST_STEPS, LEVEL_LESSONS } from "./game/lessons";
 import { transformForOrbitPlanet } from "./game/orbitPath";
 import {
   playSoundEffect,
@@ -101,7 +104,7 @@ import {
 } from "./game/savedSettings";
 
 // ----- THE SCREEN PIECES -----
-import { PlanetPicture, SharedPlanetGradients } from "./components/PlanetArtwork";
+import { PlanetPicture } from "./components/PlanetArtwork";
 import { SpaceBackdrop } from "./components/StarBackgrounds";
 import { TitleScreen } from "./components/TitleScreen";
 import { ScoreBoard } from "./components/ScoreBoard";
@@ -118,20 +121,23 @@ import { FullscreenIcon, GearIcon } from "./components/icons";
 
 // ----- RONALD'S OWN BRAND FILES -----
 import sgtAvatar from "./assets/brand/sgt-avatar.jpg";
-import emoteAngry from "./assets/brand/emote-angry.png";
-import emoteDizzy from "./assets/brand/emote-dizzy.png";
+import codyPicture from "./assets/brand/cody.webp";
+import curiaPicture from "./assets/brand/curia.webp";
+import harrisonPicture from "./assets/brand/harrison.webp";
+import thorPicture from "./assets/brand/thor.webp";
 import emoteHype from "./assets/brand/emote-hype.png";
 
-// ----- THE TYCOON'S REACTIONS -----
+// ----- THE CREW'S REACTIONS -----
 
-// The Tycoon reacts only on the big moments — a chain, the gold
-// Saturn, a gate steal — so when he pops in, it pops.
-type TycoonReaction = "hype" | "angry" | "dizzy";
-
-const REACTION_EMOTE_IMAGES: Record<TycoonReaction, string> = {
-  hype: emoteHype,
-  angry: emoteAngry,
-  dizzy: emoteDizzy,
+// On a big moment somebody from the crew pops in and says something.
+// Curia says "honey". The Tycoon says "sugah".
+type TycoonReaction = "clear" | "chain" | "blast" | "gate" | "level";
+const REACTIONS: Record<TycoonReaction, { picture: string; says: string[] }> = {
+  clear: { picture: codyPicture, says: ["TREEEATS!", "Again! Again!", "I helped!"] },
+  chain: { picture: emoteHype, says: ["GOLDEN!", "That's how it's done, sugah.", "Look at that!"] },
+  blast: { picture: thorPicture, says: ["SMASH!", "MORE!", "THUNDER!"] },
+  gate: { picture: harrisonPicture, says: ["I saw that.", "That's coming out of your pay.", "Hm."] },
+  level: { picture: curiaPicture, says: ["Not bad, honey.", "Now it gets fun.", "Charmed."] },
 };
 
 // =====================================================================
@@ -152,6 +158,7 @@ export function App() {
 
   // The branded title screen comes first; one tap leaves it.
   const [titleScreenVisible, setTitleScreenVisible] = useState(true);
+  const [hasEntered, setHasEntered] = useState(false);
   const [helpVisible, setHelpVisible] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
 
@@ -209,6 +216,7 @@ export function App() {
 
   const [tycoonReaction, setTycoonReaction] = useState<{
     kind: TycoonReaction;
+    says: string;
     id: number;
   } | null>(null);
   const reactionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -216,8 +224,9 @@ export function App() {
     if (reactionTimeoutRef.current) {
       clearTimeout(reactionTimeoutRef.current);
     }
-    setTycoonReaction({ kind, id: Date.now() });
-    reactionTimeoutRef.current = setTimeout(() => setTycoonReaction(null), 1500);
+    const { says } = REACTIONS[kind];
+    setTycoonReaction({ kind, says: says[Math.floor(Math.random() * says.length)] ?? "", id: Date.now() });
+    reactionTimeoutRef.current = setTimeout(() => setTycoonReaction(null), 1900);
   }, []);
 
   // ----- MISSION CONTROL FACTS -----
@@ -236,8 +245,10 @@ export function App() {
   const [currentFact, setCurrentFact] = useState<MissionControlFact | null>(null);
   const factTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastFactIndexRef = useRef(-1);
+  // While Dusty is teaching, the facts wait.
+  const isTeachingRef = useRef(false);
   const showFactWithChance = useCallback((chance: number) => {
-    if (Math.random() > chance) {
+    if (isTeachingRef.current || Math.random() > chance) {
       return;
     }
     let factIndex = Math.floor(Math.random() * PROOF_FACTS.length);
@@ -261,6 +272,11 @@ export function App() {
     }
     setCurrentFact(null);
   }, []);
+
+  // ----- LESSONS (see game/lessons.ts) -----
+
+  const [step, setStep] = useState(0);
+  const [levelLesson, setLevelLesson] = useState<string | null>(null);
 
   // ----- SETTINGS: DIFFICULTY AND SOUND EFFECTS -----
   // (The music settings live in game/musicPlayer.ts.)
@@ -446,7 +462,8 @@ export function App() {
 
   // ----- STARTING, RESTARTING, GOING HOME -----
 
-  const startGame = useCallback(() => {
+  const startGame = useCallback((choice: DifficultyChoice = difficulty) => {
+    setTitleScreenVisible(false);
     scoreSubmittedRef.current = false;
     previousLevelRef.current = 1;
     setIsNewBestScore(false);
@@ -455,6 +472,8 @@ export function App() {
     setCenterBanner(null);
     setTycoonReaction(null);
     clearCurrentFact();
+    setLevelLesson(null);
+    setStep(savedBest.bestLevel > 2 ? FIRST_STEPS.length : 0); // the first time, Dusty explains
     setHelpVisible(false);
     setPickedPlanetId(null);
     setActiveDrag(null);
@@ -462,8 +481,8 @@ export function App() {
     setSettingsVisible(false);
     unlockSoundEngine();
     music.startMusic();
-    updateGameState(createNewGame(difficulty));
-  }, [updateGameState, setPickedPlanetId, setActiveDrag, music, difficulty, clearCurrentFact]);
+    updateGameState(createNewGame(choice));
+  }, [updateGameState, setPickedPlanetId, setActiveDrag, music, difficulty, clearCurrentFact, savedBest.bestLevel]);
 
   // Home: quit back to the start screen without recording the game.
   const goHome = useCallback(() => {
@@ -478,12 +497,12 @@ export function App() {
     setTycoonReaction(null);
     clearCurrentFact();
     updateGameState(START_SCREEN_GAME);
+    setTitleScreenVisible(true);
   }, [updateGameState, setPickedPlanetId, setActiveDrag, clearCurrentFact]);
 
-  // Leaving the title screen: that tap is the user gesture the
-  // browser requires before any audio may start.
-  const enterGameFromTitleScreen = useCallback(() => {
-    setTitleScreenVisible(false);
+  // The first tap on the title page. A browser only lets music start after a tap.
+  const enterFromTitleScreen = useCallback(() => {
+    setHasEntered(true);
     unlockSoundEngine();
     music.startMusic();
   }, [music]);
@@ -516,11 +535,14 @@ export function App() {
       if (!placement) {
         return false;
       }
+      // What the gate does by itself earns nothing. Points are for what you do.
+      const pointsEarned = wasAutoPlaced ? 0 : placement.pointsEarned;
+      const board = { ...placement.board, score: currentGame.playerBoard.score + pointsEarned };
       const upcomingColors = ensureUpcomingColors(
         currentGame.upcomingColors,
         currentGame.nextColorIndex + PLANETS_ON_ORBIT_AT_ONCE + 4,
-        [placement.board],
-        levelForScore(placement.board.score),
+        [board],
+        levelForScore(board.score),
       );
       setJustPlacedPlanetId(currentGame.nextPlanetId);
       setTimeout(() => setJustPlacedPlanetId(null), 500);
@@ -535,7 +557,7 @@ export function App() {
       }
       updateGameState({
         ...currentGame,
-        playerBoard: placement.board,
+        playerBoard: board,
         upcomingColors,
         orbitPlanets: currentGame.orbitPlanets.filter(
           (planet) => planet.uniqueId !== orbitPlanet.uniqueId,
@@ -556,14 +578,7 @@ export function App() {
       }
 
       if (wasAutoPlaced) {
-        // No label floating over the board for a gate placement —
-        // just the points, when there are any.
-        if (placement.pointsEarned > 0) {
-          addScorePopup(columnIndex, `+${placement.pointsEarned}`);
-        } else {
-          // The gate got one past you with nothing to show — dizzy Tycoon.
-          showTycoonReaction("dizzy");
-        }
+        showTycoonReaction("gate"); // Harrison saw that
         // A planet slipped through the portal — sometimes a fact follows it.
         showFactWithChance(0.18);
       } else if (placement.pointsEarned > 0) {
@@ -572,7 +587,7 @@ export function App() {
           placement.chainCount > 1 ||
           placement.pointsEarned >= 60
         ) {
-          showTycoonReaction("hype");
+          showTycoonReaction(orbitPlanet.color === GOLD_SATURN_COLOR ? "blast" : placement.chainCount > 1 ? "chain" : "clear");
         }
         addScorePopup(
           columnIndex,
@@ -792,7 +807,7 @@ export function App() {
   //
   // Planets roll left to right in a line toward the gate, new ones
   // appear one at a time at the left when there's room, and the
-  // front planet auto-places into the roomiest column at the gate.
+  // front planet goes into a random lane at the gate.
   // The orbit NEVER stops for a selection: a picked or dragged
   // planet keeps rolling with the rest, and if it reaches the gate
   // it auto-places (placeOrbitPlanetInColumn clears the pick/drag).
@@ -848,15 +863,7 @@ export function App() {
       // Gate: the front planet reached the end — auto-place it, even
       // if it's the one picked or being dragged.
       if (frontPlanet && frontPlanet.progress >= 1) {
-        let roomiestColumnIndex = 0;
-        let smallestColumnHeight = Infinity;
-        currentGame.playerBoard.columns.forEach((column, columnIndex) => {
-          if (column.length < smallestColumnHeight) {
-            smallestColumnHeight = column.length;
-            roomiestColumnIndex = columnIndex;
-          }
-        });
-        placeOrbitPlanetInColumn(frontPlanet, roomiestColumnIndex, true);
+        placeOrbitPlanetInColumn(frontPlanet, laneForGate(), true);
         animationFrame = requestAnimationFrame(runOrbitFrame);
         return;
       }
@@ -915,6 +922,31 @@ export function App() {
     orbitPlanetsFrontFirst.find((planet) => planet.uniqueId === pickedPlanetUniqueId) ?? null;
   const activePlanet = pickedPlanet ?? frontPlanet;
 
+  // ----- LEVEL 1, STEP BY STEP -----
+
+  const lesson = gameState.phase === "playing" ? FIRST_STEPS[step] : undefined;
+  isTeachingRef.current = lesson !== undefined || levelLesson !== null;
+  const isRoomForLesson = lesson !== undefined || tallestColumnHeight(gameState.playerBoard) < 5;
+  const lessonWords = isRoomForLesson ? (lesson?.text ?? levelLesson) : null;
+  const isStepDone = lesson?.isDone({ game: gameState, hasPicked: pickedPlanetUniqueId !== null }) ?? false;
+  useEffect(() => {
+    if (!lesson?.seconds) {
+      return;
+    }
+    const timer = setTimeout(() => setStep((now) => now + 1), lesson.seconds * 1000);
+    return () => clearTimeout(timer);
+  }, [lesson]);
+  // A new thing at a new level stays up for a while.
+  useEffect(() => {
+    const timer = setTimeout(() => setLevelLesson(null), 9000);
+    return () => clearTimeout(timer);
+  }, [levelLesson]);
+  useEffect(() => {
+    if (isStepDone) {
+      setStep((now) => now + 1);
+    }
+  }, [isStepDone, step]);
+
   // ----- RECORDING THE RESULT -----
 
   // Record the result once when the game ends.
@@ -951,18 +983,22 @@ export function App() {
         PLANET_APPEARANCES[numberOfPlanetColorsForLevel(currentLevel) - 1]?.name ?? "";
       setCenterBanner(
         currentLevel === 5
-          ? "Level 5 — Pluto and gold Saturns join!"
+          ? `Level 5 — ${newPlanetName} and the gold Saturn join!`
           : aNewPlanetJoined
             ? `Level ${currentLevel} — ${newPlanetName} joins the orbit!`
             : `Level ${currentLevel}`,
       );
       playSoundEffectIfEnabled("level");
       setTimeout(() => setCenterBanner(null), 1450);
-      // A new level often brings a fact with it.
-      showFactWithChance(0.4);
+      showTycoonReaction("level");
+      const newThing = LEVEL_LESSONS[currentLevel];
+      if (newThing) {
+        setStep(FIRST_STEPS.length); // you clearly know the basics
+        setLevelLesson(newThing);
+      } else showFactWithChance(0.4);
     }
     previousLevelRef.current = currentLevel;
-  }, [currentLevel, gameState.phase, playSoundEffectIfEnabled, showFactWithChance]);
+  }, [currentLevel, gameState.phase, playSoundEffectIfEnabled, showFactWithChance, showTycoonReaction]);
 
   // ----- KEYBOARD -----
   //
@@ -1038,11 +1074,9 @@ export function App() {
       // svh, not dvh: the small-viewport height doesn't change when a
       // phone browser's chrome collapses mid-drag, so the board never
       // resizes under the player's finger.
-      className="relative flex h-svh-safe flex-col overflow-hidden bg-[#02040d] text-[var(--text)]"
+      className="relative flex h-svh-safe flex-col overflow-hidden bg-[#080312] text-[var(--text)]"
     >
-      <SharedPlanetGradients />
       <SpaceBackdrop />
-      <SafeAreaTopScrim backgroundColor="var(--bg)" />
       <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col px-2 pb-safe sm:px-4">
         {/* ----- HEADER -----
             Floating in space: small SGT avatar, the game's name in
@@ -1069,7 +1103,7 @@ export function App() {
             <h1 aria-label="Orbit Suck" className="font-display gold-text truncate text-[21px] leading-tight [filter:drop-shadow(0_2px_10px_rgba(0,0,0,0.8))]">
               Orbit&nbsp;Suck
             </h1>
-            <p className="truncate text-[10px] font-black tracking-[0.34em] whitespace-nowrap text-[#9fb6dd] uppercase">
+            <p className="truncate text-[10px] font-black tracking-[0.34em] whitespace-nowrap text-[#cdb0ee] uppercase">
               SGT Ecosystems
             </p>
           </div>
@@ -1096,6 +1130,7 @@ export function App() {
           columns={gameState.playerBoard.columns}
           phase={gameState.phase}
           centerBanner={centerBanner}
+          lesson={lessonWords}
           scorePopups={scorePopups}
           justPlacedPlanetId={justPlacedPlanetId}
           shakingColumn={shakingColumn}
@@ -1106,8 +1141,6 @@ export function App() {
           onColumnPressed={placePickedPlanetInColumn}
           onColumnHoverChange={setHoveredColumn}
           boardElementRef={boardElementRef}
-          difficulty={difficulty}
-          onDifficultyChange={chooseDifficulty}
         />
 
         {/* ----- THE ORBIT ----- */}
@@ -1140,15 +1173,6 @@ export function App() {
             >
               ↻ Restart
             </button>
-          ) : gameState.phase === "ready" ? (
-            <button
-              type="button"
-              onClick={() => startGame()}
-              aria-label="Play Orbit Suck"
-              className="space-primary font-display h-14 flex-[2] rounded-full px-3 text-[22px] whitespace-nowrap"
-            >
-              Play
-            </button>
           ) : (
             <div className="flex-1" />
           )}
@@ -1174,17 +1198,23 @@ export function App() {
           them, keeping it at the board's lower-right corner where
           it has always sat. */}
       {tycoonReaction && gameState.phase === "playing" && (
-        <img
-          key={tycoonReaction.id}
-          src={REACTION_EMOTE_IMAGES[tycoonReaction.kind]}
-          alt=""
-          aria-hidden="true"
-          className="emote-pop pointer-events-none fixed right-2 bottom-[276px] z-20 w-16 sm:right-5 sm:w-20"
-        />
+        <div key={tycoonReaction.id} aria-hidden="true" className={`emote-pop pointer-events-none fixed right-1 z-20 flex flex-col items-center sm:right-5 ${lessonWords ? "bottom-[380px]" : "bottom-[268px]"}`}>
+          <span className="font-display rounded-2xl bg-white px-3 py-1.5 text-[14px] text-[#2a1048] shadow-[0_4px_0_rgba(0,0,0,.5)]">{tycoonReaction.says}</span>
+          <img src={REACTIONS[tycoonReaction.kind].picture} alt="" className="h-28 w-28 object-contain" />
+        </div>
       )}
 
       {/* ----- TITLE SCREEN ----- */}
-      {titleScreenVisible && <TitleScreen onEnterGame={enterGameFromTitleScreen} />}
+      {titleScreenVisible && (
+        <TitleScreen
+          hasEntered={hasEntered}
+          onEnter={enterFromTitleScreen}
+          onPlay={(choice) => {
+            chooseDifficulty(choice);
+            startGame(choice);
+          }}
+        />
+      )}
 
       {/* The planet being dragged, following finger/mouse/pen */}
       {activeDrag?.hasMoved && (

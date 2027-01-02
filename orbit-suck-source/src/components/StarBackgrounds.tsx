@@ -7,9 +7,7 @@
 //
 //   SplashStarfield  — the gold-dusted starfield behind the title
 //                      screen, over its black marble.
-//   SpaceBackdrop    — the deep-space sky behind the game itself: a
-//                      dense starfield, slow violet/teal nebula
-//                      clouds, a distant ringed planet.
+//   SpaceBackdrop    — the sky behind the game itself: a picture.
 //   SymbolWatermark  — Ronald's SGT symbol (Saturn glyph + Au +
 //                      monocle) used the way he wants it: strictly
 //                      as a faint background watermark, never a logo,
@@ -20,6 +18,7 @@
 // nothing here repaints per frame, so the orbit roll stays smooth
 // over them.
 
+import spacePicture from "../assets/brand/space.webp";
 import sgtSymbol from "../assets/brand/sgt-mark.png";
 
 // ----- THE TITLE SCREEN'S STARFIELD -----
@@ -81,84 +80,16 @@ export function SplashStarfield() {
   );
 }
 
-// ----- THE GAME'S DEEP-SPACE SKY -----
+// ----- THE SKY BEHIND THE GAME -----
 
-// A denser starfield for the game screens: 130 stars, a quarter of
-// them twinkling, a few tinted gold or blue.
-const SPACE_STARS = Array.from({ length: 130 }, (_, starIndex) => {
-  const seededRandom = (seed: number) => {
-    const value = Math.sin(seed * 269.5 + 183.3) * 28001.8384;
-    return value - Math.floor(value);
-  };
-  return {
-    leftPercent: seededRandom(starIndex + 7) * 100,
-    topPercent: seededRandom(starIndex + 307) * 100,
-    size: 0.8 + seededRandom(starIndex + 607) * 2.1,
-    twinkleDelay: seededRandom(starIndex + 907) * 3.4,
-    twinkles: starIndex % 4 === 0,
-    tint: starIndex % 11 === 0 ? "#ffe9a8" : starIndex % 5 === 0 ? "#bcd7ff" : "#ffffff",
-  };
-});
-
-// In-game backdrop: deep space itself — a dense starfield and slow
-// nebula clouds in violet, teal and deep blue, with one small warm
-// gold glow (the brand accent, kept subtle) and a distant ringed
-// planet hanging far off.
+// A picture: black and purple space under a big gold Saturn.
 export function SpaceBackdrop() {
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div
-        className="absolute inset-0"
-        style={{
-          backgroundImage:
-            "radial-gradient(90% 55% at 50% -10%, rgba(56,89,199,0.28), transparent 62%), linear-gradient(180deg, #050816 0%, #02040d 48%, #030612 100%)",
-        }}
-      />
-      {/* Nebula clouds, drifting almost imperceptibly */}
-      <div
-        className="nebula-drift absolute -inset-[14%]"
-        style={{
-          backgroundImage:
-            "radial-gradient(42% 30% at 16% 18%, rgba(124,58,237,0.30), transparent 70%), radial-gradient(38% 28% at 86% 30%, rgba(13,148,136,0.24), transparent 70%), radial-gradient(46% 34% at 72% 86%, rgba(37,99,235,0.26), transparent 72%), radial-gradient(30% 22% at 24% 92%, rgba(219,39,119,0.15), transparent 70%), radial-gradient(26% 18% at 50% 44%, rgba(212,160,40,0.07), transparent 70%)",
-        }}
-      />
-      {/* A faint milky-way band across the dark */}
-      <div
-        className="absolute inset-0 opacity-60"
-        style={{
-          backgroundImage:
-            "linear-gradient(118deg, transparent 34%, rgba(191,219,254,0.05) 46%, rgba(255,255,255,0.08) 50%, rgba(191,219,254,0.05) 54%, transparent 66%)",
-        }}
-      />
-      {SPACE_STARS.map((star, starIndex) => (
-        <span
-          key={starIndex}
-          className={`absolute rounded-full ${star.twinkles ? "star-twinkle" : ""}`}
-          style={{
-            left: `${star.leftPercent}%`,
-            top: `${star.topPercent}%`,
-            width: star.size,
-            height: star.size,
-            backgroundColor: star.tint,
-            opacity: 0.75,
-            animationDelay: `${star.twinkleDelay}s`,
-            boxShadow: star.size > 2.3 ? `0 0 7px ${star.tint}` : undefined,
-          }}
-        />
-      ))}
-      {/* One distant ringed planet, far away and faint */}
-      <svg className="absolute top-[6%] right-[4%] w-24 opacity-35 sm:w-32" viewBox="0 0 100 64">
-        <ellipse cx="50" cy="32" rx="46" ry="11" fill="none" stroke="#c9b98a" strokeWidth="2.4" transform="rotate(-14 50 32)" opacity="0.7" />
-        <circle cx="50" cy="32" r="19" fill="#1e2a52" />
-        <circle cx="43" cy="25" r="19" fill="rgba(148,184,255,0.20)" />
-        <path d="M6 41 a46 11 0 0 0 88 0" fill="none" stroke="#e8c766" strokeWidth="2.4" transform="rotate(-14 50 32)" opacity="0.85" />
-      </svg>
-      {/* Vignette so the edges fall away into the dark */}
-      <div
-        className="absolute inset-0"
-        style={{ backgroundImage: "radial-gradient(105% 85% at 50% 42%, transparent 55%, rgba(0,0,0,0.72) 100%)" }}
-      />
-    </div>
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 bg-cover bg-center"
+      style={{ backgroundImage: `linear-gradient(rgba(6,2,14,.62), rgba(6,2,14,.3) 22%, rgba(6,2,14,.45)), url(${spacePicture})` }}
+    />
   );
 }
 

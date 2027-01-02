@@ -30,8 +30,8 @@ export function ScoreBoard({
     <section aria-label="Scoreboard" className="shrink-0 pt-1">
       <div className="flex items-stretch justify-center gap-3 sm:gap-5">
         <div className="space-panel flex w-[84px] flex-col items-center justify-center rounded-3xl px-1 py-1.5">
-          <span className="text-[10px] font-black tracking-[0.3em] text-[#9fb6dd] uppercase">Level</span>
-          <span className="text-[26px] leading-tight font-black text-white tabular-nums [text-shadow:0_0_16px_rgba(125,211,252,0.55)]">{currentLevel}</span>
+          <span className="text-[10px] font-black tracking-[0.3em] text-[#cdb0ee] uppercase">Level</span>
+          <span className="text-[26px] leading-tight font-black text-white tabular-nums [text-shadow:0_0_16px_rgba(190,120,255,0.55)]">{currentLevel}</span>
         </div>
         <div className="space-panel flex w-[148px] flex-col items-center justify-center rounded-3xl px-2 py-1.5">
           <span className="text-[10px] font-black tracking-[0.3em] text-[#e8c766] uppercase">Score</span>
@@ -40,8 +40,8 @@ export function ScoreBoard({
           </span>
         </div>
         <div className="space-panel flex w-[84px] flex-col items-center justify-center rounded-3xl px-1 py-1.5">
-          <span className="text-[10px] font-black tracking-[0.3em] text-[#9fb6dd] uppercase">Best</span>
-          <span className="text-[19px] leading-tight font-black whitespace-nowrap text-white tabular-nums [text-shadow:0_0_16px_rgba(125,211,252,0.45)]">
+          <span className="text-[10px] font-black tracking-[0.3em] text-[#cdb0ee] uppercase">Best</span>
+          <span className="text-[19px] leading-tight font-black whitespace-nowrap text-white tabular-nums [text-shadow:0_0_16px_rgba(190,120,255,0.45)]">
             {Math.max(bestScore, score).toLocaleString()}
           </span>
         </div>

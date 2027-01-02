@@ -95,13 +95,14 @@ function hasDeal(who, run) {
 }
 
 // ----- SHOWING IT -----
-export function openPort(kit, jobs, onPick) {
+// says: what Dusty opens with. Leave it out and he says whatever he likes.
+export function openPort(kit, jobs, onPick, says) {
   closePort();
   const port = document.createElement("div");
   port.id = "port";
   document.body.append(port);
   let who = "dusty";
-  let line = oneOf(CREW.dusty.says);
+  let line = says ?? oneOf(CREW.dusty.says);
   const show = () => {
     const { run } = kit;
     $("right").innerHTML = `<small>You have</small> ${money(run.credits)}`;
@@ -112,7 +113,7 @@ export function openPort(kit, jobs, onPick) {
             `<button data-who="${id}" aria-pressed="${id === who}" class="${hasDeal(id, run) ? "news" : ""}">${portrait(id)}${name}</button>`,
         )
         .join("")}</nav>` +
-      `<div class="page ${who}"><p class="says"><b>${CREW[who].name}, ${CREW[who].job}:</b> ${line}</p>${SHOWS[who](run, jobs)}</div>`;
+      `<div class="page ${who} ${says && run.level === 1 ? "first" : ""}"><p class="says"><b>${CREW[who].name}, ${CREW[who].job}:</b> ${line}</p>${SHOWS[who](run, jobs)}</div>`;
   };
   port.addEventListener("click", (event) => {
     const button = event.target.closest("button");
