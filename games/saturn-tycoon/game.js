@@ -9,14 +9,14 @@
 // Levels, points, endings and buttons are in ../kit/kit.js.
 import { begin, sound, drawHand, between, oneOf, $ } from "../kit/kit.js";
 import { screen, fitScreen, showScreen } from "../kit/pixels.js";
-import { CARGO, PLACES, TAX_SHIPS, taxesOn, TOW, COMPANY, makeJobs, companyEarns } from "./business.js";
-import { openPort, closePort, picture, portrait } from "./port.js";
+import { CARGO, PLACES, TAX_SHIPS, taxesOn, CRATE, withDeals, COMPANY, makeJobs, companyEarns } from "./business.js";
+import { openPort, closePort, picture, portrait, money } from "./port.js";
 import * as flying from "./flight.js";
 import * as art from "./art.js";
 
 const NO_PARTS = { laser: 0, hull: 0, engine: 0, magnet: 0, shield: 0, hold: 0, heal: 0 };
 let notes = []; // words that float up
-let crates = 0; // credits from loose crates on this trip
+let crates = 0; // money from loose crates on this trip
 let points = 0;
 let shake = 0;
 let finger = null;
@@ -27,20 +27,21 @@ let hasSteered = false;
 const game = {
   id: "saturn-tycoon",
   title: ["Saturn", "Tycoon"],
+  version: 2, // the money works differently now, so old saves start over
   way: "upright",
   lead: "One battered ship. A lot of rocks.",
   enter: "Take off",
   hasScore: true,
   help: [
-    "Pick a job. A worse road pays more.",
+    "Pick a job. A harder road pays more, and so does cargo that breaks easily.",
     "Slide your finger anywhere to fly. Your ship shoots by itself.",
     "Grab the crates. They're money nobody is using.",
     "Your cargo is the little box behind you. Hit something and some of it breaks.",
     "Moons pull on you. A dotted line means lightning is about to hit there.",
-    "Green money is what you get. Red money is what it costs.",
+    "Green money is what you get. Red money is what it costs. Only buying things takes your money.",
     "See Cody about your ship, Curia about healing, and Harrison about the company.",
     "Hurt? Tap Curia while you fly.",
-    "Every five deliveries the Tax Man takes your taxes. Beat him before he gets away and you get them back.",
+    "Every five deliveries the Tax Man wants half your pay. Beat him and the trip pays double.",
     "Every ship you buy flies with you and shoots.",
   ],
   places: PLACES,
@@ -117,7 +118,9 @@ const game = {
     useKeys(seconds);
     flying.moveFlight(seconds);
     watchTheSky();
-    if (flying.flightNow()) chatter(seconds);
+    if (!flying.flightNow()) return;
+    showPay();
+    chatter(seconds);
   },
 
   press(at) {
@@ -143,9 +146,9 @@ const game = {
   steer: flying.steer, // for testing
 };
 function useKeys(seconds) {
-  const go = (key, other) => (kit.keys.has(key) ? 1 : 0) - (kit.keys.has(other) ? 1 : 0);
-  const right = go("ArrowRight", "ArrowLeft") * 130 * seconds;
-  const up = go("ArrowUp", "ArrowDown") * 130 * seconds;
+  const held = (...names) => (names.some((name) => kit.keys.has(name)) ? 1 : 0); // the arrows, or W A S D
+  const right = (held("ArrowRight", "d") - held("ArrowLeft", "a")) * 130 * seconds;
+  const up = (held("ArrowUp", "w") - held("ArrowDown", "s")) * 130 * seconds;
   if (!right && !up) return;
   hasSteered = true;
   if (art.isSide()) flying.steer(-up, right);
@@ -161,9 +164,9 @@ function takeOff(job) {
   const tax = {
     ship: (run.taxShip ?? 0) % TAX_SHIPS.length,
     isGold: run.gotAway > 0,
-    money: taxesOn(run.credits, job.pay),
+    money: taxesOn(withDeals(job.pay, run)),
   };
-  taxTaken = 0;
+  taxTaken = bonus = 0;
   flying.startFlight(
     { job, parts: run.parts, helpers, level, place, hard, skill, tax },
     {
@@ -184,7 +187,7 @@ function takeOff(job) {
       gotAway,
     },
   );
-  $("right").innerHTML = `<small>Pays</small> +${job.pay.toLocaleString("en-US")}`;
+  showPay();
   [196, 262, 392].forEach((pitch, i) => sound.tone(pitch, pitch * 1.5, 0.3, 0.12, "sawtooth", i * 0.12));
   if (job.kind === "box") addBoxButton();
   addCuria();
@@ -286,7 +289,7 @@ const REASONS = {
   half: ["cody", "He's smoking! Keep hitting him! This is awesome!"],
   perfect: ["harrison", "Not one dent. I might cry. Don't tell anybody."],
 };
-const isHere = (who) => (who === "mjolnir" ? kit.run.ships > 1 : who === "fenrir" ? kit.run.ships > 2 : true);
+const isHere = (who) => (who === "mjolnir" ? kit.run.ships > 1 : who === "fenrir" ? kit.run.ships > 2 : who === "curia" ? kit.run.parts.heal > 0 : true);
 function because(reason) {
   const [who, words] = REASONS[reason];
   if (seen.has(reason) || !isHere(who) || $("radio")) return;
@@ -304,16 +307,35 @@ function chatter(seconds) {
   saidLast = oneOf(crew);
   radio(saidLast, oneOf(CHATTER[saidLast]));
 }
+// Somebody calls you. It comes up in the middle of the screen, where you're already looking,
+// and you can see right through it. When the Tax Man is there it moves down out of his way.
 let radioTimer = null;
-function radio(who, words, seconds = 2.8) {
+function radio(who, words, seconds = 3) {
   $("radio")?.remove();
+  clearInterval(radioTimer);
   const box = document.createElement("div");
   box.id = "radio";
-  box.className = who;
-  box.innerHTML = `${portrait(who)}<p><b>${who === "cody" && kit.run.ships > 4 ? "Cody, ship five" : SPEAKERS[who]}</b>${words}</p>`;
+  box.className = `${who} ${flying.flightNow()?.boss ? "low" : ""}`;
+  const name = who === "cody" && kit.run.ships > 4 ? "Cody, ship five" : SPEAKERS[who];
+  box.innerHTML = `<span class="call">${portrait(who)}</span><p><b>${name}</b><span></span></p>`;
   document.body.append(box);
-  clearTimeout(radioTimer);
-  radioTimer = setTimeout(() => box.remove(), seconds * 1000);
+  const line = box.querySelector("p span");
+  let shown = 0,
+    left = seconds;
+  // The words come in one letter at a time, with a little beep.
+  radioTimer = setInterval(() => {
+    left -= 0.03;
+    if (shown < words.length) {
+      shown = Math.min(words.length, shown + 2);
+      line.textContent = words.slice(0, shown);
+      box.classList.toggle("talking", shown % 8 < 4);
+      if (shown % 6 === 0) sound.tone(who === "harrison" ? 190 : who === "dusty" ? 420 : 320, 260, 0.03, 0.03, "square");
+    } else box.classList.remove("talking");
+    if (left <= 0) {
+      clearInterval(radioTimer);
+      box.remove();
+    }
+  }, 30);
 }
 function addCuria() {
   $("curia")?.remove();
@@ -335,6 +357,7 @@ function addCuria() {
 }
 // Takes the radio and the flying buttons off the screen.
 function hangUp() {
+  clearInterval(radioTimer);
   for (const id of ["radio", "curia", "open-box"]) $(id)?.remove();
 }
 function addBoxButton() {
@@ -347,6 +370,14 @@ function addBoxButton() {
     if (flying.flightNow()?.boxIsOpen) button.remove();
   });
   document.body.append(button);
+}
+// Top right: what this trip is worth right now. It goes down when cargo breaks and up with crates.
+let shownPay = "";
+function showPay() {
+  const worth = money(Math.max(0, payFor(flying.flightNow()) - taxTaken) + crates + bonus);
+  if (worth === shownPay && $("right").textContent.includes(worth)) return;
+  shownPay = worth;
+  $("right").innerHTML = `<small>Pays</small> ${worth}`;
 }
 function note(text, color, lasts = 1.2, y = screen.high * 0.36) {
   notes = notes.filter((one) => one.y !== y); // one at a time, so they never pile up
@@ -361,9 +392,9 @@ function earn(much, at) {
   kit.showScore(points);
   if (much >= 50 && at.kind !== "crate") floatUp(`${much}`, "lime", at);
 }
-function foundCrate(credits, at) {
-  crates += credits;
-  floatUp(`+${credits} cr`, "lemon", { a: at.a, v: at.v + 12 });
+function foundCrate(at) {
+  crates += CRATE;
+  floatUp(`+${money(CRATE)}`, "lemon", { a: at.a, v: at.v + 12 });
 }
 function hit() {
   shake = 0.35;
@@ -394,18 +425,18 @@ function hit() {
       ]),
     );
   else if (cargo < 0.5 && Math.random() < 0.6)
-    radio("harrison", `That was ${Math.round(job.pay * (1 - cargo))} credits. I felt it.`);
+    radio("harrison", `That was ${money(Math.round(withDeals(job.pay, kit.run) * (1 - cargo)))}. I felt it.`);
   else if (Math.random() < 0.35)
     radio("cody", oneOf(["That was a wing.", "I just fixed that.", "We hit it. I saw it. I waved."]));
 }
 
 // ----- THE TAX MAN -----
 let taxTaken = 0; // what he's holding right now
-let taxBack = 0; // what you got back from him
-function taxed(money) {
-  taxTaken = money;
-  taxBack = 0;
-  note(`-${money} CR`, "rose", 1.6, screen.high * 0.44);
+let bonus = 0; // what he drops when you beat him
+function taxed(much) {
+  taxTaken = much;
+  bonus = 0;
+  note(`-${money(much)}`, "rose", 1.6, screen.high * 0.44);
 }
 const leaving = () => radio("harrison", "He's leaving with our money! Hit him!");
 function beatBoss() {
@@ -413,8 +444,9 @@ function beatBoss() {
   run.taxes++;
   run.taxShip = (run.taxShip ?? 0) + 1;
   run.gotAway = 0;
-  taxBack = taxTaken; // and the same again on top
-  taxTaken = 0;
+  bonus = payFor(flying.flightNow()); // the trip pays double
+  taxTaken = 0; // and you keep what he took
+  note("DOUBLE PAY!", "lemon", 2, screen.high * 0.44);
   radio("dusty", "I wouldn't believe it if I hadn't seen it with my own eyes!", 3.6);
 }
 function gotAway() {
@@ -423,7 +455,7 @@ function gotAway() {
   run.gotAway = (run.gotAway ?? 0) + 1;
   note("HE GOT AWAY!", "rose", 2);
   sound.bad();
-  radio("harrison", `That was ${taxTaken} credits. He's going to buy a better ship with it.`);
+  radio("harrison", `That was ${money(taxTaken)}. He's going to buy a better ship with it.`);
 }
 
 // ----- THE DELIVERY: you dock, they get their cargo, you get your money -----
@@ -455,10 +487,10 @@ function caught() {
 function paid() {
   const flight = flying.flightNow();
   const { a, v } = flight.ship;
-  floatUp(`+${payFor(flight)} cr`, "lemon", { a, v: v - 34 });
+  floatUp(`+${money(payFor(flight))}`, "lemon", { a, v: v - 34 });
   for (let i = 0; i < 7; i++) sound.tone(900 + i * 90, 1000 + i * 90, 0.06, 0.1, "square", i * 0.07);
 }
-const payFor = ({ job, cargo }) => Math.round(job.pay * cargo * (1 + kit.run.parts.hold * 0.1));
+const payFor = ({ job, cargo }) => Math.round(withDeals(job.pay, kit.run) * cargo);
 const arrived = () => landWith(0.05, finish);
 const towed = () => landWith(1.3, goHome);
 function landWith(seconds, then) {
@@ -470,16 +502,17 @@ function finish() {
   const { run } = kit;
   const pay = payFor({ job, cargo });
   const company = companyEarns(run);
-  run.credits = Math.max(0, run.credits + pay + crates + taxBack - taxTaken + company);
+  run.credits = Math.max(0, run.credits + Math.max(0, pay - taxTaken) + crates + bonus + company);
   if (job.kind === "goat" && cargo > 0.99) run.goats++;
   const facts = [
-    `${CARGO[job.kind].name}: ${Math.round(cargo * 100)}% of it made it. ${pay} credits`,
-    crates && `Crates: ${crates}`,
-    taxBack && `Tax refund: ${taxBack}`,
-    taxTaken && `The Tax Man took ${taxTaken}`,
-    company && `Your company: ${company}`,
+    `${CARGO[job.kind].name}: ${Math.round(cargo * 100)}% of it made it. +${money(pay)}`,
+    crates && `Crates: +${money(crates)}`,
+    bonus && `You beat the Tax Man: +${money(bonus)}`,
+    taxTaken && pay && `The Tax Man got away with: -${money(Math.min(pay, taxTaken))}`,
+    company && `Your ships and ports: +${money(company)}`,
+    `You have ${money(run.credits)}`,
   ];
-  taxBack = taxTaken = 0;
+  bonus = taxTaken = 0;
   flying.endFlight();
   sound.win();
   kit.won({
@@ -497,12 +530,18 @@ function finish() {
 }
 function goHome() {
   const { run } = kit;
-  const bill = Math.round(run.credits * TOW * 0.4);
-  run.credits += crates - bill;
+  run.credits += crates;
+  bonus = taxTaken = 0;
   flying.endFlight();
   kit.lost({
     heading: "Towed",
-    lines: `The tow truck costs ${bill} credits.${crates ? ` You kept ${crates} from the crates.` : ""}\nHe says hi.`,
+    lines: [
+      "The cargo is gone, so nobody pays you. The tow is free. He says hi.",
+      crates && `Crates you saved: +${money(crates)}`,
+      `You have ${money(run.credits)}`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
   });
 }
 
@@ -621,7 +660,7 @@ function drawFlight(flight, time) {
       } else if (i === 3) art.drawNamed("cody", spot.a, spot.v, time);
       else art.drawWingman(spot.a, spot.v, time);
     });
-    art.drawNamed("curia", flight.curia.a, flight.curia.v, time);
+    if (flying.isCuriaHere()) art.drawNamed("curia", flight.curia.a, flight.curia.v, time);
     for (const zap of flight.zaps) art.drawZap(zap);
     if (!isDelivered) art.drawCargo(flight.job.kind, ship.a - ship.tilt * 3, ship.v - 21, time);
     art.drawShip(ship.a, ship.v, {
@@ -645,17 +684,17 @@ function faceNow({ hull, safe, boss, combo }) {
 // Top left: your face, hearts, and how much cargo is left. Top right: how far to go.
 function drawDials(flight) {
   const top = Math.ceil((art.isSide() ? 57 : 88) / screen.zoom); // right under the score
-  art.drawPilot(faceNow(flight), 3, top - 3);
-  art.drawHearts(flight.hull, flight.mostHull, 28, top);
+  art.drawPilot(faceNow(flight), 2, top - 4);
+  art.drawHearts(flight.hull, flight.mostHull, 40, top);
   art.drawBar(
-    28,
+    40,
     top + 9,
-    34,
+    30,
     flight.cargo,
     flight.cargo > 0.6 ? art.GREEN : flight.cargo > 0.3 ? art.YELLOW : art.RED,
   );
   if (flight.arriving) return;
-  const wide = 48,
+  const wide = 42,
     x = screen.wide - wide - 5;
   const { boss } = flight;
   art.drawBar(

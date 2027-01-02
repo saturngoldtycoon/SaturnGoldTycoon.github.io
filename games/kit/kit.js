@@ -42,6 +42,7 @@ export * from "./sound.js";
 export const LEVELS = 420;
 const LEVELS_PER_PLACE = 70;
 const SKILLS = ["Simple", "Normal", "Genius"];
+const ASK_TO_WIPE = ["Clear my levels and scores", "Erase everything? Tap again"];
 
 export const $ = (id) => document.getElementById(id);
 
@@ -94,10 +95,16 @@ export function drawHand(pen, x, y, what, time) {
   pen.lineJoin = "round";
   pen.beginPath();
   pen.roundRect(-6, -14, 12, 34, 6); // the finger
-  pen.roundRect(-14, 10, 34, 26, 10); // the hand
+  pen.roundRect(-7, 8, 36, 27, 10); // the hand, with the pointing finger on its left side
   pen.fill();
   pen.stroke();
-  pen.fillRect(-4, 6, 8, 18);
+  pen.fillRect(-4.5, 4, 9, 18);
+  pen.beginPath(); // the other fingers, curled up
+  for (const x of [9, 16, 23]) {
+    pen.moveTo(x, 9);
+    pen.lineTo(x, 19);
+  }
+  pen.stroke();
   pen.restore();
 }
 
@@ -118,6 +125,7 @@ function buildPages(game) {
         <div id="skills">${SKILLS.map((name, i) => `<button class="main" data-skill="${i}">${name}<small></small></button>`).join("")}</div>
         <div id="looks"></div>
         <p id="found"></p>
+        <button class="quiet" id="wipe" hidden></button>
         <span data-visitors="${game.id}"></span>
         ${footer}
       </div>
@@ -145,7 +153,8 @@ export function begin(game) {
   const canvas = $("view");
   const pen = canvas.getContext("2d");
   const size = { wide: 0, high: 0, isSideways: false };
-  const foundName = `sgt-${game.id}-endings`;
+  const saved = `sgt-${game.id}${game.version ? `-v${game.version}` : ""}`; // a new version starts everybody over
+  const foundName = `${saved}-endings`;
   let isPlaying = false; // a level is on
   let isPaused = false; // the help page is open
   let skill = 0; // 0 Simple, 1 Normal, 2 Genius
@@ -187,12 +196,12 @@ export function begin(game) {
   fit();
 
   // ----- WHERE YOU ARE -----
-  const saveName = (which) => `sgt-${game.id}-${which}`;
+  const saveName = (which) => `${saved}-${which}`;
   const freshRun = () => ({ level: 1, score: 0, tries: 0, lost: 0, streak: 0, ...game.newRun() });
   const loadRun = (which) => ({ ...freshRun(), ...memory.read(saveName(which), {}) });
   const save = () => memory.write(saveName(skill), run);
   // ----- THE SCORE -----
-  const bestName = (which) => `sgt-${game.id}-${which}-best`;
+  const bestName = (which) => `${saved}-${which}-best`;
   const best = (which = skill) => memory.read(bestName(which), 0);
   const pretty = (points) => points.toLocaleString("en-US");
   function showScore(points = 0) {
@@ -217,6 +226,9 @@ export function begin(game) {
     const highest = game.hasScore ? Math.max(...SKILLS.map((_, i) => best(i))) : 0;
     const facts = [highest && `High score ${pretty(highest)}`, found && `Endings ${found} of 6`];
     $("found").textContent = facts.filter(Boolean).join("  \u00B7  ");
+    const hasPlayed = facts.some(Boolean) || SKILLS.some((_, i) => memory.read(saveName(i), null));
+    $("wipe").hidden = !hasPlayed;
+    $("wipe").textContent = ASK_TO_WIPE[0];
   }
 
   function startLevel() {
@@ -326,6 +338,15 @@ export function begin(game) {
     startLevel();
   });
 
+  // Erases every level and score in this game. It asks once before it does.
+  $("wipe").addEventListener("click", () => {
+    if ($("wipe").textContent === ASK_TO_WIPE[0]) return ($("wipe").textContent = ASK_TO_WIPE[1]);
+    for (const i of SKILLS.keys()) for (const name of [saveName(i), bestName(i)]) memory.write(name, null);
+    memory.write(foundName, null);
+    showStart();
+    $("found").textContent = "All clear. Level 1.";
+  });
+
   // ----- YOUR FINGER -----
   const isOn = () => isPlaying && !isPaused;
   canvas.addEventListener("pointerdown", (event) => {
@@ -337,8 +358,10 @@ export function begin(game) {
     canvas.addEventListener(end, (event) => isOn() && game.lift?.(point(event)));
   }
   const keys = new Set();
-  addEventListener("keydown", (event) => keys.add(event.key));
-  addEventListener("keyup", (event) => keys.delete(event.key));
+  const keyName = ({ key }) => (key.length === 1 ? key.toLowerCase() : key); // so Caps Lock doesn't matter
+  addEventListener("keydown", (event) => keys.add(keyName(event)));
+  addEventListener("keyup", (event) => keys.delete(keyName(event)));
+  addEventListener("blur", () => keys.clear()); // nobody keeps running after you leave the window
 
   // ----- AROUND AND AROUND, about 60 times a second -----
   let before = 0;

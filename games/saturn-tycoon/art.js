@@ -17,15 +17,18 @@ import {
   fadeDown,
   isMixed,
   bumps,
-  paint,
   loadStrip,
   paste,
+  loadSheet,
+  pasteCell,
 } from "../kit/pixels.js";
-import { face } from "../kit/faces.js";
 // Who is where in kit/crew/crew-40.png. The buttons use it (port.js).
 export const CREW_ORDER = ["dusty", "cody", "harrison", "curia", "smug", "angry", "hype", "dizzy", "gamer"];
 const crew = loadStrip("../kit/crew/crew-40.png", 40, CREW_ORDER.length);
-export const drawPilot = (feeling, x, y) => paste(face(feeling, 22), x, y);
+// pilot.png is your face close up, in every mood.
+const pilot = loadSheet("pilot.png", 46, 34);
+const MOODS = ["smug", "hype", "angry", "dizzy"];
+export const drawPilot = (mood, x, y) => pasteCell(pilot, MOODS.indexOf(mood), x + 17, y + 34);
 import { mix, clamp } from "../kit/numbers.js";
 
 export const isSide = () => screen.wide > screen.high;
@@ -38,330 +41,67 @@ function spot(a, v, color) {
   const [x, y] = toScreen(a, v);
   dot(x, y, color);
 }
-export function put(rows, key, a, v, isUpsideDown = false) {
-  const high = rows.length,
-    wide = rows[0].length;
-  const [cx, cy] = toScreen(a, v);
-  for (let j = 0; j < high; j++) {
-    for (let i = 0; i < wide; i++) {
-      const color = key[rows[j][i]];
-      if (color === undefined) continue;
-      const x = i - (wide >> 1);
-      const y = (j - (high >> 1)) * (isUpsideDown ? -1 : 1);
-      if (isSide()) dot(cx - y, cy + x, color);
-      else dot(cx + x, cy + y, color);
-    }
-  }
-}
 
 // =====================================================================
 // SPRITES
 // =====================================================================
-const SHIP = [
-  ".......k.......",
-  "......kwk......",
-  "......kwk......",
-  ".....kwwfk.....",
-  ".....kwcfk.....",
-  "....kwcccfk....",
-  "....kwcbcfk....",
-  "....kwwwwfk....",
-  "...kkwrrrfkk...",
-  "..kwkwwwwfkfk..",
-  ".kwwkwggwfkffk.",
-  "kwwwkwwwwfkfffk",
-  "krrwkwwwwfkfrrk",
-  "krrwkwtwffkfrrk",
-  "kkkkksssssskkkk",
-  "....ksk.ksk....",
-  "....kkk.kkk....",
-];
-const SHIP_KEY = {
-  k: C.black,
-  w: C.white,
-  f: C.fog,
-  c: C.ice,
-  b: C.sky,
-  r: C.red,
-  g: C.gold,
-  s: C.slate,
-  t: C.tan,
-};
-const WINGMAN = [
-  "....k....",
-  "...kyk...",
-  "...kyk...",
-  "..kycok..",
-  "..kyyok..",
-  ".kkyyokk.",
-  "kyykyokok",
-  "kyykyokok",
-  "kkkksskkk",
-];
-const WING_KEY = { k: C.black, y: C.lemon, o: C.orange, c: C.ice, s: C.slate };
-const PIRATE = [
-  "kkk.......kkk",
-  "kvvk.....kvvk",
-  "kvvvkkkkkvvvk",
-  "kvvvvvvvvvvvk",
-  ".kvwwvvvwwvk.",
-  ".kvwkvvvkwvk.",
-  ".kvvvvvvvvvk.",
-  "..kvkwkwkvk..",
-  "..kvwkwkwvk..",
-  "...kvvvvvk...",
-  "....krrrk....",
-  ".....kkk.....",
-];
-const PIRATE_KEY = { k: C.black, v: C.violet, w: C.cream, r: C.red };
-const CRATE = [
-  "kkkkkkkkk",
-  "ktsstsstk",
-  "kstttttsk",
-  "kssttttsk",
-  "ktstyttsk",
-  "kstttstsk",
-  "ksttttssk",
-  "ktsstsstk",
-  "kkkkkkkkk",
-];
-const CRATE_KEY = { k: C.black, t: C.tan, s: C.sand, y: C.lemon };
+// Everything here is a small picture file. Ships point up, and turn with the screen.
+const ships = loadSheet("ships.png", 26, 26);
+const SHIPS = { you: 0, curia: 1, mjolnir: 2, fenrir: 3, cody: 4, wingman: 5, pirate: 6, crate: 7 };
+function putShip(name, a, v) {
+  const dots = ships.at(SHIPS[name]);
+  if (!dots) return;
+  const [cx, cy] = toScreen(a, v);
+  for (let j = 0; j < 26; j++)
+    for (let i = 0; i < 26; i++) {
+      const color = dots[j * 26 + i];
+      if (!color) continue;
+      if (isSide()) dot(cx - (j - 13), cy + i - 13, color);
+      else dot(cx + i - 13, cy + j - 13, color);
+    }
+}
 const GIFTS = {
   shield: ["..ccc..", ".c...c.", "c..w..c", "c.w...c", "c.....c", ".c...c.", "..ccc.."],
   wrench: ["w...w..", "ww.ww..", ".www...", "..ww...", "...ww..", "....ww.", ".....ww"],
   double: ["y...y..", ".y.y...", "..y....", ".y.y...", "y...yyy", "......y", ".....yy"],
   bomb: [".....o.", "....s..", "..kkk..", ".kwkkk.", ".kkkkk.", ".kkkkk.", "..kkk.."],
 };
-export const ICONS = {
-  heal: [
-    "............",
-    "...kkkkkk...",
-    "..kwwwwwwk..",
-    ".kwwwrrwwwk.",
-    ".kwwwrrwwwk.",
-    ".kwrrrrrrwk.",
-    ".kwrrrrrrwk.",
-    ".kwwwrrwwwk.",
-    ".kwwwrrwwwk.",
-    "..kkkkkkkk..",
-  ],
-  parcels: [
-    "............",
-    ".ttttttttttt",
-    ".tssssyssst.",
-    ".tssssyssst.",
-    ".tyyyyyyyyt.",
-    ".tssssyssst.",
-    ".tssssyssst.",
-    ".tssssyssst.",
-    ".ttttttttttt",
-    "............",
-  ],
-  ore: [
-    "............",
-    "....kkkk....",
-    "...kffskk...",
-    "..kffssssk..",
-    ".kfssyssskk.",
-    ".kssyysssssk",
-    "kssssssyyssk",
-    "kssssssssssk",
-    ".kkkkkkkkkk.",
-    "............",
-  ],
-  glass: [
-    "..cccccc....",
-    "...cwwc.....",
-    "....cc......",
-    "....cc......",
-    "...cwwc.....",
-    "..cwwccc....",
-    "..cwcccc....",
-    "..cwcccc....",
-    "...cccc.....",
-    "............",
-  ],
-  goat: [
-    ".k......k...",
-    ".kk.....k...",
-    "..kwwwwk....",
-    ".wwkwwkww...",
-    "..wwwwww....",
-    "..wwrrww....",
-    "...wwww.....",
-    "....ww......",
-    "....w.......",
-    "............",
-  ],
-  fireworks: [
-    ".....r......",
-    "....rrr.....",
-    "....rwr.....",
-    "....rrr.....",
-    "....wwr.....",
-    "....rrr.....",
-    "...rrrrr....",
-    "..r..y..r...",
-    "....yoy.....",
-    ".....o......",
-  ],
-  box: [
-    "............",
-    ".kkkkkkkkkk.",
-    ".kvvvyyvvvk.",
-    ".kvvyvvyvvk.",
-    ".kvvvvvyvvk.",
-    ".kvvvvyvvvk.",
-    ".kvvvvvvvvk.",
-    ".kvvvvyvvvk.",
-    ".kkkkkkkkkk.",
-    "............",
-  ],
-  laser: [
-    "....rr......",
-    "....rr......",
-    "....rr......",
-    "....ww......",
-    "...kffk.....",
-    "...kffk.....",
-    "..kffffk....",
-    "..kssssk....",
-    "..kkkkkk....",
-    "............",
-  ],
-  hull: [
-    ".kkk..kkk...",
-    "krrrkkrrrk..",
-    "krwrrrrrrk..",
-    "krrrrrrrrk..",
-    ".krrrrrrk...",
-    "..krrrrk....",
-    "...krrk.....",
-    "....kk......",
-    "............",
-    "............",
-  ],
-  engine: [
-    "..kkkkkk....",
-    "..kffffk....",
-    "..kffffk....",
-    ".kssssssk...",
-    ".kkkkkkkk...",
-    "..oyyyyo....",
-    "..oyyyyo....",
-    "...oyyo.....",
-    "....oo......",
-    "............",
-  ],
-  magnet: [
-    ".rrr.rrr....",
-    ".rrr.rrr....",
-    ".www.www....",
-    ".rrr.rrr....",
-    ".rrr.rrr....",
-    ".rrrrrrr....",
-    "..rrrrr.....",
-    "...rrr......",
-    "............",
-    "............",
-  ].reverse(),
-  shield: [
-    "..cccccc....",
-    ".cwwssssc...",
-    ".cwsssssc...",
-    ".cwsssssc...",
-    ".cssssssc...",
-    "..cssssc....",
-    "...cssc.....",
-    "....cc......",
-    "............",
-    "............",
-  ],
-  hold: [
-    "............",
-    ".kkkkkkkkk..",
-    ".ktttkssk...",
-    ".ktttksskk..",
-    ".kkkkkkkkk..",
-    ".ksskttttk..",
-    ".ksskttttk..",
-    ".kkkkkkkkk..",
-    "............",
-    "............",
-  ],
-  ships: [
-    "....yy......",
-    "...yyyy.....",
-    "...ycyy.....",
-    "..yyyyyy....",
-    ".yyyyyyyy...",
-    ".yokkkkoy...",
-    ".o......o...",
-    "............",
-    "............",
-    "............",
-  ],
-  ports: [
-    ".....k......",
-    "..kkkkkk....",
-    "..kyykyk....",
-    "..kkkkkk....",
-    "..kykyyk....",
-    "..kkkkkk....",
-    ".kkkkkkkk...",
-    "fffffffffff.",
-    ".f..f..f....",
-    "............",
-  ],
-};
-export const ICON_COLORS = {
-  k: "black",
-  t: "bark",
-  s: "sand",
-  y: "lemon",
-  f: "fog",
-  c: "ice",
-  w: "white",
-  r: "red",
-  o: "orange",
-  v: "violet",
-};
-const ICON_KEY = paint(ICON_COLORS);
+// The same pictures the shop buttons use (port.js), but smaller.
+const ICON_ORDER = ["parcels", "ore", "glass", "goat", "fireworks", "box", "laser", "hull", "engine", "magnet", "heal", "shield", "hold", "ships", "ports"];
+const icons = loadSheet("icons-small.png", 14, 14);
 
-// Rocks are made up once: three of every size, for every place.
-const ROCK_COLORS = [
-  [C.soil, C.bark, C.tan, C.sand],
-  [C.navy, C.sky, C.ice, C.white],
-  [C.ink, C.slate, C.steel, C.fog],
-  [C.coal, C.wine, C.brick, C.orange],
-  [C.night, C.dusk, C.violet, C.lilac],
-  [C.bark, C.orange, C.gold, C.cream],
-];
-const rocks = new Map();
-export function rockPicture(size, look, place) {
-  const name = `${size}-${look}-${place}`;
-  if (rocks.has(name)) return rocks.get(name);
-  const rows = [];
-  const edge = (turn) => size * (0.78 + bumps(turn * 1.9 + look * 11 + 20, look + size) * 0.34);
-  for (let j = -size - 1; j <= size + 1; j++) {
-    let row = "";
-    for (let i = -size - 1; i <= size + 1; i++) {
-      const far = Math.hypot(i, j);
-      const most = edge(Math.atan2(j, i) + 3.2);
-      if (far > most + 1) row += ".";
-      else if (far > most) row += "k";
-      else {
-        const shade =
-          0.52 - (i * 0.45 + j * 0.55) / size / 2 + (bumps(i / 2.5 + look * 7, j / 2.5 + size) - 0.5) * 0.7;
-        row += Math.max(0, Math.min(3, Math.floor(shade * 4)));
-      }
+// ----- ROCKS: rocks.png has a row for every size from 4 to 18. In a row: 3 shapes of 6 kinds -----
+const SMALLEST_ROCK = 4,
+  BIGGEST_ROCK = 18,
+  ROCK_WIDE = 40;
+const rockRows = {}; // size -> sheet
+{
+  const image = new Image();
+  image.onload = () => {
+    const paper = document.createElement("canvas");
+    paper.width = image.width;
+    paper.height = image.height;
+    const pen = paper.getContext("2d", { willReadFrequently: true });
+    pen.drawImage(image, 0, 0);
+    let y = 0;
+    for (let size = SMALLEST_ROCK; size <= BIGGEST_ROCK; size++) {
+      const high = size * 2 + 4;
+      const cells = Array.from(
+        { length: 18 },
+        (_, i) => new Uint32Array(pen.getImageData(i * ROCK_WIDE, y, ROCK_WIDE, high).data.buffer),
+      );
+      rockRows[size] = { wide: ROCK_WIDE, high, at: (i) => cells[i] };
+      y += high;
     }
-    rows.push(row);
-  }
-  const key = { k: C.black, ...ROCK_COLORS[place] };
-  rocks.set(name, { rows, key });
-  return rocks.get(name);
+  };
+  image.src = "rocks.png";
 }
+export const drawRock = (rock, place) => {
+  const sheet = rockRows[clamp(Math.round(rock.size), SMALLEST_ROCK, BIGGEST_ROCK)];
+  if (!sheet) return;
+  const [x, y] = toScreen(rock.a, rock.v);
+  pasteCell(sheet, (rock.look % 3) * 6 + place, x, y + (sheet.high >> 1));
+};
 
 // =====================================================================
 // SPACE, one for each place
@@ -370,31 +110,23 @@ const SPACES = [
   {
     sky: [C.black, C.night, C.dusk, C.plum],
     dust: [C.bark, C.tan, C.sand],
-    planet: [C.sand, C.cream, C.tan],
-    ringed: true,
   },
-  { sky: [C.black, C.navy, C.sea, C.teal], dust: [C.sky, C.ice, C.white], planet: [C.ice, C.white, C.sky] },
+  { sky: [C.black, C.navy, C.sea, C.teal], dust: [C.sky, C.ice, C.white] },
   {
     sky: [C.black, C.night, C.ink, C.slate],
     dust: [C.slate, C.steel, C.fog],
-    planet: [C.steel, C.fog, C.slate],
   },
   {
     sky: [C.black, C.coal, C.wine, C.brick],
     dust: [C.wine, C.brick, C.orange],
-    planet: [C.brick, C.orange, C.wine],
   },
   {
     sky: [C.black, C.night, C.violet, C.plum],
     dust: [C.violet, C.lilac, C.ice],
-    planet: [C.lilac, C.violet, C.ice],
-    ringed: true,
   },
   {
     sky: [C.black, C.coal, C.bark, C.orange],
     dust: [C.tan, C.gold, C.lemon],
-    planet: [C.gold, C.lemon, C.orange],
-    ringed: true,
   },
 ];
 export function paintSpace(place) {
@@ -426,33 +158,11 @@ export function drawMovingSpace(place, far) {
     for (let k = 0; k < 4 + (i % 3) * 3; k++) spot(a, v + k, dust[i % 3]);
   }
 }
+// Two sizes of every planet, so the dots always stay square.
+const planets = { 56: loadSheet("planets-56.png", 87, 70), 92: loadSheet("planets-92.png", 143, 115) };
 export function drawPlanet(place, x, y, size) {
-  const { planet, ringed } = SPACES[place];
-  const ring = (isFront) => {
-    for (let t = 0; t < 6.283; t += 0.6 / size / 2) {
-      if (Math.sin(t) > 0 !== isFront) continue;
-      for (let r = 1.35; r < 2.1; r += 0.6 / size) {
-        if (r > 1.7 && r < 1.8) continue;
-        const i = Math.cos(t) * size * r,
-          j = Math.sin(t) * size * r * 0.25;
-        dot(Math.round(x + i - j * 0.3), Math.round(y + j - i * 0.3), r < 1.5 ? planet[2] : planet[0]);
-      }
-    }
-  };
-  if (ringed) ring(false);
-  for (let j = -size; j <= size; j++) {
-    for (let i = -size; i <= size; i++) {
-      if (i * i + j * j > size * size) continue;
-      const band = planet[Math.abs(Math.floor((j + i * 0.3 + bumps(i / 9, j / 9) * 5) / (size * 0.17))) % 3];
-      const dark = (i * 0.75 + j * 0.5) / size;
-      dot(
-        x + i,
-        y + j,
-        dark > 0.66 ? C.night : dark > 0.34 && isMixed(x + i, y + j, (dark - 0.2) * 1.9) ? C.ink : band,
-      );
-    }
-  }
-  if (ringed) ring(true);
+  const sheet = planets[size > 36 ? 92 : 56];
+  pasteCell(sheet, place, x, y + (sheet.high >> 1));
 }
 
 // =====================================================================
@@ -461,98 +171,36 @@ export function drawPlanet(place, x, y, size) {
 export function drawShip(a, v, { tilt = 0, isBlinking, shield, time, hasPod }) {
   if (isBlinking && Math.floor(time * 16) % 2) return;
   const long = 5 + (Math.floor(time * 30) % 4);
-  for (const side of [-3, 2]) {
+  for (const side of [-5, 4]) {
     // fire
     for (let k = 0; k < long; k++) {
       const wide = k < long / 2 ? 2 : 1;
       for (let i = 0; i < wide; i++)
-        spot(a + side + i - tilt * k * 0.3, v - 9 - k, k < 2 ? C.white : k < 4 ? C.lemon : C.orange);
+        spot(a + side + i - tilt * k * 0.3, v - 12 - k, k < 2 ? C.white : k < 4 ? C.lemon : C.orange);
     }
   }
   if (hasPod) {
     for (let k = 9; k < 15; k++) spot(a - Math.round(tilt), v - k, C.fog);
   }
-  put(SHIP, SHIP_KEY, a, v);
+  putShip("you", a, v);
   if (shield)
     for (let i = 0; i < 40; i++)
       if ((i + Math.floor(time * 20)) % 5)
-        spot(a + Math.cos(i * 0.157) * 13, v + Math.sin(i * 0.157) * 13, i % 3 ? C.ice : C.white);
+        spot(a + Math.cos(i * 0.157) * 16, v + Math.sin(i * 0.157) * 16, i % 3 ? C.ice : C.white);
 }
 export function drawCargo(kind, a, v, time) {
   const [x, y] = toScreen(a, v);
   const hop = kind === "goat" ? Math.round(Math.abs(Math.sin(time * 7)) * 2) : 0;
   box(x - 7, y - 6, 15, 13, C.black);
   box(x - 6, y - 5, 13, 11, C.ink);
-  sprite(ICONS[kind], ICON_KEY, x - 6, y - 5 - hop);
+  pasteCell(icons, ICON_ORDER.indexOf(kind), x, y + 7 - hop);
 }
 // ----- THE SHIPS WITH A NAME -----
 // Curia flies next to you from the start. Mjolnir and Fenrir fly themselves, once you buy them.
 // Cody gets his own ship when you have five. It is mostly popcorn.
-export const NAMED = {
-  curia: {
-    rows: [
-      "......p......",
-      ".....pwp.....",
-      ".....pvp.....",
-      "....ppvpp....",
-      "...pmpvpmp...",
-      "..pmmpppmmp..",
-      ".pmm.ppp.mmp.",
-      "pmm..pkp..mmp",
-      "pm...pkp...mp",
-      "......k......",
-    ],
-    key: { p: "rose", w: "white", v: "ice", m: "violet", k: "violet" },
-  },
-  mjolnir: {
-    rows: [
-      ".kkkkkkkkkkk.",
-      "kfffffffffffk",
-      "kfcfffyfffcfk",
-      "ksssssssssssk",
-      ".kkkkkkkkkkk.",
-      ".....kbk.....",
-      ".....kgk.....",
-      ".....kbk.....",
-      ".....kgk.....",
-      "......k......",
-    ],
-    key: { k: "black", f: "fog", s: "steel", c: "ice", y: "lemon", b: "bark", g: "gold" },
-  },
-  cody: {
-    rows: [
-      "...c.y.c.y...",
-      "..ycycycycy..",
-      "..cyccyccyc..",
-      ".krwrwrwrwrk.",
-      ".krwrwrwrwrk.",
-      "..krwrwrwrk..",
-      "ookrwrwrwrkoo",
-      "ookkrwrwrkkoo",
-      "...kkkkkkk...",
-      "....o...o....",
-    ],
-    key: { c: "cream", y: "lemon", k: "black", r: "red", w: "white", o: "orange" },
-  },
-  fenrir: {
-    rows: [
-      "......k......",
-      ".....kgk.....",
-      "....kgggk....",
-      "...kgfgfgk...",
-      "..kgrgggrgk..",
-      "..kgggggggk..",
-      ".kgsgggggsgk.",
-      ".kgk.ggg.kgk.",
-      "kgk..gkg..kgk",
-      "kk...k.k...kk",
-    ],
-    key: { k: "black", g: "slate", f: "fog", r: "red", s: "steel" },
-  },
-};
 export function drawNamed(name, a, v, time) {
   for (let k = 0; k < 3 + (Math.floor(time * 24) % 3); k++) spot(a, v - 6 - k, k < 2 ? C.white : C.ice);
-  put(NAMED[name].rows, paint(NAMED[name].key), a, v);
+  putShip(name, a, v);
 }
 // Lightning from one place to another.
 export function drawZap({ from, to, age, color }) {
@@ -568,14 +216,10 @@ export function drawZap({ from, to, age, color }) {
 }
 export function drawWingman(a, v, time) {
   for (let k = 0; k < 3 + (Math.floor(time * 24) % 3); k++) spot(a, v - 5 - k, k < 2 ? C.lemon : C.orange);
-  put(WINGMAN, WING_KEY, a, v);
+  putShip("wingman", a, v);
 }
-export const drawPirate = (a, v) => put(PIRATE, PIRATE_KEY, a, v);
-export const drawCrate = (a, v) => put(CRATE, CRATE_KEY, a, v);
-export const drawRock = (rock, place) => {
-  const { rows, key } = rockPicture(rock.size, rock.look, place);
-  put(rows, key, rock.a, rock.v);
-};
+export const drawPirate = (a, v) => putShip("pirate", a, v);
+export const drawCrate = (a, v) => putShip("crate", a, v);
 export function drawShot(a, v, isBig) {
   for (let k = -3; k <= 3; k++) {
     spot(a, v + k, Math.abs(k) < 2 ? C.white : C.ice);
@@ -601,6 +245,7 @@ export function drawGift(kind, a, v, time) {
     );
   sprite(GIFTS[kind], { c: C.ice, w: C.white, y: C.lemon, o: C.orange, s: C.sand, k: C.rose }, x - 3, y - 3);
 }
+const moons = loadSheet("moons.png", 42, 42);
 // A moon that pulls on you. The circles show how far it reaches.
 export function drawMoon(a, v, size, reach, time) {
   const [x, y] = toScreen(a, v);
@@ -609,23 +254,8 @@ export function drawMoon(a, v, size, reach, time) {
     for (let i = 0; i < 50; i += 2)
       dot(Math.round(x + Math.cos(i * 0.1257) * r), Math.round(y + Math.sin(i * 0.1257) * r), C.lilac);
   }
-  disc(x, y, size + 1, C.black);
-  for (let j = -size; j <= size; j++)
-    for (let i = -size; i <= size; i++) {
-      if (i * i + j * j > size * size) continue;
-      const dark = (i * 0.7 + j * 0.6) / size;
-      dot(
-        x + i,
-        y + j,
-        dark > 0.5
-          ? C.ink
-          : dark > 0.15 && isMixed(x + i, y + j, dark)
-            ? C.slate
-            : bumps(i / 5 + 3, j / 5) > 0.68
-              ? C.slate
-              : C.steel,
-      );
-    }
+  const spare = Math.round((size * 2 - 20) / 4); // moons.png goes up in steps of 4 dots
+  pasteCell(moons, clamp(spare, 0, 5), x, y + 21);
 }
 export function drawLightning(a, isOn, time) {
   let at = a;
@@ -642,6 +272,7 @@ export function drawLightning(a, isOn, time) {
 }
 // ----- THE TAX MAN'S SHIPS -----
 // tax-ships.png has six ships in a row, and the same six in gold plates under them.
+const TAX_BACK = [15, 19, 23, 27, 27, 25]; // how far back each ship's engines are
 const TAX_WIDE = 76,
   TAX_HIGH = 60;
 let taxShips = null;
@@ -664,7 +295,7 @@ export function drawBoss(a, v, one) {
     for (let k = 0; k < 8 + (Math.floor(one.time * 30 + side) % 5); k++)
       box(
         x + side - 2 + (k >> 2),
-        y - 27 - k,
+        y - TAX_BACK[one.number] - k,
         Math.max(1, 5 - (k >> 1)),
         1,
         k < 3 ? C.white : k < 6 ? C.lemon : C.orange,
@@ -708,10 +339,9 @@ function framed(x, y, wide, high, color, light = color) {
 
 // ----- THE DOCK: where the delivery goes -----
 // Somebody is always waiting for it. mood: "waiting", "happy" or "mad".
-const WHO_WAITS = [C.lime, C.ice, C.lilac, C.rose, C.orange, C.gold];
+const customers = loadSheet("customers.png", 40, 34); // six of them, happy and then mad
 export function drawDock(place, { a, v }, time, mood) {
   const [x, y] = toScreen(a, v);
-  const skin = WHO_WAITS[place];
   // the station
   for (const side of [-1, 1]) {
     framed(x + side * 46 - 13, y - 30, 26, 40, C.slate, C.steel);
@@ -730,26 +360,10 @@ export function drawDock(place, { a, v }, time, mood) {
   framed(x - 34, y - 34, 69, 30, C.ink, C.steel);
   for (let i = 0; i < 8; i++)
     box(x - 32 + i * 9 - (Math.floor(time * 8) % 2), y - 31, 3, 2, i % 2 ? C.gold : C.lemon);
-  // whoever ordered it: one big head with three eyes
+  // whoever ordered it
   const hop = mood === "happy" ? Math.round(Math.abs(Math.sin(time * 9)) * 5) : 0;
   const shake = mood === "mad" ? Math.round(Math.sin(time * 40)) : 0;
-  const hx = x + shake,
-    hy = y - 12 - hop;
-  disc(hx, hy, 12, C.black);
-  disc(hx, hy, 11, mood === "mad" ? C.red : skin);
-  for (const side of [-6, 0, 6]) {
-    line(hx + side, hy - 9, hx + side * 1.5, hy - 16, C.black, 2);
-    disc(Math.round(hx + side * 1.5), hy - 17, 2, skin);
-    box(hx + side - 2, hy - 5 - (side ? 0 : 2), 4, 4, C.white);
-    box(hx + side - 1, hy - 3 - (side ? 0 : 2), 2, 2, C.black);
-  }
-  if (mood === "happy") {
-    box(hx - 6, hy + 3, 13, 4, C.black);
-    box(hx - 5, hy + 3, 11, 1, C.white);
-  } else if (mood === "mad") {
-    box(hx - 5, hy + 4, 11, 2, C.black);
-    for (const side of [-6, 5]) dot(hx + side, hy + 6, C.black);
-  } else box(hx - 2, hy + 4, 5, 2, C.black);
+  pasteCell(customers, place * 2 + (mood === "mad" ? 1 : 0), x + shake, y + 1 - hop);
   // the counter, and where the cargo lands
   framed(x - 60, y, 121, 8, C.steel, C.fog);
   for (let i = -58; i < 58; i += 10) box(x + i, y + 4, 6, 2, (i / 10) & 1 ? C.gold : C.black);
@@ -789,7 +403,7 @@ export function drawPort(place, run, time, low) {
   for (let i = 0; i < run.ships - 1; i++) {
     const x = 14 + (i % 4) * 17,
       y = 40 + Math.floor(i / 4) * 17 + Math.round(Math.sin(time * 2 + i) * 1.5);
-    sprite(WINGMAN, WING_KEY, x, y);
+    pasteCell(ships, [SHIPS.mjolnir, SHIPS.fenrir, SHIPS.wingman, SHIPS.cody][i] ?? SHIPS.wingman, x + 4, y + 18);
   }
   box(0, floor, wide, screen.high - floor, C.ink);
   box(0, floor, wide, 2, C.fog);
@@ -805,7 +419,7 @@ export function drawPort(place, run, time, low) {
       for (const k of [2, 5]) box(x + k, y, 2, 2, (y + k + i) % 3 ? C.lemon : C.navy);
   }
   const shipX = Math.round(wide * 0.3);
-  sprite(SHIP, SHIP_KEY, shipX - 7, floor - 64 + Math.round(Math.sin(time * 2) * 2));
+  pasteCell(ships, SHIPS.you, shipX, floor - 44 + Math.round(Math.sin(time * 2) * 2));
 
   // Everybody's at the dock, behind the rail. Ronald is the pilot, so he's in the middle.
   const mood = run.credits < 60 ? "angry" : run.ships > 3 ? "hype" : "smug";

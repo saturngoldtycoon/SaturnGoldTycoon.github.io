@@ -5,23 +5,20 @@
 // Curia heals you, and Harrison has the money.
 // Money you GET is a green tag that says PAYS. Money you SPEND is a red one that says COSTS.
 import { sound, oneOf, $ } from "../kit/kit.js";
-import { pictureOf } from "../kit/pixels.js";
-import { CARGO, PARTS, partPrice, COMPANY, companyEarns, CREW } from "./business.js";
-import { ICONS, ICON_COLORS, CREW_ORDER, NAMED } from "./art.js";
+import { CARGO, PARTS, partPrice, withDeals, COMPANY, companyEarns, CREW } from "./business.js";
+import { CREW_ORDER } from "./art.js";
 
-const money = (credits) => credits.toLocaleString("en-US");
+export const money = (much) => `$${much.toLocaleString("en-US")}`;
 const pictures = {};
-export const picture = (name) => (pictures[name] ??= pictureOf(ICONS[name], ICON_COLORS));
+export const picture = (name) => `<img alt="" src="icon-${name}.png">`;
 // Somebody from the crew. The picture is one long strip, so we slide it to the right face.
 // Mjolnir and Fenrir don't have a face, so you get their ship.
 export const portrait = (who) =>
   CREW_ORDER.includes(who)
     ? `<s class="face" style="--at:${CREW_ORDER.indexOf(who)}"></s>`
-    : `<span class="face robot">${pictureOf(NAMED[who].rows, NAMED[who].key)}</span>`;
+    : `<s class="face robot" style="--at:${{ mjolnir: 2, fenrir: 3 }[who]}"></s>`;
 const pays = (much) => `<em class="pays"><small>Pays</small>+${money(much)}</em>`;
 const costs = (much) => `<em class="costs"><small>Costs</small>${money(much)}</em>`;
-const steps = (have, most) =>
-  `<i class="steps">${Array.from({ length: most }, (_, i) => `<u class="${i < have ? "on" : ""}"></u>`).join("")}</i>`;
 
 // The first two ships you buy fly themselves.
 const NEXT_SHIP = {
@@ -34,19 +31,19 @@ const PAGES = { dusty: "Jobs", cody: "Ship", curia: "Nurse", harrison: "Money" }
 const partsFrom = (who, run) =>
   Object.entries(PARTS)
     .filter(([, part]) => part.from === who)
-    .map(([id, part]) => shopButton(id, part, run.parts[id], partPrice(run.parts[id]), run.credits))
+    .map(([id, part]) => shopButton(id, part, run.parts[id], partPrice(id, run.parts[id]), run.credits))
     .join("");
 const SHOWS = {
   dusty: (run, jobs) =>
     jobs
       .map(
         ({ kind, road, pay }, i) =>
-          `<button data-job="${i}" class="job road${i}">${picture(kind)}<b>${CARGO[kind].name}</b><span>${CARGO[kind].note}</span>${pays(pay)}<strong>${road.name}</strong></button>`,
+          `<button data-job="${i}" class="job road${i}">${picture(kind)}<b>${CARGO[kind].name}</b><span>${CARGO[kind].note}</span>${pays(withDeals(pay, run))}<strong>${road.name}</strong></button>`,
       )
       .join(""),
   cody: (run) => partsFrom("cody", run),
   curia: (run) =>
-    partsFrom("curia", run) + `<p>Curia flies next to you on every trip. Tap her and she heals you.</p>`,
+    partsFrom("curia", run) + `<p>Tap Curia while you fly and she comes and heals you.</p>`,
   harrison: (run) =>
     Object.entries(COMPANY)
       .map(([id, one]) =>
@@ -55,8 +52,8 @@ const SHOWS = {
           {
             ...one,
             ...(id === "ports"
-              ? { does: "Earns while you fly" }
-              : (NEXT_SHIP[run.ships] ?? { does: "Flies with you, shoots, and earns" })),
+              ? { does: `Pays you ${money(one.earns)} after every trip` }
+              : { name: NEXT_SHIP[run.ships]?.name ?? one.name, does: `${NEXT_SHIP[run.ships]?.does ?? "Flies and shoots."} Pays ${money(one.earns)} a trip` }),
           },
           run[id],
           one.price(run[id]),
@@ -65,28 +62,31 @@ const SHOWS = {
       )
       .join("") +
     partsFrom("harrison", run) +
-    `<p>Your company earns you <b class="get">+${money(companyEarns(run))}</b> on every delivery.</p>`,
+    `<p>Your company earns <b class="get">+${money(companyEarns(run))}</b> every trip.</p>`,
 };
 function shopButton(id, { name, does, most }, have, price, credits) {
   const isFull = have >= most;
-  return `<button data-buy="${id}" class="part" ${isFull || price > credits ? "disabled" : ""}>${picture(id)}<b>${name}</b><span>${does}</span>${steps(have, most)}${isFull ? "<em class='full'>All of it</em>" : costs(price)}</button>`;
+  const first = id === "ships" ? 1 : 0; // you start with a ship, so don't count that one
+  const bought = have - first, mostToBuy = most - first;
+  return `<button data-buy="${id}" class="part" ${isFull || price > credits ? "disabled" : ""}>${picture(id)}<b>${name}</b><span>${does}</span><i class="own">${bought} of ${mostToBuy}</i>${isFull ? "<em class='full'>All of it</em>" : costs(price)}</button>`;
 }
 
 // ----- BUYING -----
 function buy(run, id) {
   const isPart = id in PARTS;
   const have = isPart ? run.parts[id] : run[id];
-  const price = isPart ? partPrice(have) : COMPANY[id].price(have);
-  if (price > run.credits) return;
+  const price = isPart ? partPrice(id, have) : COMPANY[id].price(have);
+  if (price > run.credits || have >= (isPart ? PARTS[id].most : COMPANY[id].most)) return "";
   run.credits -= price;
   if (isPart) run.parts[id]++;
   else run[id]++;
   sound.good();
+  return isPart ? `${PARTS[id].name}: you have ${run.parts[id]} of ${PARTS[id].most} now.` : id === "ships" ? `That's ${run.ships - 1} extra ${run.ships === 2 ? "ship" : "ships"} now.` : `You own ${run.ports} ${run.ports === 1 ? "port" : "ports"} now.`;
 }
 // True if this person has something you can pay for right now.
 function hasDeal(who, run) {
   const parts = Object.entries(PARTS).some(
-    ([id, part]) => part.from === who && run.parts[id] < part.most && partPrice(run.parts[id]) <= run.credits,
+    ([id, part]) => part.from === who && run.parts[id] < part.most && partPrice(id, run.parts[id]) <= run.credits,
   );
   const company =
     who === "harrison" &&
@@ -124,7 +124,7 @@ export function openPort(kit, jobs, onPick) {
       sound.tap();
     }
     if (id) {
-      buy(kit.run, id);
+      line = `Sold! ${buy(kit.run, id)}`;
       kit.save();
     }
     if (job) {

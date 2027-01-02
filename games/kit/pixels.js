@@ -71,12 +71,17 @@ export function fitScreen(wide, high, dotsHigh) {
   return true; // the size changed, so paint the background again
 }
 // words: [{ text, x, y, color }] are written on top, in the game's own letters.
-export function showScreen(pen, words = [], letters = "8px monospace") {
+export function showScreen(pen, words = [], letters = "8px monospace", isOnBoard = false) {
   light.putImageData(memory, 0, 0);
   light.font = letters;
   light.textAlign = "center";
   for (const { text, x, y, color } of words) {
     light.fillStyle = COLORS.black;
+    if (isOnBoard) {
+      // a little dark sign behind it, so you can read it in front of anything
+      const wide = Math.ceil(light.measureText(text).width) + 6;
+      light.fillRect(Math.round(x - wide / 2), Math.round(y) - 12, wide, 15);
+    }
     for (const [a, b] of [
       [-1, 0],
       [1, 0],
@@ -165,6 +170,41 @@ export function paste(picture, x, y, isFlipped = false) {
     for (let i = 0; i < size; i++) {
       const color = dots[j * size + (isFlipped ? size - 1 - i : i)];
       if (color) dot(x + i, y + j, color);
+    }
+}
+// A sheet is a picture file with many drawings in it, all in boxes of the same size.
+// at(i) gives drawing number i, counting along each row, once the file is loaded.
+export function loadSheet(file, wide, high) {
+  const sheet = { wide, high, cells: [], at: (i) => sheet.cells[i] };
+  const image = new Image();
+  image.onload = () => {
+    const paper = document.createElement("canvas");
+    paper.width = image.width;
+    paper.height = image.height;
+    const pen = paper.getContext("2d", { willReadFrequently: true });
+    pen.drawImage(image, 0, 0);
+    for (let y = 0; y + high <= image.height; y += high)
+      for (let x = 0; x + wide <= image.width; x += wide)
+        sheet.cells.push(new Uint32Array(pen.getImageData(x, y, wide, high).data.buffer));
+  };
+  image.src = file;
+  return sheet;
+}
+// Draws one of them with its feet on a spot. turns: quarter turns. flash: a color to blink in.
+export function pasteCell(sheet, i, x, feet, { isFlipped = false, turns = 0, flash = 0 } = {}) {
+  const dots = sheet.at(i);
+  if (!dots) return;
+  const { wide, high } = sheet;
+  const mid = wide >> 1,
+    half = high >> 1;
+  for (let b = 0; b < high; b++)
+    for (let a = 0; a < wide; a++) {
+      const color = dots[b * wide + a];
+      if (!color) continue;
+      let dx = isFlipped ? mid - a : a - mid,
+        dy = b - high;
+      for (let t = 0; t < (turns & 3); t++) [dx, dy] = [-(dy + half), dx - half];
+      dot(Math.round(x) + dx, Math.round(feet) + dy, flash && (a + b) % 2 ? flash : color);
     }
 }
 // Makes dots that are already there darker (part below 1).

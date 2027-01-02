@@ -11,13 +11,12 @@ import { BOSS_EVERY, TAX_SHIPS } from "./business.js";
 // ----- NUMBERS YOU CAN CHANGE -----
 // Each list is for Simple, Normal and Genius.
 const HULL = [5, 4, 3]; // hits you can take
-const CROWDED = [0.9, 1.2, 1.38]; // how much is out there
-const CLIMB = 0.72; // below 1, it gets hard sooner
+const CROWDED = [0.9, 1.1, 1.3]; // how much is out there
+const CLIMB = 0.85; // below 1, it gets hard sooner
 const FIGHT_SECONDS = [34, 28, 25]; // how long the Tax Man stays before he gets away
 const SAFE_SECONDS = 1.3; // after a hit, nothing can hurt you for this long
 const POINTS = { rock: 10, pirate: 60, crate: 25, bullet: 0, boss: 1000, gift: 20 };
 const MOST_COMBO = 9;
-const CRATE_PAYS = 0.03; // a loose crate is worth this much of the job
 // How much of the cargo breaks when you get hit.
 const BREAKS = { parcels: 0.12, ore: 0.08, glass: 0.34, goat: 0.15, fireworks: 1, box: 0.1 };
 // What is out there in each place. Bigger numbers show up more.
@@ -27,10 +26,10 @@ const OUT_THERE = [
   { rock: 8, ice: 2, moon: 2.2 },
   { rock: 7, moon: 0.8, pirate: 4 },
   { rock: 7, pirate: 2, bolt: 3, ice: 1 },
-  { rock: 7, pirate: 3, bolt: 2, moon: 1.2, ice: 2 },
+  { rock: 8, pirate: 2.6, bolt: 1.6, moon: 1, ice: 2 },
 ];
 // ...and from these levels on, they can show up anywhere.
-const ANYWHERE = { ice: 4, pirate: 9, moon: 17, bolt: 26 };
+const ANYWHERE = { ice: 7, pirate: 12, moon: 17, bolt: 26 };
 export const GIFT_NAMES = { shield: "SHIELD", wrench: "FIXED", double: "DOUBLE POINTS", bomb: "BOOM" };
 
 let f = null; // this flight
@@ -68,7 +67,7 @@ export function startFlight({ job, parts, helpers, level, place, hard: hardness,
     nextCrate: 3,
     nextGift: between(3, 5),
     nextShot: 0,
-    danger: job.road.danger * CROWDED[skill] * mix(1.1, 2.7, hard),
+    danger: job.road.danger * CROWDED[skill] * mix(0.8, 1.95, hard),
     combo: 0,
     double: 0,
     sparkle: 0,
@@ -147,7 +146,7 @@ const HOW_IT_WORKS = {
 // =====================================================================
 // PUTTING THINGS OUT THERE
 // =====================================================================
-const speed = () => mix(50, 130, f.hard) * mix(0.85, 1.1, f.danger / 1.8);
+const speed = () => mix(66, 116, f.hard) * mix(0.85, 1.1, f.danger / 1.8);
 function add(kind, more) {
   const one = {
     kind,
@@ -164,7 +163,7 @@ function add(kind, more) {
   f.things.push(one);
   return one;
 }
-const tough = (hp) => Math.ceil(hp * mix(1, 4.5, f.hard)); // things get tougher, and so does your laser
+const tough = (hp) => Math.ceil(hp * mix(1, 3.5, f.hard)); // things get tougher, and so does your laser
 const MAKE = {
   rock() {
     const size = oneOf([4, 4, 6, 6, 6, 9, 9, 13]);
@@ -217,7 +216,7 @@ function fillSpace(seconds) {
   const isNearlyThere = f.time > f.seconds - 3;
   if (f.boss || isNearlyThere) return;
   if ((f.nextThing -= seconds) <= 0) {
-    f.nextThing = (mix(0.95, 0.26, f.hard) / f.danger) * between(0.6, 1.4);
+    f.nextThing = (mix(0.9, 0.29, f.hard) / f.danger) * between(0.6, 1.4);
     const list = { ...OUT_THERE[f.place] };
     for (const [kind, from] of Object.entries(ANYWHERE))
       if (f.level >= from) list[kind] = Math.max(list[kind] ?? 0, kind === "ice" ? 3 : 1.3);
@@ -263,7 +262,7 @@ function shootAt(one, turn) {
 // =====================================================================
 function callBoss() {
   const { ship, isGold, money } = f.tax;
-  const hp = Math.round(mix(30, 560, f.hard) * (isGold ? 1.2 : 1));
+  const hp = Math.round(mix(16, 480, f.hard) * (isGold ? 1.2 : 1));
   f.boss = add("boss", {
     a: acrossSize() / 2,
     v: alongSize() + 34,
@@ -434,6 +433,8 @@ function hitHard(one, hp) {
   one.flash = 0.1;
   if (one.hp <= 0) breakUp(one);
 }
+// Curia flies with you once you buy healing. Before that, she comes when you call her.
+export const isCuriaHere = () => f.parts.heal > 0 || f.sparkle > 0;
 function moveCrew(seconds) {
   const { curia, wolf, ship } = f;
   for (const zap of f.zaps) zap.age += seconds;
@@ -447,7 +448,7 @@ function moveCrew(seconds) {
   curia.a += (goal.a - curia.a) * Math.min(1, seconds * 4);
   curia.v += (goal.v - curia.v) * Math.min(1, seconds * 4);
   // She zaps bullets that get too close to you.
-  if ((curia.wait -= seconds) <= 0) {
+  if (f.parts.heal > 0 && (curia.wait -= seconds) <= 0) {
     const bullet = f.things.find(
       (one) => one.kind === "bullet" && !one.isGone && Math.hypot(one.a - ship.a, one.v - ship.v) < 30,
     );
@@ -619,7 +620,7 @@ function grab(one) {
   if (one.kind === "crate") {
     f.combo = Math.min(MOST_COMBO, f.combo + 0.5);
     sound.tone(600 + f.combo * 60, 900 + f.combo * 60, 0.08, 0.14, "square");
-    tell.foundCrate(Math.max(1, Math.round(f.job.pay * CRATE_PAYS)), one);
+    tell.foundCrate(one);
     return earn(POINTS.crate, one);
   }
   OPEN[one.what]();

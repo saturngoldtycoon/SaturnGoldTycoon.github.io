@@ -193,17 +193,17 @@ GAMES = [
     {'title': 'Orbit Suck', 'href': 'games/orbit-suck/index.html', 'open': True, 'art': 'cover-orbit-suck',
      'text': 'Planets roll in along an orbit. Place them into the lanes, match and clear chains to score, and drop the rare gold Saturn to clear the board. Your best score is saved.',
      'tags': ['Puzzle', 'Score-chase', 'Phone & desktop']},
-    {'title': 'Pup Quoin: Vault Patrol', 'href': 'games/vault-patrol/index.html', 'open': False, 'art': 'cover-vault-patrol',
-     'text': 'Three good boys. One vault. All the treats. Sneak past guard cats with flashlights, dodge the lasers, crack the safe and get out before the alarm gets everybody.',
-     'tags': ['Heist', 'Sneaking', 'Dogs']},
+    {'title': 'Pup Quoin', 'href': 'games/vault-patrol/index.html', 'open': False, 'art': 'cover-vault-patrol',
+     'text': 'Three good boys. One vault. All the treats. Cody leaps, Dusty charges, Harry zooms, and nobody gets out unless they help each other.',
+     'tags': ['Heist', 'Teamwork', 'Dogs']},
     {'title': 'The Gold Standard', 'href': 'games/gold-standard/index.html', 'open': False, 'art': 'cover-gold-standard',
      'text': 'You run the show, and the crowd came to complain. Put the right star on stage, fix what breaks, and keep every seat happy until the curtain drops.',
      'tags': ['Showbiz', 'Quick thinking', 'Comedy']},
     {'title': 'Immortal Portal', 'href': 'games/immortal-portal/index.html', 'open': False, 'art': 'cover-immortal-portal',
      'text': 'A 3D escape room in space. Solve the room, keep your mind, and wake the portal. Something in there only moves when you look away.',
      'tags': ['Escape room', 'Spooky', '3D']},
-    {'title': 'Saturn Tycoon', 'href': 'games/saturn-tycoon/index.html', 'open': False, 'art': 'cover-saturn-tycoon',
-     'text': 'One battered ship, a lot of rocks. Haul goats, glass and fireworks around Saturn, buy more ships, and stop the Tax Man before he gets away with your money.',
+    {'title': 'Saturn Tycoon', 'href': 'games/saturn-tycoon/index.html', 'open': True, 'art': 'cover-saturn-tycoon',
+     'text': 'One battered ship, a lot of rocks. Haul goats, glass and fireworks around Saturn, buy more ships, and beat the Tax Man before he gets half your pay.',
      'tags': ['Arcade shooter', 'Tycoon', 'Bosses']},
     {'title': 'Gold Cliff Catch', 'href': 'games/ledge/index.html', 'open': False, 'art': 'cover-cliff-catch',
      'text': 'People are falling. You have a blanket. Put one thumb on each rescuer and stretch it just right. Too tight and they bounce off. Too loose and they hit the ground.',
@@ -732,7 +732,7 @@ def home():
     <ol class="plan-list">
       {step(1, 'Fix computers in person.', 'SGT Tech-Hub goes to homes and offices across Northeast Ohio. Flat prices, published upfront.')}
       {step(2, 'Bring the show back.', 'The streaming channel is offline for a revamp. A new show is in the works.')}
-      {step(3, 'Build free games.', 'Orbit Suck and PAPYRUS are live in the arcade, free to play in the browser. Five more are on the way.')}
+      {step(3, 'Build free games.', 'Orbit Suck, PAPYRUS and Saturn Tycoon are live in the arcade, free to play in the browser. Four more are on the way.')}
       {step(4, 'Open the store.', 'The first merch is designed. The store opens soon.')}
     </ol>
   </div>
@@ -1024,7 +1024,7 @@ def ecosystem():
   <p>A family of independent ventures, listed in one place. Each one has its own page, its own purpose and its own way to reach it.</p>
 </div></div>
 <section style="padding-top:20px"><div class="wrap grid" style="gap:16px">
-  {item('orbit-suck','game','Play','Free Games','Orbit Suck and more on the way. Free in your browser.', '<a href="games.html" class="btn btn-violet btn-sm">Open the arcade</a>')}
+  {item('orbit-suck','game','Play','Free Games','Orbit Suck, Saturn Tycoon and more on the way. Free in your browser.', '<a href="games.html" class="btn btn-violet btn-sm">Open the arcade</a>')}
   {item('twitch','live','Watch','Saturn Gold Tycoon','Twitch, YouTube, TikTok and the rest in one place. A brand-new show is coming soon.', '<a href="twitch.html" class="btn btn-glass btn-sm">Enter</a>')}
   {item('media','play','Listen','Media &amp; music','Original tracks, the crew, game covers and channel emotes.', '<a href="media.html" class="btn btn-glass btn-sm">Open media</a>')}
   {item('youtube','play','Watch','YouTube: VODs &amp; clips','Highlights, edited clips and long-form videos.', '<a href="' + C['youtube'] + '" rel="noopener" class="btn btn-glass btn-sm">Subscribe</a>')}
@@ -1524,12 +1524,21 @@ def games():
         return f'''<article class="glass arcade-card{state} reveal"><div class="arcade-art">{art(g["art"], "", "", w=1280, h=560)}</div>
       <div class="arcade-body"><span class="kicker">{label}</span><h3>{g['title']}</h3><p>{g['text']}</p>
       <div class="pill-row">{tags}</div>{button}</div></article>'''
-    cards = ''.join(card(g) for g in GAMES if not g['open'])  # the open one has the big spot on top
+    def big(g):
+        """An open game gets a big spot of its own."""
+        return f'''<section style="padding-top:0" id="{g['href'].split('/')[1]}"><div class="wrap"><div class="feature-game reveal">
+  {art(g['art'], '', g['title'] + ' key art', w=1280, h=560)}
+  <div class="feature-game-copy"><span class="kicker-pill">New · Free</span><h2>{g['title']}</h2>
+  <p>{g['text']}</p>
+  <div class="ctas"><a class="btn btn-gold btn-lg" href="{g['href']}">{I("play")}Play free</a></div><span data-visitors="{g['href'].split('/')[1]}"></span></div>
+</div></div></section>'''
+    bigs = ''.join(big(g) for g in GAMES[1:] if g['open'])  # Orbit Suck has the spot on top
+    cards = ''.join(card(g) for g in GAMES if not g['open'])
     b = f'''
 <div class="page-hero"><div class="wrap reveal">
   <span class="eyebrow">Free Games · SGT Ecosystems</span>
   <h1>The arcade is <span class="gold-text">free.</span></h1>
-  <p>Browser games from SGT Ecosystems. No downloads, no sign-ups. Orbit Suck and PAPYRUS are open now, and five more are in the workshop.</p>
+  <p>Browser games from SGT Ecosystems. No downloads, no sign-ups. Orbit Suck, PAPYRUS and Saturn Tycoon are open now, and four more are in the workshop.</p>
 </div></div>
 <section style="padding-top:6px"><div class="wrap"><div class="feature-game reveal">
   {art(GAMES[0]['art'], '', 'Orbit Suck key art', w=1280, h=560, lazy=False)}
@@ -1538,6 +1547,7 @@ def games():
   <div class="ctas">{(f'<a class="btn btn-gold btn-lg" href="{C["game_url"]}" target="_blank" rel="noopener">{I("play")}Play free</a>' if C['game_url'] else '<a class="btn btn-gold btn-lg" href="games/orbit-suck/index.html">Play free</a>')}<a class="btn btn-glass" href="game/index.html">How to play</a></div><span data-visitors="orbit-suck"></span></div>
 </div></div></section>
 {papyrus_arcade_card()}
+{bigs}
 <section style="padding-top:10px" id="soon"><div class="wrap"><div class="head reveal"><span class="eyebrow">In the workshop</span><h2>Coming soon</h2><p>We finish them one at a time, and nothing opens until it\'s right.</p></div><div class="arcade-grid">{cards}
 </div></div></section>
 <script src="games/kit/counter.js" defer></script>
@@ -1551,7 +1561,7 @@ def games():
     gs = [{"@context": "https://schema.org", "@type": "VideoGame", "name": g['title'], "isAccessibleForFree": True,
            "gamePlatform": "Web browser", "publisher": {"@type": "Organization", "name": C['company']}} for g in GAMES if g['open']]
     return page('games.html', 'Free Games | SGT Ecosystems Arcade',
-                'Play Orbit Suck free in your browser. No downloads, no sign-ups. Coming soon: Pup Quoin: Vault Patrol, The Gold Standard, Immortal Portal, Saturn Tycoon and Gold Cliff Catch.',
+                'Play Orbit Suck, PAPYRUS and Saturn Tycoon free in your browser. No downloads, no sign-ups. Coming soon: Pup Quoin, The Gold Standard, Immortal Portal and Gold Cliff Catch.',
                 b, 'games', gs, sec='games')
 
 def art_img(name):

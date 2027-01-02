@@ -1,6 +1,8 @@
 /* Saturn Tycoon has the square letters of an old arcade cabinet. */
 @font-face { font-family: "Silkscreen"; src: url(../../assets/fonts/silkscreen.woff2); font-display: block; }
 @font-face { font-family: "Pixelify Sans"; src: url(../../assets/fonts/pixelify-sans.woff2); font-display: swap; }
+/* Numbers come from the other font: in Pixelify Sans a 5 looks like an S. */
+@font-face { font-family: "Pixelify Sans"; src: url(../../assets/fonts/silkscreen.woff2); font-display: swap; unicode-range: U+2B-2D, U+30-39; size-adjust: 82%; }
 :root { --letters: "Silkscreen", monospace; --edge: 2px 0 #0b0a14, -2px 0 #0b0a14, 0 2px #0b0a14, 0 -2px #0b0a14; }
 body, button, #say, .foot, [data-visitors] { font-family: "Pixelify Sans", system-ui, sans-serif; font-size: 18px; }
 .name { line-height: 0.88; letter-spacing: -.06em; text-transform: uppercase; --name-in-ring: .17; }
@@ -34,7 +36,7 @@ button { border-radius: 0; }
 .page.dusty { grid-template-rows: auto 1fr 1fr 1fr; grid-auto-rows: auto; }
 .page button { display: grid; text-align: left; justify-items: start; align-content: center; place-content: center stretch; min-height: 0; gap: 2px 10px; padding: 6px 9px; background: #fff3c9; color: #2b1c1e; box-shadow: 0 0 0 3px #0b0a14, inset 0 -5px 0 #e0a070; }
 .page button:active, #open-box:active { transform: translateY(2px); }
-.page img { image-rendering: pixelated; width: 48px; height: 40px; align-self: center; }
+.page img { image-rendering: pixelated; width: 44px; height: 44px; align-self: center; }
 .page button b { font: 400 17px/1 "Silkscreen", monospace; text-transform: uppercase; }
 .page span { font-size: 16px; line-height: 1.05; }
 
@@ -53,7 +55,7 @@ button { border-radius: 0; }
 /* short phones */
 @container (max-height: 720px) and (orientation: portrait) { .page { min-height: 0; gap: 6px; padding: 7px; } .page button { padding: 5px 8px 7px; } .page .costs, .page .pays { padding: 3px 6px; } #port nav button { min-height: 56px; } }
 .part { grid-template-columns: 36px 1fr; }
-.part img { width: 36px; height: 30px; }
+.part img { width: 32px; height: 32px; }
 .part b { align-self: center; } .part span { grid-column: 1 / 3; }
 .part .steps { align-self: center; grid-column: 1 / 3; grid-row: 3; } .part em { justify-self: end; grid-column: 2; grid-row: 3; }
 .cody .part .steps { grid-row: 3; } .cody .part em { grid-column: 1 / 3; grid-row: 4; justify-self: stretch; text-align: center; }
@@ -62,18 +64,20 @@ button { border-radius: 0; }
 .steps { display: flex; gap: 2px; } .steps u { width: 8px; height: 10px; background: #7f88a6; } .steps u.on { background: #2c7a4b; }
 
 /* While you fly: Dusty on the radio, and Curia in the corner */
-#radio { position: fixed; z-index: 3; left: 84px; right: 10px; bottom: max(12px, var(--safe-bottom)); max-width: 420px; min-height: 66px; display: flex; align-items: center; gap: 10px; padding: 4px 12px 4px 4px; background: #1a2346; box-shadow: 0 0 0 4px #0b0a14, inset 0 0 0 2px #4a8fd0; pointer-events: none; }
-#radio .face { --size: 48px; flex: none; } #radio p { font-size: 17px; line-height: 1.05; }
-#radio b { display: block; color: #ffe27a; font-size: 14px; }
-#radio.mjolnir p, #radio.fenrir p { color: #9bdcf0; } #radio.mjolnir, #radio.fenrir { background: #0b0a14; }
-.face.robot { background: none; display: grid; place-items: center; } .face.robot img { width: 42px; height: auto; image-rendering: pixelated; }
-#curia { position: fixed; z-index: 4; left: 10px; bottom: max(12px, var(--safe-bottom)); width: 64px; min-height: 66px; padding: 2px 2px 5px; gap: 1px; background: #7a2c50; color: #fff; box-shadow: 0 0 0 4px #0b0a14, inset 0 0 0 3px #e86a7c; }
+#radio { position: fixed; z-index: 2; left: 10px; right: 10px; top: 33%; margin: auto; max-width: 400px; display: flex; align-items: center; gap: 10px; pointer-events: none; animation: call .18s ease-out; }
+#radio.low { top: 46%; }
+@keyframes call { from { transform: scaleY(.05); opacity: 0; } }
+#radio .call { flex: none; display: grid; width: 92px; height: 92px; place-items: center; overflow: hidden; background: repeating-linear-gradient(rgba(74, 143, 208, .5) 0 2px, rgba(26, 35, 70, .6) 2px 4px); box-shadow: 0 0 0 3px #0b0a14, 0 0 0 5px #4a8fd0; }
+#radio .face { --size: 80px; } #radio.talking .face { transform: translateY(2px); }
+#radio p { margin: 0; flex: 1; font-size: 21px; line-height: 1.05; color: #fff; text-shadow: 2px 0 #0b0a14, -2px 0 #0b0a14, 0 2px #0b0a14, 0 -2px #0b0a14, 2px 2px #0b0a14, -2px 2px #0b0a14, 0 0 9px #0b0a14, 0 0 9px #0b0a14; }
+#radio b { display: block; color: #ffe27a; font-size: 17px; }
+#radio.mjolnir p span, #radio.fenrir p span { color: #9bdcf0; } #radio:is(.mjolnir, .fenrir) .face { --size: 78px; }
 #curia .face { --size: 42px; } #curia b { font: 400 14px/1 "Silkscreen", monospace; }
 #curia i { position: absolute; right: 5px; top: 4px; font: 400 16px/1 "Silkscreen", monospace; text-shadow: var(--edge); }
 
 /* The box that says do not open */
 #open-box { position: fixed; z-index: 4; right: 12px; top: calc(max(8px, var(--safe-top)) + 110px); width: 76px; padding: 4px; background: #2a1a48; color: #ffe27a; box-shadow: 0 0 0 4px #0b0a14, inset 0 0 0 3px #a983d8; font-size: 15px; }
-#open-box img { image-rendering: pixelated; width: 48px; height: 40px; }
+#open-box img { image-rendering: pixelated; width: 44px; height: 44px; }
 
 @container (orientation: landscape) and (max-height: 560px) {
   #title .name { font-size: clamp(36px, 7cqw, 66px); }
@@ -84,6 +88,12 @@ button { border-radius: 0; }
   .part { padding: 3px 8px; } .page button b { font-size: 14px; } .pays, .costs { font-size: 16px; }
   .curia, .harrison { grid-template-columns: 1fr 1fr; } .harrison .part:last-of-type { grid-column: auto; }
   .curia p:last-child, .harrison p:last-child { grid-column: 1 / -1; }
-  #radio { top: 50px; bottom: auto; min-height: 0; left: 27cqw; right: 25cqw; } #radio .face { --size: 44px; } #radio p { font-size: 17px; }
+  #radio, #radio.low { top: auto; bottom: 16px; max-width: 440px; } #radio .call { width: 76px; height: 76px; } #radio .face { --size: 72px; } #radio p { font-size: 20px; }
   #curia { left: auto; right: 12px; bottom: 12px; }
 }
+
+/* How many you own, like "2 of 6" */
+.part .own { align-self: center; grid-column: 1; grid-row: 3; font: 600 15px/1 "Pixelify Sans", sans-serif; white-space: nowrap; color: #2c7a4b; }
+.cody .part .own { grid-column: 1 / 3; }
+/* On a computer, the shop goes on the right so it doesn't cover the crew. */
+@container (min-width: 900px) and (min-height: 521px) { #port { left: auto; right: 24px; margin: 0; width: min(46cqw, 560px); } }

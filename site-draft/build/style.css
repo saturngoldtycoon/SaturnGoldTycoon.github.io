@@ -1113,6 +1113,7 @@ section.desk-next:last-of-type{padding-bottom:84px}
 @media (min-width:761px){
   .feature-game .feature-game-copy{max-width:400px}
   .feature-game img{transform:translateX(14%)}
+  .feature-game::after{background:linear-gradient(90deg,#06060b 15%,rgba(6,6,11,.7) 36%,transparent 74%)}
   .papyrus-game img{object-position:0 50%;transform:translateX(19%) scale(.6)}
   .papyrus-game{background:#0e0a08}
   .papyrus-game::after{background:linear-gradient(90deg,#0e0a08 0%,rgba(14,10,8,.7) 26%,transparent 42%)}
